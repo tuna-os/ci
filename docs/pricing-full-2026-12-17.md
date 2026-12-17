@@ -1,5 +1,8 @@
 # CI runner capacity pricing — Hetzner / AWS / OVH vs GitHub-hosted vs owned hardware
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Date: 2026-12-17. Prices checked 2026-12-17 via web search of provider/tracker pages
 citing provider list prices (Hetzner repriced 2026-04-01 and 2026-06-15; older
 figures online are stale). EUR prices excl. VAT; USD conversions vary by tracker

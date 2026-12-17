@@ -1,0 +1,58 @@
+# gha-runner-scale-set values sketch for bihar (2026-12-17).
+# Merge into the live release's values; do not apply standalone
+# without checking the existing release (helm get values -n <ns>
+# tuna-ci-bihar) — secret name/namespace below are from the design
+# doc, not verified on-host.
+#
+# Target state after the cache phase (docs/local-cache-bihar.md):
+# four scale sets tuna-ci-bihar-1..4, maxRunners=1 each, sharing the
+# tuna-ci-bihar label via scaleSetLabels, each with its OWN docker
+# graph volume. Slot 1 shown; slots 2-4 differ only in
+# runnerScaleSetName and the tuna-ci-docker-graph-N claim.
+# Until then, the live single scale set (maxRunners: 4) only needs
+# runnerGroup + the pinned image from this file (see STATUS.md).
+githubConfigUrl: https://github.com/tuna-os
+githubConfigSecret: tuna-ci-github
+runnerGroup: tuna-ci-bihar # group id 10, selected repos only
+runnerScaleSetName: tuna-ci-bihar-1
+scaleSetLabels:
+  - tuna-ci-bihar
+minRunners: 0
+maxRunners: 1 # per slot; 4 slots = 4 concurrent, as today
+containerMode:
+  type: dind
+template:
+  spec:
+    containers:
+      - name: runner
+        # Pinned by digest (resolved from :latest via GHCR registry
+        # API 2026-12-17). Bump deliberately; never float.
+        image: ghcr.io/actions/actions-runner@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
+        env:
+          - name: GRADLE_USER_HOME
+            value: /cache/gradle
+          - name: CARGO_HOME
+            value: /cache/cargo
+          - name: SCCACHE_DIR
+            value: /cache/sccache
+          - name: XDG_CACHE_HOME
+            value: /cache/xdg
+        volumeMounts:
+          - {name: tool-cache, mountPath: /cache}
+          - {name: nix, mountPath: /nix}
+          - {name: apt-cache, mountPath: /var/cache/apt/archives}
+      - name: dind
+        volumeMounts:
+          # Per-slot: dockerd needs its data dir to itself. Never
+          # share one docker-graph PVC across concurrent dind
+          # sidecars.
+          - {name: docker-graph, mountPath: /var/lib/docker}
+    volumes:
+      - name: tool-cache
+        persistentVolumeClaim: {claimName: tuna-ci-tool-cache}
+      - name: nix
+        persistentVolumeClaim: {claimName: tuna-ci-nix}
+      - name: apt-cache
+        persistentVolumeClaim: {claimName: tuna-ci-apt}
+      - name: docker-graph
+        persistentVolumeClaim: {claimName: tuna-ci-docker-graph-1}

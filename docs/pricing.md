@@ -1,5 +1,8 @@
 # Runner capacity pricing (summary, 2026-12-17)
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Full report with all sources:
 [pricing-full-2026-12-17.md](pricing-full-2026-12-17.md)
 (key numbers below). Prices checked

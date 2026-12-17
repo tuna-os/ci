@@ -1,5 +1,8 @@
 # Self-hosted bang for buck (2026-12-17)
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Question (James): heavy jobs on self-hosted save tons of time —
 what is the best bang for the buck?
 

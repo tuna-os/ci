@@ -1,5 +1,8 @@
 # CI measurement
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Rule: no CI change claims improvement without before/after numbers.
 This doc holds the baseline and the phase-0 instrumentation spec.
 
@@ -20,7 +23,7 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   (<1 h), zero superseded PR runs found 2026-12-16. 9 phantom
   Dec-7 runs hold no runners. Survey methodology and dated
   readings: [evidence.md](evidence.md).
-- Concurrency: **60 concurrent hosted jobs, saturated almost always** (James, 2026-12-17)
+- Concurrency at baseline time: **60 concurrent hosted jobs, saturated almost always** (James, 2026-12-17; superseded later that day by the Enterprise 180 limit — see [../STATUS.md](../STATUS.md))
   (screenshot 2026-12-17 12:27 EST: All jobs usage 60/60, all
   Linux, active jobs 29–60+ min old). Correction: the "~21" in
   earlier notes was active *runs*; matrix jobs within runs fill
@@ -42,11 +45,15 @@ continuously.
    `workflow_job` events org-wide; record repo, workflow, job,
    labels, event type (push/PR/merge_group/schedule/dispatch),
    fork vs internal, queued_at, started_at, completed_at,
-   conclusion, runner name/group. Store append-only (JSONL/SQLite
-   in this repo's data dir or on karnataka once access lands).
+   conclusion, runner name/group. Store raw append-only JSONL/SQLite
+   on the collector host (or as workflow artifacts) — raw data is
+   **not** committed to this repo (`.gitignore` excludes `*.jsonl`
+   and `data/raw/`). Commit only aggregated summaries under
+   `data/summaries/`, so the repo carries the evidence without
+   unbounded raw-data churn.
 2. **Derived metrics.** Queue wait (started−queued) median/p90 per
    workflow and label; runner-minutes per workflow/repo/day;
-   active-job concurrency time series vs the 60-job cap (job-level,
+   active-job concurrency time series vs the current hosted cap (180 since the 2026-12-17 Enterprise upgrade; 60 at baseline) (job-level,
    not run-level); saturation/throttling characterization — when
    active jobs pin at 60 while queue grows, whether waits exceed
    what saturation alone predicts (fair-use hypothesis), what

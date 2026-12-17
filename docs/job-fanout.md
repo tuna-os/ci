@@ -1,5 +1,8 @@
 # Jobs vs runs: fan-out strategy
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Filed 2026-12-17. The hosted pool limit is **60 concurrent jobs**,
 not runs (screenshot 2026-12-17 12:27 EST: 60/60 jobs in use while
 ~21 runs were active — see [evidence.md](evidence.md)). Every

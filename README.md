@@ -38,26 +38,19 @@ This repo owns:
 - Personal fleet/dotfiles configuration stays in hanthor/dotfiles
   (the runner plan originated there: hanthor/dotfiles#498).
 
-## Current state (2026-12-17)
+## Current state
 
-- Hosted concurrency: **60 concurrent jobs** (Team plan), and it
-  saturates — screenshot 2026-12-17 12:27 EST shows All jobs usage
-  **60/60, all Linux**, active jobs 29–60+ min old. (Correction:
-  Muse's earlier "~21" was active *runs*; matrix jobs within runs
-  fill all 60 job slots.) Queues peaked at **96 waiting** behind the
-  saturated pool. Whether GitHub fair-use throttling bites on top of
-  saturation is James's hypothesis, unproven — characterizing it is
-  a phase-0 task (see issues, [docs/evidence.md](docs/evidence.md)).
-- API check 2026-12-17: zero hosted-runner *configurations*
-  (larger/custom runners) and zero self-hosted runners registered.
-  The standard hosted pool is separate from hosted-runner
-  configurations; an empty list there does not mean no hosted runners.
-- Baseline: 2,335 completed runs / 7 days / 8 repos, ~117
-  runner-hours/day average, bursty; tuna-desktop heaviest.
-  Detail: [docs/measurement.md](docs/measurement.md).
-- Fleet: karnataka (32c/128 GB, k3s, hosts Hives + Konflux), bihar
-  (24t/64 GB, relocating to a good link week of 2026-12-22). Punjab
-  retired 2026-12-16.
+**[STATUS.md](STATUS.md)** is the single dated status file
+(2026-12-17); this section is a summary and STATUS.md wins on
+conflict. Headlines: Enterprise upgrade done, hosted concurrency
+limit **180** (not the documented 500; support ticket #5167528
+submitted); bihar ARC scale set `tuna-ci-bihar` live (max 4
+ephemeral, smoke passed) with a selected-repos runner group created
+— moving the scale set out of the Default group is the pending
+on-host step in STATUS.md; karnataka ARC listeners Pending under
+DiskPressure (/var 96%). Baseline: 2,335 completed runs / 7 days /
+8 repos, ~117 runner-hours/day, tuna-desktop heaviest
+([docs/measurement.md](docs/measurement.md)).
 
 ## Coordination model
 
@@ -85,6 +78,12 @@ and the 2026-12-17 concurrency correction.
 
 ## Docs
 
+- [STATUS.md](STATUS.md) — current dated status; supersedes stale
+  figures in the research docs below.
+- [docs/bihar-runner-values.yaml](docs/bihar-runner-values.yaml) —
+  ARC scale-set values sketch for bihar (runner group, per-slot
+  docker volumes, digest-pinned runner image).
+
 - [docs/best-practices.md](docs/best-practices.md) — how Homebrew,
   systemd, Rust, NixOS and others run CI at scale; what applies here.
 - [docs/runner-plan.md](docs/runner-plan.md) — phased self-hosted
@@ -101,7 +100,7 @@ and the 2026-12-17 concurrency correction.
   testing-farm research, recommendation: Actions front door +
   ARC trusted lane + narrow Konflux.
 - [docs/job-fanout.md](docs/job-fanout.md) — jobs-vs-runs strategy:
-  every matrix job costs 1 of 60 slots + setup; consolidate, cap,
+  every matrix job costs a concurrency slot + setup; consolidate, cap,
   gate before fan-out.
 - [docs/red-hat-community-infra.md](docs/red-hat-community-infra.md)
   — Red Hat/Fedora/CentOS community infra: no application form;
@@ -121,7 +120,7 @@ and the 2026-12-17 concurrency correction.
   — post-upgrade (2026-12-17, $21/mo 1 seat): concurrency shows
   180 not documented 500, jobs not yet scaling past ~60,
   $300/mo compute pool → larger runners, cache-cap raises,
-  ranked perks + draft support ticket (not submitted).
+  ranked perks + support ticket #5167528 (submitted).
 - [docs/self-hosted-bang-for-buck.md](docs/self-hosted-bang-for-buck.md)
   — ranked heavy workflows to move to bihar/karnataka ARC by
   wall-clock saved vs risk/effort, sampled job data 2026-12-17,

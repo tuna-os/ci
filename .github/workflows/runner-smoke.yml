@@ -4,10 +4,16 @@ on:
     inputs:
       runner:
         description: Runner label
+        type: choice
         default: tuna-ci-bihar
+        options:
+          - tuna-ci-bihar
+          - ubuntu-latest
+permissions: {}
 jobs:
   smoke:
     runs-on: ${{ inputs.runner }}
+    timeout-minutes: 15
     steps:
       - run: |
           hostname; nproc; free -g; df -h .; uname -a

@@ -1,5 +1,8 @@
 # Red Hat community infrastructure — is there an application form?
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Researched 2026-12-17 at James's direction: "I really do wonder about
 Red Hat's community infrastructure if there's any kind of application
 form for that. I'm already trying to work on getting Konflux access,

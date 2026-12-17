@@ -1,5 +1,8 @@
 # Local cache on bihar: make bandwidth a non-issue (2026-12-17)
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 James, 2026-12-17: "We need to make sure that we make full
 advantage of a local cache so that the sporadic bandwidth on
 bihar doesn't become a major issue."
@@ -96,49 +99,23 @@ Sizing against 1.7 TB free (caps, not hopes):
 | VM images (escape-hatch) | 200 GB | keep last 2 per image |
 | **Total** | **~1.45 TB** | leaves >250 GB headroom; alert at 80% |
 
-ARC scale-set values sketch (per-slot variant shown; single
-scale set with shared tool caches is phase 1):
-
-```yaml
-# gha-runner-scale-set values, tuna-ci-bihar
-githubConfigUrl: https://github.com/tuna-os
-githubConfigSecret: tuna-ci-github
-runnerScaleSetName: tuna-ci-bihar
-minRunners: 0
-maxRunners: 4
-containerMode:
-  type: dind
-template:
-  spec:
-    containers:
-      - name: runner
-        image: ghcr.io/actions/actions-runner:latest # baked image later
-        env:
-          - name: GRADLE_USER_HOME
-            value: /cache/gradle
-          - name: CARGO_HOME
-            value: /cache/cargo
-          - name: SCCACHE_DIR
-            value: /cache/sccache
-          - name: XDG_CACHE_HOME
-            value: /cache/xdg
-        volumeMounts:
-          - {name: tool-cache, mountPath: /cache}
-          - {name: nix, mountPath: /nix}
-          - {name: apt-cache, mountPath: /var/cache/apt/archives}
-      - name: dind
-        volumeMounts:
-          - {name: docker-graph, mountPath: /var/lib/docker}
-    volumes:
-      - name: tool-cache
-        persistentVolumeClaim: {claimName: tuna-ci-tool-cache}
-      - name: nix
-        persistentVolumeClaim: {claimName: tuna-ci-nix}
-      - name: apt-cache
-        persistentVolumeClaim: {claimName: tuna-ci-apt}
-      - name: docker-graph
-        persistentVolumeClaim: {claimName: tuna-ci-docker-graph}
-```
+ARC scale-set values sketch: the canonical sketch now lives in
+[bihar-runner-values.yaml](bihar-runner-values.yaml) — four scale
+sets `tuna-ci-bihar-1..4`, `maxRunners: 1` each, sharing the
+`tuna-ci-bihar` label via `scaleSetLabels`, in runner group
+`tuna-ci-bihar` (id 10, selected repos), runner image pinned by
+digest. Critical detail the earlier sketch got wrong: **each slot
+gets its own docker-graph PVC** (`tuna-ci-docker-graph-1..4`,
+mounted at the dind sidecar's `/var/lib/docker`). dockerd requires
+exclusive ownership of its data directory; mounting one shared
+docker-graph volume into 4 concurrent dind sidecars corrupts it.
+The same per-slot rule applies to the podman/buildah graphroot.
+Only lock-safe/content-addressed caches (nix, sccache, apt) are
+shared across slots. Persistent cache also means jobs are **not**
+fully isolated from each other — a poisoned or bloated cache is
+visible to the next trusted job — which is acceptable only under
+the trusted-only runner-group policy, with the prune/eviction
+rules below; it is never a reason to admit fork-PR jobs.
 
 Notes: when `containerMode.type=dind` is set, ARC populates
 the template; customizing volumes means verifying the merged
@@ -241,26 +218,52 @@ accelerator, never a single point of failure for correctness.
 ## 4. Push strategy: stage local, sync async
 
 The push is the irreducible bridge traffic — multi-GB images
-must reach GHCR eventually. Decouple it from job success:
+must reach GHCR eventually. Decouple it from job success, without
+decoupling it from trust:
 
-1. Job pushes to local staging registry (zot namespace
-   `staging/`) at NVMe speed; job goes green on local push +
-   local manifest/signing prep. Cosign keyless signing needs
-   Fulcio/Rekor network — small payloads, keep in-job, or
-   sign after sync in the sync job (decide per workflow;
-   signing the digest is identical either way).
-2. Sync CronJob/deployment (skopeo copy, zstd) drains
-   staging -> GHCR with retry/backoff, bandwidth cap during
-   peak job hours, and digest verification. Only changed
-   layers transfer: skopeo/registry blob-existence checks
-   mean unchanged base layers already in GHCR are skipped —
-   the single biggest push saving for daily image rebuilds.
-3. Compression: build/push with
+1. **Authenticated staging only.** The staging registry (zot
+   namespace `staging/`) requires auth before anything syncs to
+   GHCR: no anonymous push or pull. Build jobs authenticate with a
+   push-only credential (k8s Secret, rotated, scoped to `staging/`
+   paths for their repo); the sync job holds a separate read-only
+   staging credential plus the GHCR write token; neither credential
+   is the other's. Registry listens cluster-internal only
+   (NetworkPolicy: runner + sync namespaces), TLS or mTLS if it ever
+   leaves the cluster. An unauthenticated staging registry that
+   auto-syncs to GHCR would publish whatever anyone on the network
+   pushed — that design is explicitly rejected.
+2. **Sign inside the build job.** The build job pushes to staging,
+   then cosign-signs the resulting **digest** in-job (keyless
+   Fulcio/Rekor payloads are small; the bridge cost is negligible).
+   Signing after sync is rejected: it would sign whatever ended up
+   in staging, including content the build job never produced. The
+   sync job never signs; it verifies the signature against the
+   recorded digest before copying, and consumers verify in GHCR as
+   usual.
+3. **Sync only build-job-recorded digests.** The build job records
+   exactly what it built and signed — image repo, digest, intended
+   tag, source commit, workflow run id — as a job output/artifact
+   (attested where the workflow supports it). The sync
+   CronJob/deployment copies **by digest only**
+   (`skopeo copy docker://<staging>/<repo>@sha256:<recorded>
+   docker://ghcr.io/<repo>@sha256:<recorded>`), verifies the GHCR
+   digest equals the recorded digest, and only then applies the
+   tag. Anything in staging that no build job recorded — stray
+   tags, unrecorded digests, unsigned content — is never synced;
+   it ages out under retention. Tag-only sync ("copy whatever
+   `staging/foo:latest` points at") is rejected for the same
+   reason as post-sync signing.
+4. Sync drains staging -> GHCR with retry/backoff, bandwidth cap
+   during peak job hours. Only changed layers transfer:
+   skopeo/registry blob-existence checks mean unchanged base
+   layers already in GHCR are skipped — the single biggest push
+   saving for daily image rebuilds.
+5. Compression: build/push with
    `--compression-format zstd:chunked` where consumers
    support it (podman/bootc do; verify GHCR + client pull
    path), else zstd. Measure bytes saved vs gzip on one
    Icefish flavor before org-wide.
-4. Failure honesty: a green job + failed sync must surface
+6. Failure honesty: a green job + failed sync must surface
    (sync job failure alerts, staging age metric >6 h pages).
    "Published" means in GHCR, and docs/dashboards must say
    staging is not publication. Release workflows that need
@@ -323,8 +326,8 @@ without eviction becomes the outage.
    warming CronJob with pinned bases.
 4. Per-slot graphroots (4x maxRunners=1 scale sets) or
    additionalimagestores; buildah --cache-from/to local zot.
-5. Staging registry + async GHCR sync; zstd measurement;
-   signing placement decision.
+5. Authenticated staging registry + recorded-digest async GHCR
+   sync (sign in build job); zstd measurement.
 6. Bandwidth probe + routing/fallback; dashboards/alerts.
 7. Re-measure after bihar relocation; retune caps/thresholds.
    Mirror design then replicates to karnataka once its disk
@@ -334,9 +337,10 @@ without eviction becomes the outage.
 
 - Shared PVC concurrent writers: mitigated per-cache above;
   validate gradle/cargo under 4-way concurrency in step 1.
-- Cache poisoning: trusted jobs only; cache is not a trust
-  boundary crossing if fork PRs never land here. Keep that
-  invariant explicit in runner-group policy.
+- Cache poisoning: trusted jobs only; persistent cache breaks
+  job-to-job isolation, so cache is not a trust boundary crossing
+  only if fork PRs never land here. Keep that invariant explicit
+  in runner-group policy (selected-repos group, STATUS.md).
 - zot sync schema/credentials for private GHCR: verify
   against current zot docs at implementation; public first.
 - Staging-vs-published confusion: naming, alerts, docs.

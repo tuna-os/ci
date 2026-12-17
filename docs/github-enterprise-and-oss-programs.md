@@ -1,5 +1,8 @@
 # GitHub Enterprise route and OSS programs (2026-12-17)
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Question (James, voice 2026-12-17): would GitHub be more generous
 if he applies for something — Enterprise route, project could
 impress them? Context: tuna-os org on Team plan, 1 seat (API),

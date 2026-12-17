@@ -1,5 +1,8 @@
 # CI best practices from large open-source orgs
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Research compiled 2026-12-17. Question from James: how do orgs that
 burn enormous GitHub runner capacity — Homebrew, systemd, others —
 maximize runners and avoid throttling? Distilled below with sources;

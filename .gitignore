@@ -1,3 +1,6 @@
+# Raw measurement data is NOT committed (see docs/measurement.md):
+# per-job JSONL lives on the collector host / as workflow artifacts.
+# Only aggregated summaries under data/summaries/ are committed.
 *.jsonl
 data/raw/
 .DS_Store

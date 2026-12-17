@@ -1,5 +1,8 @@
 # Kubernetes build farm: options and recommendation
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Filed 2026-12-17. James: "I literally do use all 60 at once almost
 all the time. This is the reason why I have waiting jobs." / "So I
 guess we need to just have a Kubernetes build farm. I'm not sure if

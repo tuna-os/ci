@@ -1,5 +1,8 @@
 # Credits and free compute for runners
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Researched 2026-12-17. Question (James, voice call): multi-arch is
 not a priority (ARM64 eventually); he is a CNCF maintainer, tuna-os
 is a side project — can free compute/Kubernetes be obtained for

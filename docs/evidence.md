@@ -1,5 +1,8 @@
 # Evidence index
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 Dated index of every source behind the numbers and claims in this
 repo, filed 2026-12-17 at James's direction ("file and publish all
 your research with links to evidence so we don't have to dig this up
@@ -31,10 +34,11 @@ already linked.
   - `GET /orgs/tuna-os/actions/hosted-runners` → `total_count: 0`
     (zero larger/custom hosted-runner configurations; the standard
     pool above is separate).
-  - `GET /orgs/tuna-os/actions/runners` → `total_count: 0` (zero
-    self-hosted runners registered, despite dotfiles handbook
-    recording ARC scale sets on karnataka 2026-11-18 — revive vs
-    rebuild check, issue #3).
+  - `GET /orgs/tuna-os/actions/runners` → `total_count: 0` at that
+    check (zero self-hosted runners registered then). Superseded
+    later 2026-12-17: bihar ARC scale set live (ephemeral runners
+    register only for jobs, so idle still lists zero) — see
+    [../STATUS.md](../STATUS.md).
   - Runner groups exist: `Default` (all), `tuna-desktop-karnataka`
     (selected).
   - Org plan via API: Team, 1 seat.
@@ -312,7 +316,7 @@ concurrency-group pending status
 API surveys 2026-12-17 13:07 EST (71 repos: 20 runs active,
 35 jobs running, 54 queued) and ~13:12 EST (17 repos: 29 jobs
 in_progress, 47 same-day queued runs, 1 pending, 1 waiting).
-Support ticket drafted in doc, not submitted.
+Support ticket drafted in doc; submitted 2026-12-17 as #5167528 (see STATUS.md).
 
 ## Local cache bihar (2026-12-17)
 

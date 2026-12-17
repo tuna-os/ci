@@ -1,5 +1,8 @@
 # Enterprise perks for CI speed (2026-12-17)
 
+> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
+> stale figures in this dated research doc).
+
 tuna-os upgraded Team → Enterprise 2026-12-17 (~12:55 EST), $21/mo,
 1 seat (James, sole org member; Customer Agreement accepted).
 Charge $9.87 prorated. Question (James): what other Enterprise perks
@@ -47,7 +50,7 @@ speed up CI, and why aren't jobs scaling past ~60?
   no self-service check; indistinguishable from a lower cap.
   Only Support can confirm.
 - Documented remedy: "GitHub Support can increase job concurrency
-  limits… submit a support ticket." Draft below; not submitted.
+  limits… submit a support ticket." Submitted 2026-12-17 as ticket #5167528; reply pending.
 
 ## Perks ranked by CI-speed impact (bootc builds, fan-out, cache)
 
@@ -122,7 +125,7 @@ free. Relevant only if private artifacts grow.
 automatically. Premium is a paid add-on. Support is the
 180 → 500 path, so this perk is load-bearing.
 
-## Draft support ticket (James submits; not sent)
+## Support ticket (submitted 2026-12-17 as #5167528)
 
 Subject: Enterprise concurrency shows 180, documented 500 —
 tuna-os, upgraded 2026-12-17
@@ -155,7 +158,7 @@ precedent #212713 says the ceiling may not move.
 
 ## Action list
 
-1. James: submit support ticket above (evidence pack in
+1. ~~James: submit support ticket~~ Done 2026-12-17 (#5167528); track the reply. (Evidence pack in
    docs/evidence.md); verify $300 pool + Copilot eligibility in
    billing/enterprise settings.
 2. Measure: running-job plateau vs eligible queued age
