@@ -252,3 +252,29 @@ Fedora Request for Resources
 <https://fedoraproject.org/wiki/Request_For_Resources>; bootc
 maintainers/adjacency <https://bootc.dev/about/maintainers/>.
 No applications submitted; draft outlines in the doc.
+
+## GitHub Enterprise / OSS programs (2026-12-17)
+
+James asked whether GitHub would be more generous via an
+application/Enterprise route. Full assessment + draft pitch
+(not submitted): [github-enterprise-and-oss-programs.md]
+(github-enterprise-and-oss-programs.md). Key sources:
+concurrency by plan Free 20/Team 60/Enterprise 500, larger
+runners 1,000, Support can raise on ticket
+<https://docs.github.com/en/actions/reference/limits>;
+plans, no OSS tier, public-repo standard runners free
+<https://docs.github.com/en/get-started/learning-about-github/githubs-plans>;
+Secure Open Source Fund $10k rolling
+<https://github.com/open-source/github-secure-open-source-fund>;
+free Copilot Pro maintainers
+<https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-teachers-and-os-maintainers>;
+fair-use/excessive-usage terms
+<https://docs.github.com/api/article?pathname=/en/site-policy/github-terms/github-terms-for-additional-products-and-features>;
+per-user seat billing (members + private-repo outside
+collaborators; public-repo collaborators free)
+<https://docs.github.com/en/enterprise-server@3.12/billing/managing-the-plan-for-your-github-account/about-per-user-pricing>;
+Rust external runners (Canonical/IBM donated)
+<https://forge.rust-lang.org/infra/docs/external-ci-runners.html>;
+ASF Actions caps (policed, not subsidized)
+<https://infra.apache.org/github-actions-policy.html>.
+Math: Enterprise at 1 seat +$17/mo vs Team for 500 vs 60 jobs.

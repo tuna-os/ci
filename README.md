@@ -113,3 +113,7 @@ and the 2026-12-17 concurrency correction.
   routes, tuna-os side-project routes (GitHub concurrency raise,
   AWS/Blacksmith/Depot/Vultr/Cloudflare), shared-farm accounting
   rules, ranked recommendations + application checklist.
+- [docs/github-enterprise-and-oss-programs.md](docs/github-enterprise-and-oss-programs.md)
+  — Enterprise route (+$17/mo at 1 seat for 500 vs 60 jobs),
+  support-ticket concurrency raise, Secure Open Source Fund,
+  free Copilot Pro, draft pitch (not submitted).
