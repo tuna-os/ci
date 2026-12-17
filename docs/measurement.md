@@ -20,7 +20,7 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   (<1 h), zero superseded PR runs found 2026-12-16. 9 phantom
   Dec-7 runs hold no runners. Survey methodology and dated
   readings: [evidence.md](evidence.md).
-- Concurrency: **60 concurrent hosted jobs, saturated in bursts**
+- Concurrency: **60 concurrent hosted jobs, saturated almost always** (James, 2026-12-17)
   (screenshot 2026-12-17 12:27 EST: All jobs usage 60/60, all
   Linux, active jobs 29–60+ min old). Correction: the "~21" in
   earlier notes was active *runs*; matrix jobs within runs fill

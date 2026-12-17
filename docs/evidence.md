@@ -21,7 +21,7 @@ already linked.
   your concurrency limit, upgrade your GitHub plan."
 - Correction: Muse's earlier "~21 effective concurrency" was
   **active runs**, not jobs. Matrix jobs within ~21 runs fill all
-  60 job slots; the pool genuinely saturates during bursts.
+  60 job slots; the pool genuinely saturates. James, 2026-12-17 (later same call): "I literally do use all 60 at once almost all the time. This is the reason why I have waiting jobs." Saturation is steady-state, not burst-only; earlier burst/under-use framing was wrong.
 - Fair-use throttling on top of saturation: James's hypothesis,
   **unproven**. GitHub does warn usage may be rate limited:
   <https://docs.github.com/en/actions/reference/limits>
@@ -169,3 +169,25 @@ chainguard-dev 2026-12-17 (ubuntu-latest dominant, occasional
   fair-use characterization, #3 ARC revive-vs-rebuild, #4 reusable
   workflow consolidation + demand cuts, #5 org settings as code,
   #6 job fan-out audit (see [job-fanout.md](job-fanout.md)).
+
+## Build farm research (2026-12-17)
+
+James: 60/60 jobs used almost all the time (steady-state
+saturation, correction above); asked for Kubernetes build farm
+options incl. Podman's testing farm. Full comparison +
+recommendation: [build-farm.md](build-farm.md). Key sources:
+Cirrus shutdown <https://cirruslabs.org/>; Podman 2019 BYOC
+rationale <https://podman.io/blogs/2019/03/18/CI3>; current
+Podman CI <https://github.com/podman-container-tools/podman/blob/main/.github/workflows/ci.yml>;
+CNCF runner platform <https://github.com/cncf/automation>;
+Red Hat Testing Farm onboarding/bootc
+<https://docs.testing-farm.io/Testing%20Farm/0.1/onboarding.html>
+<https://docs.testing-farm.io/Testing%20Farm/0.1/rfd/rfd5-testing-image-mode.html>;
+ARC <https://docs.github.com/en/actions/reference/runners/self-hosted-runners>;
+Konflux provenance
+<https://developers.redhat.com/articles/2025/05/15/how-we-use-software-provenance-red-hat>;
+Buildkite pricing/fork limits
+<https://buildkite.com/resources/comparison/buildkite-vs-dagger/>
+<https://buildkite.com/docs/pipelines/migration/run-github-actions-workflows/security>;
+Zuul gating <https://www.zuulci.org/docs/zuul/latest/_sources/gating.rst.txt>;
+Prow Tide <https://docs.prow.k8s.io/docs/components/core/tide/_print/>.

@@ -96,6 +96,10 @@ and the 2026-12-17 concurrency correction.
   [docs/pricing-full-2026-12-17.md](docs/pricing-full-2026-12-17.md).
 - [docs/evidence.md](docs/evidence.md) — dated evidence index for
   every number and claim in this repo.
+- [docs/build-farm.md](docs/build-farm.md) — Kubernetes build farm
+  options (ARC/Konflux/Buildkite/Zuul/Prow/Woodpecker), Podman
+  testing-farm research, recommendation: Actions front door +
+  ARC trusted lane + narrow Konflux.
 - [docs/job-fanout.md](docs/job-fanout.md) — jobs-vs-runs strategy:
   every matrix job costs 1 of 60 slots + setup; consolidate, cap,
   gate before fan-out.

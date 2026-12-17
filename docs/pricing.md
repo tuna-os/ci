@@ -8,12 +8,23 @@ older figures online are stale. Re-check before ordering.
 
 ## Framing
 
-Matching the hosted pool (60 jobs × 4 vCPU = 240 vCPU) is the
-wrong target: the pool saturates at 60 jobs in bursts (60/60,
-2026-12-17), but average demand is ~117 runner-hours/day and the
-pain is per-job speed/cache/disk, not nominal vCPU count. Fewer, bigger boxes with
-warm cache, fast NVMe, and KVM beat the pool on wall-clock for
-heavy trusted work.
+Correction (James, 2026-12-17): "I literally do use all 60 at
+once almost all the time. This is the reason why I have waiting
+jobs." Earlier framing that the pool only saturates in bursts /
+is under-used was wrong. The 60-job pool is saturated almost
+always; demand exceeds hosted capacity as a steady state, not a
+burst. Average demand ~117 runner-hours/day is a floor measured
+under saturation (queued work doesn't count until it runs).
+
+So the sizing target is real: capacity to absorb sustained
+>60 concurrent jobs' worth of demand, or cut demand (see
+[job-fanout.md](job-fanout.md)). Matching nominal 240 vCPU
+(60 × 4) still isn't the literal goal — fewer, bigger boxes with
+warm cache, fast NVMe, and KVM beat fragmented 4-vCPU jobs on
+wall-clock for heavy trusted work, and consolidating small jobs
+reduces slot demand — but any plan must assume sustained
+saturation, and one 32-thread box alone will not clear the
+backlog. See [build-farm.md](build-farm.md).
 
 ## Options
 

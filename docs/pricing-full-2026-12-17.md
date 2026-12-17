@@ -6,13 +6,13 @@ figures online are stale). EUR prices excl. VAT; USD conversions vary by tracker
 (€1 ≈ $1.07–1.17 in sources), so EUR is primary. AWS = us-east-1 Linux list,
 730 h/month. Nothing purchased.
 
-## The framing problem: 60 concurrent jobs, saturated in bursts
+## The framing problem: 60 concurrent jobs, saturated almost always
 
 > Correction 2026-12-17 (after screenshot evidence): the 60 is concurrent
 > **jobs**, not runs. Screenshot 2026-12-17 12:27 EST shows All jobs usage
 > **60/60, all Linux**, active jobs 29-60+ min old. Muse's ~21 was active
 > **runs**; matrix jobs within runs fill all 60 slots. The pool genuinely
-> saturates during bursts. GitHub fair-use throttling on top of saturation
+> saturates almost always (James, 2026-12-17: "I literally do use all 60 at once almost all the time"). GitHub fair-use throttling on top of saturation
 > is James's hypothesis, unproven. The sizing argument below stands:
 > matching 240 fragmented vCPUs is still the wrong target vs measured
 > demand and per-job speed/cache/disk limits.
