@@ -103,6 +103,11 @@ and the 2026-12-17 concurrency correction.
 - [docs/job-fanout.md](docs/job-fanout.md) — jobs-vs-runs strategy:
   every matrix job costs 1 of 60 slots + setup; consolidate, cap,
   gate before fan-out.
+- [docs/red-hat-community-infra.md](docs/red-hat-community-infra.md)
+  — Red Hat/Fedora/CentOS community infra: no application form;
+  Packit/Copr, Quay builders, Testing Farm, Fedora Konflux tenant,
+  CentOS AltImages SIG, CommInfra/OSCI, ROSI; ranked paths +
+  draft application outlines.
 - [docs/credits-and-free-compute.md](docs/credits-and-free-compute.md)
   — free compute/credits: Hive (CNCF Sandbox) legitimate CNCF
   routes, tuna-os side-project routes (GitHub concurrency raise,

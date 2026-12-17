@@ -223,3 +223,32 @@ Fedora Konflux <https://communityblog.fedoraproject.org/onboarding-a-forgejo-hos
 Copr <https://docs.copr.fedorainfracloud.org/koji_vs_copr.html>.
 Dead ends verified: DigitalOcean OSS sunset Oct 2026, Azure OSS
 closed, BuildJet/Cirrus shut down 2026. No applications submitted.
+
+## Red Hat community infrastructure (2026-12-17)
+
+James asked whether Red Hat community infrastructure has an
+application form; he is pursuing Konflux access via Fedora and
+expects months. Finding: **no public application form** for Red Hat
+compute/CI, no public Konflux SaaS tenant signup. Full ranked
+assessment: [red-hat-community-infra.md](red-hat-community-infra.md).
+Key sources: CommInfra/OSCI (relationship-based, "projects of
+interest to Red Hat") <https://OSCI.io/>
+<https://OSCI.io/mission_and_services/> <https://OSCI.io/tenants/>;
+ROSI free RHEL for project infra, rosi-program@redhat.com
+<https://www.redhat.com/en/blog/extending-no-cost-red-hat-enterprise-linux-open-source-organizations>;
+Fedora Konflux onboarding (GitOps tenants, no external eligibility
+policy published)
+<https://communityblog.fedoraproject.org/onboarding-a-forgejo-hosted-project-to-fedora-konflux/>
+<https://discussion.fedoraproject.org/t/konflux-fedora-update-may-2025/154784>;
+Packit-as-a-Service <https://packit.dev/docs/guide>; Copr
+<https://docs.copr.fedorainfracloud.org/user_documentation.html>;
+Testing Farm public ranch (FAS CLA+1 or tft@redhat.com)
+<https://docs.testing-farm.io/Testing%20Farm/0.1/onboarding.html>;
+Quay.io builders (free public, unpublished concurrency cap)
+<https://docs.projectquay.io/builders_and_image_automation.html>;
+CentOS CBS/CI/SIGs <https://sig.centos.org/guide/cbs/>
+<https://sig.centos.org/guide/ci/> <https://sig.centos.org/guide/create/>;
+Fedora Request for Resources
+<https://fedoraproject.org/wiki/Request_For_Resources>; bootc
+maintainers/adjacency <https://bootc.dev/about/maintainers/>.
+No applications submitted; draft outlines in the doc.
