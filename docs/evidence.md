@@ -1,0 +1,150 @@
+# Evidence index
+
+Dated index of every source behind the numbers and claims in this
+repo, filed 2026-12-17 at James's direction ("file and publish all
+your research with links to evidence so we don't have to dig this up
+again"). Add new evidence here as it lands; never re-gather what is
+already linked.
+
+## Concurrency: 60 jobs, saturated (correction, 2026-12-17)
+
+- James, voice call 2026-12-17: tuna-os org has **60 concurrent
+  GitHub-hosted jobs**; settings page:
+  <https://github.com/organizations/tuna-os/settings/actions/hosted-runners>
+- Screenshot by James, 2026-12-17 12:27 EST (recorded here in text;
+  image not committed): **All jobs usage 60/60, all Linux**
+  (Windows 0, macOS 0). Active jobs listed in progress 29–60+ min,
+  e.g. gtk-office-suite "Publish Flatpaks / soak / matrix",
+  tuna-desktop "ci / journey" (ubuntu-26.04), escape-hatch
+  "E2E nightly", tunaOS "Image installer / e2e", "Build Icefish",
+  tromso "Build Tromso (Multi-Runner)". Page note: "To increase
+  your concurrency limit, upgrade your GitHub plan."
+- Correction: Muse's earlier "~21 effective concurrency" was
+  **active runs**, not jobs. Matrix jobs within ~21 runs fill all
+  60 job slots; the pool genuinely saturates during bursts.
+- Fair-use throttling on top of saturation: James's hypothesis,
+  **unproven**. GitHub does warn usage may be rate limited:
+  <https://docs.github.com/en/actions/reference/limits>
+  Phase-0 measurement (issue #1, #2) must separate saturation from
+  any throttling at job level.
+- API observations, 2026-12-17 (gh CLI, org tuna-os):
+  - `GET /orgs/tuna-os/actions/hosted-runners` → `total_count: 0`
+    (zero larger/custom hosted-runner configurations; the standard
+    pool above is separate).
+  - `GET /orgs/tuna-os/actions/runners` → `total_count: 0` (zero
+    self-hosted runners registered, despite dotfiles handbook
+    recording ARC scale sets on karnataka 2026-11-18 — revive vs
+    rebuild check, issue #3).
+  - Runner groups exist: `Default` (all), `tuna-desktop-karnataka`
+    (selected).
+  - Org plan via API: Team, 1 seat.
+- Standard hosted runner spec (4 vCPU / 16 GB / 14 GB SSD, free
+  minutes on public repos):
+  <https://docs.github.com/en/actions/reference/runners/github-hosted-runners>
+  Larger runners (paid even on public repos):
+  <https://docs.github.com/en/actions/reference/runners/larger-runners>
+
+## Queue surveys (2026-12-10 → 2026-12-17)
+
+Methodology: no org-level runs endpoint exists (404s), so survey is
+per-repo: list tuna-os repos pushed in last 30 days (~63), for each
+list runs in queued/waiting/pending/in_progress, fetch jobs for
+not-yet-started runs. Zero jobs + old = phantom (Dec-7 cluster,
+9 runs, hold no runners, refuse cancel); has jobs = real waiting.
+Dead = head branch deleted or all PRs closed; only verified-dead
+runs >1 h are cancelled (never in-progress, never tunaOS image
+pipeline). Watch runs every 30 min since 2026-12-10 at James's
+request; raw survey JSON retained in maintainer workspace
+(`~/workspace/goals/tuna-os-ci-queue-watch/hidden_files/survey_*.json`),
+counts logged per check. Two private GHSA repos 404 every survey
+(62/63 repos surveyed) — counts exclude them.
+
+Dated readings (real waiting / phantom):
+
+- 2026-12-11 14:52 EST: burst draining 179 → 44 waiting, 20 active,
+  oldest real wait 1.9 h.
+- 2026-12-13 22:22 EST: **97 waiting** (oldest tunaos-packages
+  Package Factory 10.18 h); 53 by 22:52; **0 by 2026-12-14 02:22**.
+- 2026-12-16: 52 waiting 12:46 → **96 waiting 15:22** (84 <1 h
+  old, mostly fresh) → 19 at 19:22 → **0 at 2026-12-17 00:22** and
+  04:22. Verified-dead sweep 2026-12-16 (>30 min): killed 1 of 34;
+  zero superseded PR runs — queue is fresh distinct work, not stale.
+- 2026-12-17: 33 waiting 10:52 → **66 waiting 11:22** (17 active,
+  9 phantom; tromso Build started after 9.5 h) → 40 waiting 11:52
+  (12 active; oldest 10.5 h tromso Build, protected pipeline).
+- Top waiting consumers across surveys: tunaOS (Image installer,
+  Ratchet, Live Overlay Artifacts), gtk-office-suite (Render
+  parity, CI, Mandelbrot), spindle (Matrix compliance,
+  Performance), tuna-desktop `ci`, escape-hatch Prose, Tavern
+  actions-security, tunaos-packages.
+- `runs-on` census (code search, tuna-os, 2026-12-17): mostly
+  `ubuntu-latest` / `ubuntu-24.04` / `ubuntu-26.04` / `ubuntu-slim`;
+  a handful of `self-hosted` references, none registered.
+
+## Baseline run data (7 days)
+
+- Full plan + raw data: **hanthor/dotfiles PR #498**
+  <https://github.com/hanthor/dotfiles/pull/498>
+  (`docs/src/cluster/ci-runners.md`,
+  `docs/src/cluster/ci-runners-baseline-2026-12-17.json`, 614 KB,
+  all 2,335 sampled runs + methodology/limits).
+- Summary: 2,335 completed runs since 2026-12-10, 8 repos, capped
+  300/repo; ~49,000 min/week summed wall time ≈ 117
+  runner-hours/day. Heaviest tuna-desktop ~16,147 min (`ci` n=232,
+  median 45 min, p90 128 min), then tunaos-packages ~9,331,
+  tuna-mail ~7,091, escape-hatch ~5,584, gtk-office-suite ~3,657,
+  spindle ~3,206, tunaOS ~2,473, Tavern ~630.
+- Limits (stated in baseline): run-level queue wait unmeasurable
+  from `run_started_at` (only 15/2,335 >1 min, max 455 min);
+  wall time ≠ runner-minutes; 300-cap biases busy repos recent.
+  Per-job instrumentation is phase 0 (issue #1).
+- Free cross-check: Org Insights Actions Performance Metrics
+  (queue/run time per workflow, ≤100 days, CSV):
+  <https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/viewing-insights-for-your-organization>
+
+## Pricing (checked 2026-12-17)
+
+Full report with every source link:
+[pricing-full-2026-12-17.md](pricing-full-2026-12-17.md);
+summary [pricing.md](pricing.md). Headlines: Hetzner AX102
+€259/mo, AX162 €614/mo, CCX53 €453/mo; OVH RISE-L €199.99/mo;
+AWS c7i.8xlarge $1,042/mo on-demand + $80/TB gp3 + $0.09/GB egress,
+no nested KVM except metal ~$7,193/mo, Graviton arm64. AWS credits
+application pending (James, reply expected within a couple weeks
+of 2026-12-17); burn ~$1,120/mo per always-on c7i.8xlarge+1 TB.
+Hetzner/OVH raised prices during 2026 — older figures online stale;
+re-check before ordering.
+
+## Best practices (researched 2026-12-17)
+
+Full notes with per-claim links: [best-practices.md](best-practices.md).
+Sources: Homebrew dispatch-build-bottle workflow + docs, systemd
+mkosi workflow, Rust CI tiers/rollups, NixOS OfBorg/Hydra split,
+ARC hardening guidance, GitHub limits/cache docs. Top findings:
+dispatch+concurrency-group heavy builds (Homebrew); cancel-in-
+progress per matrix cell (systemd); tiered CI + rollup batching
+(Rust — the Hive throughput answer); untrusted PR CI vs trusted
+build farm split (NixOS); ephemeral ARC scale sets, trust tiers,
+GitHub App auth; Actions cache 10 GB/repo cap → registry/local
+cache for image layers.
+
+## Fleet / plan context (2026-12-17)
+
+- karnataka: Framework Desktop, 32c/128 GB, k3s, hosts active
+  Hives + Konflux; root disk last read 90% (2026-12-14), CI
+  storage must use scratch NVMe. bihar: i7-13700K 24t/64 GB behind
+  ~3 Mbps bridge; James relocates it to karnataka's link week of
+  2026-12-22 (physical-access window; also SSH key install +
+  disk check + `~/ghcr-token.txt` placement). Punjab killed
+  2026-12-16, do not restore.
+- Phased plan: [runner-plan.md](runner-plan.md) (summary) +
+  dotfiles PR #498 (full). Security line: fork-PR code never on
+  karnataka containers; trusted-only phase 1; VM isolation before
+  any fork work self-hosted.
+- Related repos: [tuna-os/.github](https://github.com/tuna-os/.github)
+  (org profile/guidance), [tuna-os/bst-ci](https://github.com/tuna-os/bst-ci)
+  (BuildStream reusable workflows).
+- Issues in this repo: #1 phase-0 measurement, #2 saturation/
+  fair-use characterization, #3 ARC revive-vs-rebuild, #4 reusable
+  workflow consolidation + demand cuts, #5 org settings as code,
+  #6 job fan-out audit (see [job-fanout.md](job-fanout.md)).

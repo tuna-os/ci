@@ -1,15 +1,17 @@
 # Runner capacity pricing (summary, 2026-12-17)
 
-Full report with sources: `ci-runner-pricing-2026-12-17.md`
-(maintainer workspace; key numbers below). Prices checked
+Full report with all sources:
+[pricing-full-2026-12-17.md](pricing-full-2026-12-17.md)
+(key numbers below). Prices checked
 2026-12-17; Hetzner and OVH both raised prices during 2026, so
 older figures online are stale. Re-check before ordering.
 
 ## Framing
 
-Matching the nominal hosted pool (60 × 4 vCPU = 240 vCPU) is the
-wrong target: effective concurrency is ~21 (fair-use throttling),
-average demand ~117 runner-hours/day. Fewer, bigger boxes with
+Matching the hosted pool (60 jobs × 4 vCPU = 240 vCPU) is the
+wrong target: the pool saturates at 60 jobs in bursts (60/60,
+2026-12-17), but average demand is ~117 runner-hours/day and the
+pain is per-job speed/cache/disk, not nominal vCPU count. Fewer, bigger boxes with
 warm cache, fast NVMe, and KVM beat the pool on wall-clock for
 heavy trusted work.
 

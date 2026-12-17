@@ -7,9 +7,11 @@ by decision in this repo.
 
 ## Why
 
-- Nominal hosted concurrency 60, effective ~21 (fair-use
-  throttling), queues peak ~96 waiting, mostly fresh work — not
-  stale runs. Per-job speed on 4-vCPU hosted runners with cold
+- Hosted pool is **60 concurrent jobs and saturates** (60/60 on
+  2026-12-17 12:27 EST; "~21" was active runs, not jobs), queues
+  peak ~96 waiting, mostly fresh work — not stale runs. Fair-use
+  throttling beyond saturation is a hypothesis to test, not a
+  measured fact. Evidence: [evidence.md](evidence.md). Per-job speed on 4-vCPU hosted runners with cold
   cache and 14 GB disk is the other half of the pain
   (tuna-desktop `ci` median 45 min, p90 128 min).
 - Owned hardware: karnataka 32c/128 GB + bihar 24t/64 GB
@@ -22,7 +24,7 @@ by decision in this repo.
 ## Phases
 
 - **Phase 0 — measure.** Per-job queue wait + runner-minutes
-  instrumentation, ≥7-day baseline, fair-use throttling
+  instrumentation, ≥7-day baseline, saturation/fair-use
   characterization, and on-host check of the November 2026 ARC
   scale sets recorded in the dotfiles handbook vs zero registered
   runners today (revive vs rebuild). See

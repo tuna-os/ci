@@ -16,12 +16,18 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   escape-hatch (~5,584), gtk-office-suite (~3,657), spindle
   (~3,206), tunaOS (~2,473), Tavern (~630).
 - Queue: peaks 96–97 real waiting (2026-12-13, 2026-12-16), 66 on
-  2026-12-17 late morning; mostly fresh (<1 h), zero superseded PR
-  runs found 2026-12-16. 9 phantom Dec-7 runs hold no runners.
-- Concurrency: nominal 60 hosted jobs; observed active max ~21.
-  Per James this is GitHub fair-use throttling — **effective
-  concurrency ~21**. API hosted-runners list shows zero
-  larger/custom configurations (standard pool is separate).
+  2026-12-17 11:22 EST, easing to 40 at 11:52 EST; mostly fresh
+  (<1 h), zero superseded PR runs found 2026-12-16. 9 phantom
+  Dec-7 runs hold no runners. Survey methodology and dated
+  readings: [evidence.md](evidence.md).
+- Concurrency: **60 concurrent hosted jobs, saturated in bursts**
+  (screenshot 2026-12-17 12:27 EST: All jobs usage 60/60, all
+  Linux, active jobs 29–60+ min old). Correction: the "~21" in
+  earlier notes was active *runs*; matrix jobs within runs fill
+  the 60 slots. Fair-use throttling on top of saturation is
+  James's hypothesis, unproven. API hosted-runners list shows
+  zero larger/custom configurations (standard pool is separate).
+  Evidence: [evidence.md](evidence.md).
 - Honest limits: run-level queue wait is unmeasurable from
   `run_started_at` (stamped at creation; only 15/2,335 runs >1 min,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
@@ -40,11 +46,12 @@ continuously.
    in this repo's data dir or on karnataka once access lands).
 2. **Derived metrics.** Queue wait (started−queued) median/p90 per
    workflow and label; runner-minutes per workflow/repo/day;
-   active-job concurrency time series vs the 60 nominal / ~21
-   effective; throttling characterization — when active jobs
-   plateau while queue grows, what preceded it (burst size, repo
-   mix, time of day), and whether hosted queue wait improves as
-   trusted work moves self-hosted.
+   active-job concurrency time series vs the 60-job cap (job-level,
+   not run-level); saturation/throttling characterization — when
+   active jobs pin at 60 while queue grows, whether waits exceed
+   what saturation alone predicts (fair-use hypothesis), what
+   preceded it (burst size, repo mix, time of day), and whether
+   hosted queue wait improves as trusted work moves self-hosted.
 3. **Free data first.** Org Insights → Actions Performance Metrics
    CSV export (queue/run time per workflow, ≤100 days) as a
    cross-check before building anything.

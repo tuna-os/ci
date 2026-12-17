@@ -12,22 +12,25 @@ maximize runners and avoid throttling? Distilled below with sources;
   change. Nominal plan concurrency (Team: 60 jobs) is a ceiling, not
   a guarantee of sustained throughput.
   <https://docs.github.com/en/actions/reference/limits>
-- tuna-os observation: 60 nominal, ~21 max active observed, queues
-  to 96 waiting. James identifies this as fair-use throttling.
-  Whether the binding constraint is fair-use enforcement, per-repo
-  scheduling, or serialization in our own workflows is exactly what
-  phase-0 measurement must characterize (when throttling bites, what
-  triggers it, whether moving trusted work self-hosted restores
-  hosted headroom for fork PRs).
+- tuna-os observation (corrected 2026-12-17): the 60 is concurrent
+  **jobs** and it saturates — screenshot 2026-12-17 12:27 EST shows
+  All jobs usage 60/60, all Linux, active jobs 29–60+ min old;
+  queues to 96 waiting. Muse's "~21" was active *runs* (matrix
+  jobs fill the slots). James hypothesizes fair-use throttling on
+  top of saturation; that is unproven. Phase-0 measurement must
+  separate saturation, any fair-use enforcement, per-repo
+  scheduling, and serialization in our own workflows (job-level
+  concurrency, not run-level). Evidence: [evidence.md](evidence.md).
 - Community reports describe queueing/abuse-review enforcement after
   usage spikes on public repos; standard hosted runners are free and
   unlimited in minutes on public repos, so enforcement shows up as
   queueing, not billing.
   <https://merginit.com/blog/20062026-free-cicd-comparison>
 
-**Applies:** don't plan around 60. Plan around measured effective
-concurrency, and treat reducing hosted load (self-hosting trusted
-work, cancelling superseded runs) as a way to buy back headroom.
+**Applies:** plan around measured job-level saturation and queue
+wait, not the nominal 60 alone; treat reducing hosted load
+(self-hosting trusted work, cancelling superseded runs) as a way
+to buy back headroom for fork PRs that must stay hosted.
 
 ## Homebrew: dispatch, don't flood
 
@@ -42,6 +45,7 @@ work, cancelling superseded runs) as a way to buy back headroom.
   matrix, build jobs run `brew test-bot`, upload happens in a
   separate cheap hosted job. Heavy and light work are split across
   runner classes deliberately.
+  <https://docs.brew.sh/Bottles>
 - Automation (autobump, automerge) opens/merges PRs, but the
   expensive build farm work is gated and batched by dispatch.
 
@@ -58,10 +62,11 @@ equivalent — the merge/build side needs the same gating discipline.
   self-hosted fleet evident — with per-matrix-cell concurrency
   groups and `cancel-in-progress: true`, so a new push kills the
   superseded matrix instead of queueing behind it.
-  <https://github.com/evverx/systemd/actions/runs/20080584326/workflow>
+  <https://github.com/systemd/systemd/blob/main/.github/workflows/mkosi.yml>
 - They fight the hosted runner's small disk directly (freeing space,
   btrfs loop image) — a sign hosted limits shape their workflow.
-- Actions are pinned by commit SHA, not floating tags.
+  <https://github.com/systemd/systemd/blob/main/.github/workflows/mkosi.yml>
+- Actions are pinned by commit SHA, not floating tags (same file).
 
 **Applies:** cancel-in-progress on every PR-triggered matrix is
 table stakes we should verify org-wide. But systemd's workload
@@ -137,11 +142,14 @@ digest pinning, GitHub App auth from day one.
 - Org Insights → Actions Performance Metrics gives queue/run time
   per workflow for up to 100 days with CSV export — free phase-0
   data source.
+  <https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/viewing-insights-for-your-organization>
 
 ## Not applicable / caution
 
-- Larger GitHub-hosted runners: paid even on public repos, and we
-  currently have zero hosted-runner configurations. Could suit a
+- Larger GitHub-hosted runners: paid even on public repos
+  (<https://docs.github.com/en/actions/reference/runners/larger-runners>),
+  and we currently have zero hosted-runner configurations
+  (API check 2026-12-17, see [evidence.md](evidence.md)). Could suit a
   few heavy trusted jobs, but per-minute pricing loses to owned
   hardware at our volume; revisit only with measurement.
 - Kubernetes Prow/TestGrid-scale infra: overkill for one org on

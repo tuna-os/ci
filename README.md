@@ -40,12 +40,14 @@ This repo owns:
 
 ## Current state (2026-12-17)
 
-- Nominal hosted concurrency: **60 concurrent jobs** (Team plan;
-  org hosted-runners settings page). Observed active runs max **~21**
-  while queues peaked at **96 waiting** — per James, GitHub fair-use
-  rate limiting throttles the org below its nominal concurrency, so
-  **effective hosted concurrency is ~21**. Characterizing that
-  throttling is a phase-0 task (see issues).
+- Hosted concurrency: **60 concurrent jobs** (Team plan), and it
+  saturates — screenshot 2026-12-17 12:27 EST shows All jobs usage
+  **60/60, all Linux**, active jobs 29–60+ min old. (Correction:
+  Muse's earlier "~21" was active *runs*; matrix jobs within runs
+  fill all 60 job slots.) Queues peaked at **96 waiting** behind the
+  saturated pool. Whether GitHub fair-use throttling bites on top of
+  saturation is James's hypothesis, unproven — characterizing it is
+  a phase-0 task (see issues, [docs/evidence.md](docs/evidence.md)).
 - API check 2026-12-17: zero hosted-runner *configurations*
   (larger/custom runners) and zero self-hosted runners registered.
   The standard hosted pool is separate from hosted-runner
@@ -74,6 +76,13 @@ This repo owns:
    required-check policy, and sequencing calls get an issue or doc
    update in this repo so evidence isn't re-gathered.
 
+## Evidence
+
+All research behind this repo, dated and linked so it never has to
+be re-gathered: **[docs/evidence.md](docs/evidence.md)** — queue
+surveys, baseline data, pricing sources, best-practice sources,
+and the 2026-12-17 concurrency correction.
+
 ## Docs
 
 - [docs/best-practices.md](docs/best-practices.md) — how Homebrew,
@@ -83,4 +92,10 @@ This repo owns:
 - [docs/measurement.md](docs/measurement.md) — baseline + phase-0
   instrumentation spec.
 - [docs/pricing.md](docs/pricing.md) — Hetzner/OVH/AWS vs owned
-  hardware pricing summary (2026-12-17).
+  hardware pricing summary (2026-12-17); full report with sources:
+  [docs/pricing-full-2026-12-17.md](docs/pricing-full-2026-12-17.md).
+- [docs/evidence.md](docs/evidence.md) — dated evidence index for
+  every number and claim in this repo.
+- [docs/job-fanout.md](docs/job-fanout.md) — jobs-vs-runs strategy:
+  every matrix job costs 1 of 60 slots + setup; consolidate, cap,
+  gate before fan-out.
