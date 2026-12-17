@@ -313,3 +313,15 @@ API surveys 2026-12-17 13:07 EST (71 repos: 20 runs active,
 35 jobs running, 54 queued) and ~13:12 EST (17 repos: 29 jobs
 in_progress, 47 same-day queued runs, 1 pending, 1 waiting).
 Support ticket drafted in doc, not submitted.
+
+## Local cache bihar (2026-12-17)
+
+Bihar smoke: runner image pull 451 MB/66 s (~55 Mbps GHCR);
+link historically ~3 Mbps sustained NanoStation bridge,
+relocation week of 2026-12-22. ARC template/volume values
+<https://github.com/actions/actions-runner-controller/blob/5347e2c2c80fbc45be7390eab117e861d30776d1/charts/gha-runner-scale-set/values.yaml>;
+zot onDemand pull-through + retention
+<https://zotregistry.dev/v2.1.8/articles/mirroring/>;
+buildah --layers/--cache-from/--cache-to/zstd:chunked
+<https://docs.podman.io/en/latest/markdown/podman-build.1.html>.
+Design: docs/local-cache-bihar.md.

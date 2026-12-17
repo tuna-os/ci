@@ -126,3 +126,8 @@ and the 2026-12-17 concurrency correction.
   — ranked heavy workflows to move to bihar/karnataka ARC by
   wall-clock saved vs risk/effort, sampled job data 2026-12-17,
   experiment sequence (Android push lane first).
+- [docs/local-cache-bihar.md](docs/local-cache-bihar.md) — local
+  cache design so bihar's sporadic link is a non-issue:
+  persistent cache PVCs under ephemeral runners, zot pull-through
+  mirror, staging registry + async GHCR sync, warming, bandwidth
+  fallback, eviction caps on 1.7 TB.
