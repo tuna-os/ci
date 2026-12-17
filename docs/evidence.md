@@ -191,3 +191,35 @@ Buildkite pricing/fork limits
 <https://buildkite.com/docs/pipelines/migration/run-github-actions-workflows/security>;
 Zuul gating <https://www.zuulci.org/docs/zuul/latest/_sources/gating.rst.txt>;
 Prow Tide <https://docs.prow.k8s.io/docs/components/core/tide/_print/>.
+
+## Credits and free compute (2026-12-17)
+
+James: CNCF maintainer, tuna-os side project, ARM64 eventually;
+update same day: his CNCF project is Hive Commons/Hive, CNCF
+Sandbox accepted 2026-09-29
+<https://www.cncf.io/projects/hive-commons/>. Full assessment,
+ranked recommendations, application checklist:
+[credits-and-free-compute.md](credits-and-free-compute.md).
+Key sources: CNCF services catalog (sandbox eligible, credits
+AWS/GCP/OCI/Akamai, ≤$3k/mo guidance)
+<https://contribute.cncf.io/resources/services/>
+<https://contribute.cncf.io/resources/>; OCI ARM credits/runners
+<https://www.cncf.io/blog/2026/06/15/improving-arm64-support-in-cncf-projects-with-oci-credits/>;
+Akamai $1M/yr <https://www.cncf.io/blog/2025/11/05/akamai-builds-cloud-native-resilience-cloud-credits-to-power-cncf-projects/>;
+Equinix Metal sunset 2026-06-30
+<https://docs.equinix.com/goodbye-metal.md>; GitHub concurrency
+caps Team 60/Enterprise 500, support can raise
+<https://docs.github.com/en/actions/reference/limits>; AWS OSS
+credits (application pending, no December issuance)
+<https://aws.amazon.com/blogs/opensource/aws-cloud-credits-for-open-source-projects-affirming-our-commitment/>;
+Blacksmith OSS <https://www.blacksmith.sh/pricing#oss>; Depot OSS
+discount <https://depot.dev/pricing>; Vultr OSS ($500/yr, 100-star
+gate; tunaOS 67 stars 2026-12-16)
+<https://discover.vultr.com/open-source-credits>; Cloudflare
+Alexandria <https://www.cloudflare.com/lp/project-alexandria>;
+Oracle Always Free halved to 2 OCPU/12 GB June 2026
+<https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm>;
+Fedora Konflux <https://communityblog.fedoraproject.org/onboarding-a-forgejo-hosted-project-to-fedora-konflux/>;
+Copr <https://docs.copr.fedorainfracloud.org/koji_vs_copr.html>.
+Dead ends verified: DigitalOcean OSS sunset Oct 2026, Azure OSS
+closed, BuildJet/Cirrus shut down 2026. No applications submitted.
