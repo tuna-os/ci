@@ -1,0 +1,86 @@
+# tuna-os/ci
+
+Central coordination point for Tuna OS CI/CD: runner infrastructure,
+reusable workflows, organization automation, and CI measurement.
+
+Created 2026-12-17 at James's direction: CI work across the org (Hive
+landing many PRs, Konflux trials, long image builds, dozens of repos'
+workflows) was stepping on itself with no single place to coordinate.
+This repo is that place.
+
+## Charter
+
+This repo owns:
+
+- **Runner infrastructure as code** — Actions Runner Controller (ARC)
+  manifests, runner scale sets, labels, runner groups, host provisioning
+  notes for karnataka/bihar and any rented capacity.
+- **Reusable workflows** that are not BuildStream-specific (see
+  delineation below).
+- **Organization settings/automation as code** — inventory and, where
+  practical, declarative management of org Actions settings, runner
+  groups, required-check policy, and similar.
+- **CI measurement** — queue/runner instrumentation, baselines,
+  dashboards, and the before/after evidence for every CI change.
+- **Coordination issues** — the place where Hive, Konflux, image
+  pipelines, and repo maintainers deconflict CI load and sequencing.
+
+## Non-scope / delineation
+
+- [tuna-os/.github](https://github.com/tuna-os/.github) stays the org
+  profile and canonical agent/maintainer guidance (AGENTS.md
+  coexistence guidance lives there; this repo points to it).
+- [tuna-os/bst-ci](https://github.com/tuna-os/bst-ci) stays the
+  BuildStream-specific reusable workflows. Link, don't absorb — at
+  least until a deliberate consolidation decision.
+- Individual repos keep their own workflows; this repo provides shared
+  building blocks and policy, not a monorepo of everyone's YAML.
+- Personal fleet/dotfiles configuration stays in hanthor/dotfiles
+  (the runner plan originated there: hanthor/dotfiles#498).
+
+## Current state (2026-12-17)
+
+- Nominal hosted concurrency: **60 concurrent jobs** (Team plan;
+  org hosted-runners settings page). Observed active runs max **~21**
+  while queues peaked at **96 waiting** — per James, GitHub fair-use
+  rate limiting throttles the org below its nominal concurrency, so
+  **effective hosted concurrency is ~21**. Characterizing that
+  throttling is a phase-0 task (see issues).
+- API check 2026-12-17: zero hosted-runner *configurations*
+  (larger/custom runners) and zero self-hosted runners registered.
+  The standard hosted pool is separate from hosted-runner
+  configurations; an empty list there does not mean no hosted runners.
+- Baseline: 2,335 completed runs / 7 days / 8 repos, ~117
+  runner-hours/day average, bursty; tuna-desktop heaviest.
+  Detail: [docs/measurement.md](docs/measurement.md).
+- Fleet: karnataka (32c/128 GB, k3s, hosts Hives + Konflux), bihar
+  (24t/64 GB, relocating to a good link week of 2026-12-22). Punjab
+  retired 2026-12-16.
+
+## Coordination model
+
+1. **Measure before/after.** No CI change claims improvement without
+   baseline and follow-up numbers (queue wait, runner-minutes, wall
+   time). See [docs/measurement.md](docs/measurement.md).
+2. **CI-light.** Consolidate work, one CI run per group where
+   possible, cancel superseded PR runs, don't re-run suites for
+   status. Hive-first: shape Hive-ready issues instead of competing
+   PRs that claim Hive's actionable pool and flood CI.
+3. **Security line.** Fork-PR code never runs on karnataka containers.
+   Self-hosted phase 1 is trusted work only (push to main, merge
+   queue, internal branches, schedules); fork PRs stay hosted until
+   VM-isolated runners exist. See [docs/runner-plan.md](docs/runner-plan.md).
+4. **Decisions recorded here.** Runner capacity, label policy,
+   required-check policy, and sequencing calls get an issue or doc
+   update in this repo so evidence isn't re-gathered.
+
+## Docs
+
+- [docs/best-practices.md](docs/best-practices.md) — how Homebrew,
+  systemd, Rust, NixOS and others run CI at scale; what applies here.
+- [docs/runner-plan.md](docs/runner-plan.md) — phased self-hosted
+  runner plan (summary; full plan in hanthor/dotfiles#498).
+- [docs/measurement.md](docs/measurement.md) — baseline + phase-0
+  instrumentation spec.
+- [docs/pricing.md](docs/pricing.md) — Hetzner/OVH/AWS vs owned
+  hardware pricing summary (2026-12-17).

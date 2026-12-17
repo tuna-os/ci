@@ -1,0 +1,67 @@
+# CI measurement
+
+Rule: no CI change claims improvement without before/after numbers.
+This doc holds the baseline and the phase-0 instrumentation spec.
+
+## Baseline (2026-12-10 → 2026-12-17)
+
+Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
+8 repos, capped 300/repo) + queue-watch surveys every 30 min since
+2026-12-10.
+
+- ~49,000 min/week summed run wall time ≈ **117 runner-hours/day**
+  average, bursty.
+- Heaviest: tuna-desktop (~16,147 min; `ci` n=232, median 45 min,
+  p90 128 min), tunaos-packages (~9,331), tuna-mail (~7,091),
+  escape-hatch (~5,584), gtk-office-suite (~3,657), spindle
+  (~3,206), tunaOS (~2,473), Tavern (~630).
+- Queue: peaks 96–97 real waiting (2026-12-13, 2026-12-16), 66 on
+  2026-12-17 late morning; mostly fresh (<1 h), zero superseded PR
+  runs found 2026-12-16. 9 phantom Dec-7 runs hold no runners.
+- Concurrency: nominal 60 hosted jobs; observed active max ~21.
+  Per James this is GitHub fair-use throttling — **effective
+  concurrency ~21**. API hosted-runners list shows zero
+  larger/custom configurations (standard pool is separate).
+- Honest limits: run-level queue wait is unmeasurable from
+  `run_started_at` (stamped at creation; only 15/2,335 runs >1 min,
+  max 455 min). Wall time ≠ runner-minutes (jobs parallelize
+  within runs). 300-cap biases busy repos recent.
+
+## Phase-0 instrumentation spec
+
+Goal: per-job truth for ≥7 days before phase-1 changes, then
+continuously.
+
+1. **Per-job timing collector.** Poll or webhook
+   `workflow_job` events org-wide; record repo, workflow, job,
+   labels, event type (push/PR/merge_group/schedule/dispatch),
+   fork vs internal, queued_at, started_at, completed_at,
+   conclusion, runner name/group. Store append-only (JSONL/SQLite
+   in this repo's data dir or on karnataka once access lands).
+2. **Derived metrics.** Queue wait (started−queued) median/p90 per
+   workflow and label; runner-minutes per workflow/repo/day;
+   active-job concurrency time series vs the 60 nominal / ~21
+   effective; throttling characterization — when active jobs
+   plateau while queue grows, what preceded it (burst size, repo
+   mix, time of day), and whether hosted queue wait improves as
+   trusted work moves self-hosted.
+3. **Free data first.** Org Insights → Actions Performance Metrics
+   CSV export (queue/run time per workflow, ≤100 days) as a
+   cross-check before building anything.
+4. **Serialization audit.** Inventory concurrency groups,
+   merge-queue settings, matrix max-parallel, and required checks
+   per top repo — distinguish our own serialization from GitHub
+   throttling with data, not vibes.
+5. **Reporting.** Weekly summary issue/comment here: queue wait
+   p50/p90, runner-minutes by workflow, effective concurrency,
+   top movers. Phase gates compare against this baseline.
+
+## Success criteria for the program
+
+- Trusted-work queue wait p90 in minutes, not hours.
+- Heavy-job wall time (tuna-desktop ci, image builds) down
+  measurably vs baseline.
+- Hosted queue (fork PRs) no worse, ideally better, after trusted
+  load moves off it.
+- No security-line violations; no crowding out James's work,
+  Hives, or Konflux on karnataka (resource quotas enforced).
