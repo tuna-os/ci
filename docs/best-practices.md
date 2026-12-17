@@ -110,6 +110,113 @@ untrusted tier vs trusted self-hosted tier, with consolidation
 branches for churn-heavy changes. Also validates Hetzner dedicated
 as the default rented build-farm hardware.
 
+## Chainguard: GitHub for source, own factory for builds
+
+Researched 2026-12-17 at James's request. The headline: Chainguard
+does **not** build its catalog on GitHub Actions. GitHub is source
+control, PR flow, and lightweight presubmit; the heavy build farm
+is their own Kubernetes "Factory." That is the NixOS OfBorg/Hydra
+split again, at commercial scale — and it is how they avoid
+saturating Actions entirely rather than optimizing within it.
+
+Scale (their numbers, dated): Factory builds 30,000+ packages,
+ships updates to 200+ per day, thousands of package updates per
+week; 1,500–3,000+ container images rebuilt daily/nightly.
+<https://www.chainguard.dev/unchained/this-shit-is-hard-shipping-upstream-releases-at-factory-scale>
+<https://www.chainguard.dev/docs/platform/factory/overview>
+<https://www.chainguard.dev/docs/chainguard/containers/faq>
+Their docs state it plainly: "We use GitHub for source code
+management, but our builds themselves run on Kubernetes clusters
+to provide the scaling and observability we require."
+<https://www.chainguard.dev/docs/platform/factory/overview>
+
+What still runs on GitHub Actions, and how:
+
+- **Hosted runners, mostly standard.** Code search across
+  chainguard-dev (2026-12-17) shows `ubuntu-latest` dominant,
+  with occasional larger/ARM hosted labels
+  (`ubuntu-latest-16-core`, `ubuntu-24.04-arm`) for specific
+  jobs — selective larger runners, not a self-hosted fleet for
+  public repos.
+- **Reusable workflows/actions as a shared library.**
+  [chainguard-dev/actions](https://github.com/chainguard-dev/actions)
+  is their collection of reusable workflows and composite actions
+  (setup-melange, apko-build, boilerplate, digestabot, …),
+  versioned and consumed across repos — the same role bst-ci +
+  this repo play for tuna-os.
+- **harden-runner first step, egress block.** Their workflows
+  start with `step-security/harden-runner` SHA-pinned,
+  `egress-policy: block` with an explicit endpoint allowlist
+  (e.g. only `api.github.com:443`, `github.com:443` for a job
+  that only opens issues), least-privilege `permissions:` per
+  job, and every third-party action pinned by full SHA with a
+  version comment. Example:
+  <https://github.com/chainguard-dev/edu/commit/da2ddf306f6ea7a86871ad2b8083324eff9b2988>
+  Their own docs examples use `egress-policy: audit` as the
+  starting point before block:
+  <https://www.chainguard.dev/docs/chainguard/containers/custom-assembly/custom-assembly-gitops>
+- **octo-sts instead of PATs.** Their GitHub App exchanges an
+  OIDC token for a short-lived, minimally-scoped GitHub token
+  per a trust policy checked into `.github/chainguard/*.sts.yaml`
+  (issuer + subject + permissions). Goal: eliminate PATs.
+  <https://github.com/octo-sts/app>
+  <https://www.chainguard.dev/unchained/the-end-of-github-pats-you-cant-leak-what-you-dont-have>
+  Bot PRs (wolfictl package updates) are authored by
+  `octo-sts[bot]` — no long-lived bot PAT.
+  <https://github.com/wolfi-dev/os/pull/30149>
+- **Bot-driven update flow.** `wolfictl update` detects upstream
+  releases (GitHub / release-monitoring.org) and opens one PR
+  per package update; merge triggers Factory build + dependent
+  image rebuilds. Digestabot keeps digest pins current.
+  <https://github.com/wolfi-dev/wolfictl>
+- **Signing/provenance separated from builders.** SLSA Level 3:
+  ephemeral dedicated build environments, provenance generated
+  and signed by a trusted control plane (build runners cannot
+  falsify it), signing keys never on build workers, SBOM +
+  provenance attestation per artifact, cosign verification.
+  <https://www.chainguard.dev/docs/compliance/slsa>
+- **Newer: hardened Actions catalog.** Chainguard Actions
+  (beta) ships hardened drop-in replacements for popular
+  marketplace actions, internally SHA/digest-pinned, with
+  HARDENING.md reports. Commercial/beta — note, don't depend.
+  <https://www.chainguard.dev/unchained/introducing-chainguard-actions>
+  <https://www.chainguard.dev/docs/chainguard/actions>
+
+**Applies — steal these:**
+
+1. **Keep heavy builds off the shared hosted pool.** Their
+   answer to saturation is architectural: GitHub for source/PRs,
+   own k8s farm for builds. Directly validates karnataka ARC +
+   Konflux for trusted image/package work, hosted only for
+   untrusted/lightweight.
+2. **octo-sts (or GitHub App tokens) everywhere a PAT would
+   go** — ARC registration, Hive/bot automation, cross-repo
+   workflow dispatch, GHCR cache publishing. Short-lived,
+   per-workflow scoped, trust policy in-repo. This is the
+   token-security answer for self-hosted: a compromised runner
+   leaks an hour-scoped token, not a PAT.
+3. **harden-runner egress block on hosted jobs** (audit first,
+   then block with allowlist), SHA-pin all actions, per-job
+   least-privilege `permissions:`. Cheap, immediate, and it
+   makes hosted fork-PR CI much safer. On self-hosted, the
+   equivalent is namespace egress policy — same allowlist idea.
+4. **Reusable workflow library with versions** (their
+   chainguard-dev/actions ≈ our bst-ci + tuna-os/ci) so
+   hardening (pinning, egress, permissions) is written once
+   and inherited, not copy-pasted per repo.
+5. **Signing keys off builders.** Provenance/SBOM attestation
+   generated outside the build job; for tuna-os images, keep
+   signing identity separate from karnataka runner pods
+   (keyless cosign via OIDC where possible).
+
+**Doesn't transfer:** Factory scale itself (30k packages,
+daily rebuild of thousands of images, paid staff, DriftlessAF
+reconciliation bots) — we need the shape, not the size.
+Chainguard Actions catalog is beta/commercial. Their
+per-package PR churn works because presubmit is cheap and
+builds are off-Actions; copying the PR volume without the
+farm would worsen our queue (cf. Hive).
+
 ## ARC / self-hosted fleet practice
 
 - Ephemeral runners only: one job per fresh pod/VM, JIT

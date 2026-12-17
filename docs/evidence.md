@@ -128,6 +128,27 @@ build farm split (NixOS); ephemeral ARC scale sets, trust tiers,
 GitHub App auth; Actions cache 10 GB/repo cap → registry/local
 cache for image layers.
 
+Chainguard addendum (researched 2026-12-17, James's request;
+full notes in best-practices.md § Chainguard): GitHub for source
+management, builds on own Kubernetes Factory (30,000+ packages,
+200+ updates/day, 1,500–3,000+ images rebuilt daily) —
+<https://www.chainguard.dev/docs/platform/factory/overview>,
+<https://www.chainguard.dev/unchained/this-shit-is-hard-shipping-upstream-releases-at-factory-scale>,
+<https://www.chainguard.dev/docs/chainguard/containers/faq>.
+Reusable workflows: <https://github.com/chainguard-dev/actions>.
+harden-runner egress-block + SHA pinning example:
+<https://github.com/chainguard-dev/edu/commit/da2ddf306f6ea7a86871ad2b8083324eff9b2988>.
+octo-sts (OIDC→short-lived GitHub token, eliminate PATs):
+<https://github.com/octo-sts/app>,
+<https://www.chainguard.dev/unchained/the-end-of-github-pats-you-cant-leak-what-you-dont-have>;
+bot PRs authored by octo-sts[bot]:
+<https://github.com/wolfi-dev/os/pull/30149>. wolfictl update
+bot: <https://github.com/wolfi-dev/wolfictl>. SLSA L3, signing
+keys off builders: <https://www.chainguard.dev/docs/compliance/slsa>.
+Hosted-runner label usage verified by code search across
+chainguard-dev 2026-12-17 (ubuntu-latest dominant, occasional
+16-core/ARM larger runners).
+
 ## Fleet / plan context (2026-12-17)
 
 - karnataka: Framework Desktop, 32c/128 GB, k3s, hosts active
