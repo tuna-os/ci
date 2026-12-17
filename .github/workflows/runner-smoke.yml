@@ -1,0 +1,14 @@
+name: Runner smoke
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label
+        default: tuna-ci-bihar
+jobs:
+  smoke:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - run: |
+          hostname; nproc; free -g; df -h .; uname -a
+          time (for i in $(seq 1 4); do dd if=/dev/zero of=/tmp/f$i bs=1M count=256 conv=fdatasync & done; wait)
