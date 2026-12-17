@@ -49,10 +49,10 @@ template:
           - {name: docker-graph, mountPath: /var/lib/docker}
     volumes:
       - name: tool-cache
-        persistentVolumeClaim: {claimName: tuna-ci-tool-cache}
+        persistentVolumeClaim: {claimName: tuna-ci-tool-cache-1 # per-slot, never shared RW (#16)}
       - name: nix
-        persistentVolumeClaim: {claimName: tuna-ci-nix}
+        persistentVolumeClaim: {claimName: tuna-ci-nix-1 # per-slot RW or shared read-only only (#16)}
       - name: apt-cache
-        persistentVolumeClaim: {claimName: tuna-ci-apt}
+        persistentVolumeClaim: {claimName: tuna-ci-apt-1 # per-slot, never shared RW (#16)}
       - name: docker-graph
         persistentVolumeClaim: {claimName: tuna-ci-docker-graph-1}

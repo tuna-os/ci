@@ -74,9 +74,19 @@ change (old distros, arch × desktop × variant cross-products).
    They cut duplication, not job count. A reusable workflow with a
    20-cell matrix still costs 20 slots. Consolidate jobs first,
    then deduplicate YAML.
-9. **Cancel superseded runs** (`concurrency` +
-   `cancel-in-progress` on PR workflows) — a superseded matrix
-   holds slots for work nobody will read.
+9. **Cancel superseded runs** — codified org default
+   (2026-12-17, issue #16), PR-only so main pushes are never
+   cancelled mid-flight:
+
+   ```yaml
+   concurrency:
+     group: ${{ github.workflow }}-${{ github.ref }}
+     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+   ```
+
+   A superseded PR matrix holds slots for work nobody will
+   read; a cancelled main/release run loses publish state.
+   Reusable-workflow stub: `.github/workflows/reusable-ci.yml`.
 
 ## Self-hosted / larger runners invert the tradeoff
 

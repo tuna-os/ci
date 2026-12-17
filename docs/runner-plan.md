@@ -34,11 +34,14 @@ by decision in this repo.
   rather than rebuilt: bihar is live, karnataka is DiskPressure-
   blocked — see [../STATUS.md](../STATUS.md).) See
   [measurement.md](measurement.md).
-- **Phase 1 — trusted-only on karnataka.** ARC ephemeral scale
-  sets, resource quotas so CI doesn't crowd James's work, Hives, or
-  Konflux; kill switch; hosted fallback via label variable.
-  Trusted = push to main, merge queue, internal branches,
-  schedules. Fork PRs stay hosted.
+- **Phase 1 — trusted-only on bihar first** (inverted
+  2026-12-17, issue #16: bihar live with 1.7 TB free; karnataka
+  DiskPressure-blocked). ARC ephemeral scale sets, kill switch,
+  hosted fallback via label variable. Trusted = push to main,
+  merge queue, internal branches, schedules. Pilots gate
+  strictly to push on main, never fork PRs. Fork PRs stay
+  hosted. Karnataka joins later, unprivileged only, after disk
+  reclaim (James's call) and scratch <70%.
 - **Phase 2 — image builds + demand cuts.** Move heavy image/
   package builds self-hosted; concurrency/cancel-in-progress and
   path-filter audit org-wide; heavy suites merge-queue-only;
@@ -46,9 +49,10 @@ by decision in this repo.
 - **Phase 3 — fork PRs, only with VM isolation.** Throwaway-VM
   runners (fresh VM per job) before any untrusted code touches
   self-hosted capacity. Optional; hosted may remain right for forks.
-- **Phase 4 — bihar as full second host.** After relocation and
-  link re-measurement; lift compute-only restriction, add scale
-  sets, re-balance.
+- **Phase 4 — karnataka as second host + bihar relocation.**
+  After bihar relocation/link re-measurement and karnataka disk
+  reclaim; add scale sets, re-balance. Separate clusters per
+  host (James, 2026-12-17), ARC on both.
 
 Each phase has a measurement gate: queue wait, runner-minutes, and
 wall time before/after, recorded in this repo.
@@ -63,10 +67,11 @@ beyond job scope. Rationale and peer evidence:
 
 ## Blockers (2026-12-17; current state in [../STATUS.md](../STATUS.md))
 
-- Bihar scale set still in the Default runner group until the
-  on-host helm move into the selected-repos `tuna-ci-bihar` group
-  (id 10) runs — exact command in STATUS.md.
-- karnataka /var 96%, ARC listeners Pending under DiskPressure —
-  gentle cleanup only; CI storage on scratch, never root.
+- (Resolved 2026-12-17: bihar scale set moved into selected-
+  repos `tuna-ci-bihar` group id 10 via helm; smoke run
+  50151814975 success — see STATUS.md.)
+- karnataka /var 96%, scratch 83%, ARC listeners Pending under
+  DiskPressure — gentle cleanup only, aggressive reclaim is
+  James's decision; CI storage on scratch, never root.
 - (Resolved 2026-12-17: Muse SSH key installed on karnataka and
   bihar; access is no longer pending.)

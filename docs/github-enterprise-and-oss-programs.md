@@ -1,7 +1,10 @@
 # GitHub Enterprise route and OSS programs (2026-12-17)
 
-> Current status: [../STATUS.md](../STATUS.md) (dated; supersedes
-> stale figures in this dated research doc).
+> **SUPERSEDED 2026-12-17:** tuna-os upgraded to Enterprise the
+> same day (180 concurrent jobs shown, ticket #5167528 filed,
+> 113 jobs running 15:22 EST). Current state:
+> [../STATUS.md](../STATUS.md). This doc is the pre-upgrade
+> research snapshot; its recommendations were acted on.
 
 Question (James, voice 2026-12-17): would GitHub be more generous
 if he applies for something — Enterprise route, project could

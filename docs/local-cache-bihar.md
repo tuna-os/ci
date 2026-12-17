@@ -73,15 +73,18 @@ Rules:
   Alternative: shared read-mostly storage with
   `additionalimagestores` pointing at a warmed store, writes
   to per-job overlay — more moving parts, phase 2.
-- **apt cache:** share one PVC, `apt` locking handles it;
-  or bake apt packages into runner image and skip apt entirely
-  (preferred long-term, see baked image).
-- **nix store:** share one PVC; nix store is content-addressed
-  and lock-aware. Icefish builds benefit most.
-- **gradle/cargo:** share with per-job `GRADLE_USER_HOME`
-  subdirs keyed by repo, or accept lock contention (gradle
-  daemon off in CI). sccache with local disk backend shared
-  is lock-safe by design.
+- **apt cache:** per-slot PVC (tightened 2026-12-17, issue
+  #16: no shared writable apt/nix across slots — cross-repo
+  cache poisoning + lock contention), or bake apt packages into
+  runner image and skip apt entirely (preferred long-term).
+- **nix store:** per-slot writable store, or one shared
+  **read-only** warmed store (`additionalimagestores`-style /
+  readOnly mount) with per-slot writable overlay. Never shared
+  RW. Icefish builds benefit most.
+- **gradle/cargo:** per-slot `GRADLE_USER_HOME`/`CARGO_HOME`
+  (no shared RW across slots/repos); sccache local disk per
+  slot likewise. Cross-slot warmth comes from the zot mirror
+  and cache-warming CronJob, not shared writable caches.
 - **Never persist:** `_work` checkout, credentials, docker
   config with tokens. Cache PVCs are world-readable to any
   job that lands on bihar — trusted jobs only already, and
@@ -110,8 +113,9 @@ mounted at the dind sidecar's `/var/lib/docker`). dockerd requires
 exclusive ownership of its data directory; mounting one shared
 docker-graph volume into 4 concurrent dind sidecars corrupts it.
 The same per-slot rule applies to the podman/buildah graphroot.
-Only lock-safe/content-addressed caches (nix, sccache, apt) are
-shared across slots. Persistent cache also means jobs are **not**
+No cache is shared read-write across slots (issue #16): every
+writable cache is per-slot; shared stores are read-only warmed
+copies only. Persistent cache also means jobs are **not**
 fully isolated from each other — a poisoned or bloated cache is
 visible to the next trusted job — which is acceptable only under
 the trusted-only runner-group policy, with the prune/eviction

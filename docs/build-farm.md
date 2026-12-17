@@ -141,7 +141,7 @@ three lanes:
      the actual product.
 3. **Konflux: keep narrow, prove or kill.** Release artifacts
    only, if it clears James's faster/more-resilient/more-efficient
-   bar once karnataka access + GHCR cache token land (trial
+   bar once GHCR cache token lands (SSH access resolved 2026-12-17; trial
    cohort stalled since 2026-12-15, cache unverified — that is
    the data point). Its SLSA L3/SBOM output is the one capability
    ARC doesn't match natively; fallback is cosign + GitHub
@@ -165,19 +165,21 @@ incompatible with 1 maintainer + agents), not Woodpecker
 - **Phase 0 — measure** (issue #1): per-job queue wait,
   slot-minutes, jobs/run by workflow; baseline already in
   [measurement.md](measurement.md). Gate: baseline published.
-- **Phase 1 — ARC trusted lane** on karnataka (revive-vs-rebuild
-  check first, issue #3; blocked on SSH key install week of
-  2026-12-22). Migrate top slot consumers first (tuna-desktop
-  ci, tunaOS image builds) via `runs-on:` label. Gate: queue
-  wait + wall time before/after on migrated workflows; hosted
-  pool occupancy drops measurably.
+- **Phase 1 — ARC trusted lane** on **bihar first** (inverted
+  2026-12-17, issue #16: bihar is live, 1.7 TB free, runner
+  group restricted; karnataka is DiskPressure-blocked). Migrate
+  top slot consumers first (tunaOS image builds, tuna-mail)
+  via `runs-on:` label, push-to-main only for pilots. Gate:
+  queue wait + wall time before/after; hosted occupancy drops.
 - **Phase 2 — demand cuts + merge queue**: fan-out audit
   (issue #6), max-parallel caps, consolidation, `merge_group`
   on busiest repos. Gate: slot-minutes per merged PR down.
-- **Phase 3 — bihar privileged/VM lane** after relocation +
-  link re-measure; throwaway-VM runners for root/KVM tests.
-  Gate: VM boot tests off hosted, no privileged pods on
-  karnataka.
+- **Phase 3 — karnataka revival + VM lane**: revive karnataka
+  scale sets (unprivileged kubernetes mode only) after `/var`
+  reclaim and scratch capped below 70% (aggressive cleanup is
+  James's call); bihar relocation + link re-measure; throwaway-VM
+  runners for root/KVM tests. Gate: VM boot tests off hosted, no
+  privileged pods on karnataka.
 - **Phase 4 — Konflux prove-or-kill + Testing Farm eligibility**
   decision with data. Gate: James's faster/resilient/efficient
   verdict recorded in this repo.

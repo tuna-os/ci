@@ -16,14 +16,18 @@ status across docs.
 - Support ticket **#5167528** submitted 2026-12-17 (180 vs documented
   500, fair-use throttling check, OSS sponsorship/discount/credits);
   reply pending. Draft text: docs/enterprise-perks-for-ci.md.
-- Post-upgrade survey 2026-12-17 ~13:22 EST: queue draining
-  (22 real waiting under 24 h, down from 67 at 12:52), but
-  in-progress jobs still below the old 60 cap while work queued —
-  concurrency groups / other throttling still to characterize
-  (issue #2). The 30-min queue watch also checks the hosted-runners
-  page for the limit moving off 180.
+- Post-upgrade surveys 2026-12-17: queue draining (67 real
+  waiting 12:52 EST → 15, then 10 at 15:22), oldest real wait
+  6.9 h (protected image installer). Running jobs crossed the old
+  ceiling the same afternoon: **71 jobs ~13:55 EST, then 113 API
+  jobs across 45 active runs at 15:22 EST — first count over
+  100**, using the 180 headroom. The hard-60-ceiling /
+  fair-use-throttling hypothesis is refuted; issue #2 closed
+  2026-12-17 with evidence, scaling toward 180 tracked in #8/#1.
+  The 30-min queue watch also checks the hosted-runners page for
+  the limit moving off 180.
 
-## Self-hosted: bihar live, runner-group move pending
+## Self-hosted: bihar live, runner group fixed
 
 - Bihar ARC scale set **`tuna-ci-bihar` is live**: max 4 ephemeral
   dind runners, smoke job passed, ~1.7 TB free. Separate clusters
@@ -45,9 +49,11 @@ status across docs.
   selected repos' own workflows; branch/event trust (main, merge
   queue, schedules, dispatch — never fork PRs) stays a workflow
   policy, enforced by review until VM-isolated runners exist.
-- **Fix step 2 pending (needs on-host helm, do not skip):** move the
-  live scale set into the new group. Run on bihar when no
-  `tuna-ci-bihar` jobs are queued/running:
+- **Fix step 2 done 2026-12-17:** on-host `helm upgrade` with
+  `runnerGroup=tuna-ci-bihar` executed on bihar; Runner smoke
+  run 50151814975 (tuna-os/ci, label `tuna-ci-bihar`) completed
+  **success**, verifying the selected-repos group serves jobs.
+  Default-group exposure closed. Command used (for reference):
 
   ```sh
   helm list -A | grep -i tuna-ci        # confirm release name + namespace
@@ -60,14 +66,10 @@ status across docs.
   gh api orgs/tuna-os/actions/runner-groups/10/runners   # scale set runners appear here when jobs run
   ```
 
-  Then dispatch Runner smoke from tuna-os/ci (label
-  `tuna-ci-bihar`) and confirm it runs; a repo outside the selected
-  five must no longer be able to queue onto the label. If ARC
-  refuses the group change in place, delete and recreate the
-  AutoscalingRunnerSet from the same values with
-  `runnerGroup: tuna-ci-bihar` — values sketch:
+  Values sketch:
   [docs/bihar-runner-values.yaml](docs/bihar-runner-values.yaml).
-  Until this runs, the Default-group exposure above is still live.
+  Remaining verification: a repo outside the selected five must
+  no longer be able to queue onto the label.
 - Runner image pinned by digest in the values sketch:
   `ghcr.io/actions/actions-runner@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f`
   (`:latest` resolved via GHCR registry API 2026-12-17). Bump the
@@ -75,10 +77,14 @@ status across docs.
 
 ## karnataka
 
-- `/var` at **96%** (37 GB free); ARC listeners **Pending under
-  DiskPressure**. Gentle cleanup only (James); CI storage belongs on
-  scratch, never root. Karnataka scale sets are not usable capacity
-  until disk headroom returns.
+- `/var` at **96%** (37 GB free), scratch
+  `/var/lib/tuna-ci-scratch` **83%** (160 GB free, 2026-12-17);
+  ARC listeners **Pending under DiskPressure**. Gentle cleanup
+  only (James); aggressive disk reclaim is his decision. CI
+  storage belongs on scratch, never root. Karnataka scale sets
+  are not usable capacity until disk headroom returns — bihar
+  first, karnataka later (phasing inverted 2026-12-17, issue
+  #16).
 - SSH access is **no longer pending**: James added Muse's key to
   both karnataka and bihar 2026-12-17 and approved experimenting
   with both. (Older docs saying "access pending" are superseded.)
@@ -98,5 +104,7 @@ artifacts. Only aggregated summaries are committed, under
 - Watchdog that opens an issue when a scheduled job fails/doesn't run.
 - tuna-desktop VM boot test as required merge-queue check on the
   trusted self-hosted lane.
-- Measurement collector itself (issue #1); per-slot cache volumes,
-  staging registry, zot mirror (docs/local-cache-bihar.md is design).
+- Per-slot cache volumes, staging registry, zot mirror
+  (docs/local-cache-bihar.md is design). Measurement collector
+  shipped 2026-12-17: `scripts/measure.py`, first summary
+  `data/summaries/2026-12-17.json` (issue #1).

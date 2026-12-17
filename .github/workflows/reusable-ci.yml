@@ -1,0 +1,20 @@
+name: Reusable CI defaults
+# Stub codifying org CI defaults (issue #16): cancel superseded
+# PR runs only, never main pushes. Callers add real jobs; this
+# stub proves the concurrency expression and permissions floor.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  placeholder:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - run: echo "replace with caller jobs; defaults codified in docs/job-fanout.md"
