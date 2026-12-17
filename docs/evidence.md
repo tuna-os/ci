@@ -278,3 +278,38 @@ Rust external runners (Canonical/IBM donated)
 ASF Actions caps (policed, not subsidized)
 <https://infra.apache.org/github-actions-policy.html>.
 Math: Enterprise at 1 seat +$17/mo vs Team for 500 vs 60 jobs.
+
+## Enterprise perks for CI (2026-12-17, post-upgrade)
+
+Full assessment: [enterprise-perks-for-ci.md]
+(enterprise-perks-for-ci.md). Upgrade verified: plan enterprise,
+1 seat, $9.87 prorated charge, UI concurrency 60/180.
+Key sources: concurrency limits + Support raise + rate limits
+<https://docs.github.com/en/actions/reference/limits>;
+included compute pool $300 Enterprise/$18 Team, larger runners
+billed public, cache 10 GB included
+<https://docs.github.com/en/billing/concepts/product-billing/github-actions>;
+runner pricing <https://docs.github.com/en/billing/reference/actions-runner-pricing>;
+larger runner sizes/custom images/static IPs/fair-use throttle
+<https://docs.github.com/en/actions/reference/runners/larger-runners>;
+standard public runner 4c/16GB/14GB
+<https://docs.github.com/en/actions/reference/runners/github-hosted-runners>;
+cache limit raise to 10,000 GB, $0.07/GB-month, retention
+<https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching>;
+merge queue public org repos
+<https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue>;
+GHAS add-on pricing <https://github.com/pricing/calculator>;
+Copilot $0-seat account-team-only
+<https://docs.github.com/en/copilot/get-started/whats-changing-with-github-enterprise-and-copilot>;
+plan changes immediate
+<https://docs.github.com/en/enterprise-cloud@latest/billing/concepts/impact-of-plan-changes>;
+180-cap precedent, Support "removed" but ceiling unchanged
+<https://github.com/orgs/community/discussions/212713>;
+trial UI /500 but ~7 jobs ran
+<https://github.com/orgs/community/discussions/213433>;
+concurrency-group pending status
+<https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency>.
+API surveys 2026-12-17 13:07 EST (71 repos: 20 runs active,
+35 jobs running, 54 queued) and ~13:12 EST (17 repos: 29 jobs
+in_progress, 47 same-day queued runs, 1 pending, 1 waiting).
+Support ticket drafted in doc, not submitted.

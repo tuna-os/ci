@@ -117,3 +117,8 @@ and the 2026-12-17 concurrency correction.
   — Enterprise route (+$17/mo at 1 seat for 500 vs 60 jobs),
   support-ticket concurrency raise, Secure Open Source Fund,
   free Copilot Pro, draft pitch (not submitted).
+- [docs/enterprise-perks-for-ci.md](docs/enterprise-perks-for-ci.md)
+  — post-upgrade (2026-12-17, $21/mo 1 seat): concurrency shows
+  180 not documented 500, jobs not yet scaling past ~60,
+  $300/mo compute pool → larger runners, cache-cap raises,
+  ranked perks + draft support ticket (not submitted).
