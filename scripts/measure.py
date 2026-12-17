@@ -14,6 +14,16 @@ Usage:
 
 Raw per-job JSONL is NOT committed (.gitignore); only the aggregated
 summary JSON is. Requires `gh` authenticated (read-only API).
+
+Phantom filter (2026-12-17): the 9 Dec-7 phantom runs (zero jobs,
+never started, force-cancel returns HTTP 409 "cannot cancel a
+workflow run that has not yet queued") must not pollute queue
+stats with a permanent noise floor. Completed-only sampling
+already excludes them; additionally, any job whose wait exceeds
+--phantom-hours (default 24) is counted separately as
+phantom_excluded and kept out of wait percentiles, since a >24h
+wait in this org is a stuck/phantom artifact, not queue signal
+(12-19h image-build baseline stays included).
 """
 import argparse, json, statistics, subprocess, sys
 from datetime import datetime, timedelta, timezone
@@ -48,12 +58,14 @@ def main():
     ap.add_argument("--repos", default="tunaOS,tuna-desktop,tunaos-packages,tuna-mail,escape-hatch,spindle,gtk-office-suite,ci")
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--phantom-hours", type=float, default=24,
+                    help="exclude waits above this from percentiles (phantom noise)")
     a = ap.parse_args()
     since = datetime.now(timezone.utc) - timedelta(days=a.days-1)
     summary = {"generated_at": datetime.now(timezone.utc).isoformat(),
                "org": a.org, "window_days": a.days, "note": "job fan-out capped 40 runs/day/repo; wait=started-created, exec=completed-started, minutes", "repos": {}}
     for repo in a.repos.split(","):
-        waits, execs, njobs, nruns = [], [], 0, 0
+        waits, execs, njobs, nruns, phantom = [], [], 0, 0, 0
         # slice by day to stay under 1,000-run cap per query
         for d in range(a.days):
             day = (since + timedelta(days=d)).date().isoformat()
@@ -69,11 +81,15 @@ def main():
                                    parse(job.get("started_at")),
                                    parse(job.get("completed_at")))
                         if c and s and e and s >= c and e >= s:
-                            waits.append((s - c).total_seconds() / 60)
+                            wait_min = (s - c).total_seconds() / 60
+                            if wait_min > a.phantom_hours * 60:
+                                phantom += 1
+                                continue
+                            waits.append(wait_min)
                             execs.append((e - s).total_seconds() / 60)
                             njobs += 1
         summary["repos"][repo] = {
-            "runs_sampled": nruns, "jobs": njobs,
+            "runs_sampled": nruns, "jobs": njobs, "phantom_excluded": phantom,
             "queue_wait_min": {"p50": pct(waits, 50), "p90": pct(waits, 90),
                                "max": round(max(waits), 1) if waits else None},
             "exec_min": {"p50": pct(execs, 50), "p90": pct(execs, 90),

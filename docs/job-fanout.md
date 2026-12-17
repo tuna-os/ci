@@ -104,3 +104,70 @@ matrix onto self-hosted unchanged.
 Fan-out audit + caps are tracked in this repo's issues; per-repo
 changes land as Hive-ready issues in those repos with before/after
 slot-minutes and queue wait ([measurement.md](measurement.md)).
+
+## Double runs: push + pull_request
+
+When Hive (or any contributor) pushes a branch to the origin
+repo and opens a PR from it, a workflow triggered on both
+`push` (unrestricted) and `pull_request` runs **twice per
+commit** — same code, same checks, double slot-minutes.
+Default org pattern:
+
+```yaml
+on:
+  push:
+    branches: [main]        # plus release tags where needed
+  pull_request:
+```
+
+Feature/Hive branches then run once, on `pull_request`;
+main runs once, on `push`. Exceptions (workflows that must
+run on branch push before a PR exists) state why in the
+workflow. Audit data: see the 2026-12-17 audit comment on
+issue #4 / #6 (concrete workflow files per repo).
+
+## Concurrency groups: scope narrowly
+
+Workflow-level concurrency groups with a static or
+repo-wide group serialize eligible work — with the hosted
+ceiling now 180, our own groups are the bottleneck more
+often than GitHub. Scope groups to the unit that actually
+conflicts:
+
+```yaml
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+```
+
+Per-target groups where targets are independent (Homebrew
+bottle pattern): `group: build-${{ matrix.package }}`.
+A group that serializes unrelated packages/PRs needs a
+stated reason (shared publish state, single-writer registry).
+
+## Merge queue: use GitHub's, tier the checks
+
+Recommendation (2026-12-17): **native GitHub merge queue**
+(`merge_group` event) instead of a homegrown rollup/batching
+bot. It is available on public repos, batches low-risk Hive
+PRs, tests the merged result, and removes the
+"green PR breaks main" class without new infrastructure.
+
+Two-tier check split per repo that adopts it:
+
+| Tier | Event | Checks |
+|---|---|---|
+| Fast | `pull_request` | lint, format, unit, cheap gates; fan-out collapsed (rules above) |
+| Heavy | `merge_group` (+ main/nightly) | full matrix, E2E, tuna-desktop VM boot test, image builds |
+
+Rules: required status checks for the queue are the heavy
+tier; PR tier stays advisory-fast so Hive throughput is not
+gated on VM tests per push. Queue batch size tuned per repo
+(start small, e.g. max 5, merge method squash). Rollout
+order: tuna-desktop first (VM boot test as required
+merge-queue check on the trusted self-hosted lane, per
+issue #15 deferred list), then installer, then image repos.
+Per-repo adoption lands as Hive-ready issues in those repos;
+this repo tracks the pattern and before/after queue wait +
+slot-minutes (measurement.md). Do not build a custom rollup
+bot unless native queue proves insufficient with data.

@@ -1,0 +1,33 @@
+name: Org settings drift check
+# Issue #5: lightweight scheduled audit, no Terraform for a
+# 1-seat org. Read-only; fails visibly on drift.
+#
+# Auth: default GITHUB_TOKEN cannot read org runner groups /
+# org Actions permissions. Requires repo secret ORG_DRIFT_TOKEN:
+# fine-grained PAT with org Administration (read) + Actions
+# (read), or a GitHub App installation token with those read
+# permissions. Until the secret exists the job fails with an
+# explicit message rather than silently passing.
+on:
+  schedule:
+    - cron: "17 13 * * 1"  # Mondays 13:17 UTC
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: org-drift-check
+  cancel-in-progress: false
+jobs:
+  drift-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check org settings vs expected policy
+        env:
+          GH_TOKEN: ${{ secrets.ORG_DRIFT_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::ORG_DRIFT_TOKEN secret not set; see workflow header"
+            exit 2
+          fi
+          python3 scripts/org-drift-check.py

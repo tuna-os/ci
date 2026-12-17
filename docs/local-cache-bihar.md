@@ -359,3 +359,101 @@ zot mirroring/pull-through
 buildah cache-from/to, layers, zstd
 <https://docs.podman.io/en/latest/markdown/podman-build.1.html>;
 local state: docs/self-hosted-bang-for-buck.md.
+
+## Decisions 2026-12-17 (technical review follow-up)
+
+### Engine: podman/buildah primary, dind only where docker is required
+
+The values sketch runs ARC `containerMode: dind`
+(`/var/lib/docker`), but most of this design assumes
+podman/buildah (`registries.conf.d` mirrors, `podman image
+prune`, per-slot graphroot at `/var/lib/containers`). dockerd
+ignores `registries.conf.d` and podman cannot prune
+`/var/lib/docker` — running both models as if interchangeable
+is a bug. Decision:
+
+- **Image builds (tunaOS, bootc): podman/buildah in a baked
+  runner image** (podman, buildah, skopeo, cosign preinstalled,
+  mirror config shipped, no per-job apt). No dind sidecar for
+  these lanes; per-slot graphroot PVC is the cache.
+- **dind only for workflows that genuinely need a docker
+  daemon** (docker-compose test stacks etc.), on its own
+  per-slot docker-graph PVC, pruned with `docker system prune`
+  (never podman prune).
+- If dind stays, configure mirrors the docker way:
+  `daemon.json` `"registry-mirrors"` only mirrors docker.io,
+  so ghcr.io/quay.io pulls in dind bypass zot unless image
+  references are rewritten — another reason image builds are
+  podman-mode. Do not claim mirror coverage for dind lanes.
+- One engine per lane, stated in the workflow; mixed
+  podman-inside-dind is rejected.
+
+### PVC caps are not quotas under local-path
+
+k3s `local-path-provisioner` does **not** enforce PVC size
+limits: the caps table in §1 (~1.45 TB allocated on a 1.7 TB
+disk, already above the 80% alert line) is accounting, not
+enforcement. One runaway build can fill the disk and trigger
+DiskPressure for every lane — karnataka's 96% /var is the
+precedent. Before cache phase 1 lands, pick real enforcement,
+in order of preference for a single node:
+
+1. **Filesystem project quotas** (XFS project quotas or ext4
+   project quotas on the cache filesystem), one project per
+   slot/cache class, hard limit = cap.
+2. **Separate LVM logical volumes / ZFS datasets** per cache
+   class with hard sizes, mounted as hostPath/local PVs.
+3. Minimum acceptable interim: prune CronJob + disk-usage
+   alert at 70/80% + scale-set maxRunners→0 at 90% (§7),
+   with caps cut so total allocation ≤70% of disk. Interim
+   only; it detects, it does not prevent.
+
+Also lower total allocation: 1.45/1.7 TB leaves no room for
+the OS, runner images, and growth. Re-budget to ≤1.2 TB
+allocated before provisioning.
+
+### Gradle / sccache: per-slot, never shared RW
+
+`GRADLE_USER_HOME` uses lockfiles; 4 concurrent tuna-mail
+jobs on one `/cache/gradle` contend or fail, and a poisoned
+cache crosses repos. Same for sccache local disk and
+`CARGO_HOME`. Rules (values sketch already per-slot for
+tool-cache; make env paths slot-scoped too):
+
+- Per-slot `GRADLE_USER_HOME`, `CARGO_HOME`, `SCCACHE_DIR`,
+  `XDG_CACHE_HOME` on the per-slot tool-cache PVC.
+- Cross-slot warmth via cache-warming CronJob seeding each
+  slot, or an HTTP Gradle build-cache / sccache server later
+  if measured lock-free sharing is worth a service. Shared
+  RW directories are rejected.
+
+### Staging sync must carry signatures/referrers, over TLS
+
+`skopeo copy` of a recorded digest copies the image manifest
+and blobs; detached cosign signatures and attestations are
+OCI 1.1 referrers / separate tags in staging and do **not**
+follow automatically. Sync with `cosign copy` or
+`oras copy --recursive` (referrers included), then verify in
+GHCR: digest equals recorded digest **and** signature/
+attestation referrers present and valid, before applying the
+tag. A synced image without its signature is a failed sync.
+
+Staging auth (§4) must not send credentials over plain
+cluster HTTP: enable internal TLS on the staging registry
+(cert-manager internal CA, `insecure = true` rejected for the
+authenticated namespace; plain HTTP is acceptable only for
+the unauthenticated pull-through mirror namespace, and even
+there TLS is preferred once cert-manager is in place).
+
+### Bandwidth probe: skip until after relocation
+
+Bihar relocates to karnataka's link week of 2026-12-22.
+Building the §6 hourly NanoStation probe + hosted-fallback
+automation now automates a link that is about to disappear.
+**Deferred until after relocation and re-measurement**; if
+the new link is stable, the probe may be dropped entirely
+(cache design stays — warm cache wins on any link). Likewise
+hold GHCR push benchmarking in #12 until after the move;
+this week's tuna-mail pilot validates CPU/Gradle speedup
+only. Implementation sequence step 6 is therefore
+post-relocation, not a phase-1 deliverable.
