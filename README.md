@@ -122,3 +122,7 @@ and the 2026-12-17 concurrency correction.
   180 not documented 500, jobs not yet scaling past ~60,
   $300/mo compute pool → larger runners, cache-cap raises,
   ranked perks + draft support ticket (not submitted).
+- [docs/self-hosted-bang-for-buck.md](docs/self-hosted-bang-for-buck.md)
+  — ranked heavy workflows to move to bihar/karnataka ARC by
+  wall-clock saved vs risk/effort, sampled job data 2026-12-17,
+  experiment sequence (Android push lane first).
