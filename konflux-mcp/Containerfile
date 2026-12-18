@@ -1,4 +1,5 @@
 FROM docker.io/library/python:3.13-alpine
 COPY konflux_mcp.py /app/konflux_mcp.py
+RUN chmod 644 /app/konflux_mcp.py && chmod 755 /app
 USER 65534
 ENTRYPOINT ["python3", "/app/konflux_mcp.py"]
