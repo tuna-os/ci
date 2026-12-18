@@ -59,6 +59,23 @@ open. For the org lint rule, `scripts/timeout-audit.py --dir <checkout>
 --check` audits a local checkout offline and exits 1 on any missing or
 oversized cap. Run tests: `python3 -I -m unittest`.
 
+## Scheduled-run load baseline (2026-12-18, issue #29)
+
+Source: tuna-os/ci#29 (issue text; figures not re-measured here).
+
+- 75 daily crons across 9 repos; 58 fire 02-08 UTC.
+- Runs are created ~6h after the cron time (delivery lag), landing in
+  the EST morning peak.
+- tuna-desktop scheduled ci: 8/11 failures. gtk daily stack
+  ~450 job-min/day. spindle compliance 143 job-min/day.
+- hive v2: ~500 job-min/day intended vs 85 actual (concurrency group
+  on `run_id` never limits).
+
+Policy: [schedule-policy.md](schedule-policy.md). Re-run with
+`scripts/schedule-audit.py`. **After-measurement: pending rollout**
+(per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
+slots, wall critical path, failure rate). No after-numbers yet.
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
