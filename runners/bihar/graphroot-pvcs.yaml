@@ -1,0 +1,33 @@
+# Phase 2 (ci#13): per-slot persistent graphroots. NOT applied in
+# phase 1. Requires splitting into 4 scale sets tuna-ci-bihar-1..4
+# (maxRunners 1, scaleSetLabels [tuna-ci-bihar]) so each slot owns
+# one graphroot; never share RW across slots. 4x150Gi on bihar NVMe
+# (1.7TB free); prune CronJob + 80% alert per docs/local-cache-bihar.md.
+# Namespace must match the ARC release namespace on bihar.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tuna-ci-graphroot-1}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 150Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tuna-ci-graphroot-2}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 150Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tuna-ci-graphroot-3}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 150Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tuna-ci-graphroot-4}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 150Gi}}

@@ -1,0 +1,56 @@
+# Baked ARC runner for tunaOS image builds on bihar (ci#13/#14).
+# Stock ghcr.io/actions/actions-runner lacks podman/buildah, so
+# tunaOS reusable-build-image.yml fails its self-hosted assert.
+# Pattern follows tuna-desktop .github/runners/image (karnataka):
+# ubuntu base, runner uid 1001, passwordless sudo (workflow runs
+# `sudo podman`/`sudo just build`), nested-container config.
+# Tool versions match tunaOS workflow pins (2026-12-18).
+ARG UBUNTU_DIGEST=sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+FROM docker.io/library/ubuntu:24.04@${UBUNTU_DIGEST}
+ARG RUNNER_VERSION=2.339.1
+ARG YQ_VERSION=v4.53.3
+ARG JUST_VERSION=1.55.1
+ARG ORAS_VERSION=1.2.0
+ARG COSIGN_VERSION=v3.1.6
+ARG SYFT_VERSION=v1.39.0
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    ImageOS=ubuntu24 RUNNER_TOOL_CACHE=/opt/hostedtoolcache \
+    AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git git-lfs gnupg jq sudo tar unzip wget xz-utils zstd \
+      python3 python3-pip python-is-python3 rsync file \
+      podman podman-docker buildah skopeo passt slirp4netns uidmap fuse-overlayfs \
+      build-essential pkg-config \
+ && rm -rf /var/lib/apt/lists/*
+# Pinned single-binary tools the tunaOS pipeline otherwise installs per job
+# (setup-yq, setup-just, install-oras.sh, cosign-installer, download-syft).
+RUN set -eux; cd /tmp; \
+    curl -fsSLo /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"; \
+    curl -fsSL "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C /usr/local/bin just; \
+    curl -fsSL "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin oras; \
+    curl -fsSLo /usr/local/bin/cosign "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"; \
+    curl -fsSL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/syft_${SYFT_VERSION#v}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin syft; \
+    chmod +x /usr/local/bin/yq /usr/local/bin/cosign; \
+    podman --version; buildah --version; skopeo --version; jq --version; \
+    yq --version; just --version; oras version; cosign version; syft version
+RUN useradd -m -u 1001 -s /bin/bash runner && usermod -aG sudo runner \
+ && echo 'runner ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/runner \
+ && chmod 0440 /etc/sudoers.d/runner \
+ && mkdir -p /opt/hostedtoolcache /home/runner/work \
+ && chown -R runner:runner /opt/hostedtoolcache /home/runner
+# Nested containers inside the pod user namespace (hostUsers: false);
+# cgroups disabled, pod limits apply. Graphroot persists via PVC
+# mounted at /var/lib/containers (per-slot, ci#13).
+RUN printf 'root:1:65535\nrunner:1:1000\nrunner:1002:64534\n' | tee /etc/subuid > /etc/subgid \
+ && mkdir -p /etc/containers \
+ && printf '[containers]\ncgroups = "disabled"\n[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' > /etc/containers/containers.conf \
+ && touch /etc/containers/nodocker
+WORKDIR /home/runner
+RUN curl -fsSL "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" | tar -xz \
+ && ./bin/installdependencies.sh && rm -rf /var/lib/apt/lists/* \
+ && chown -R runner:runner /home/runner
+COPY --chmod=0755 job-started.sh /opt/tuna-ci/job-started.sh
+ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/tuna-ci/job-started.sh
+USER runner
+ENTRYPOINT []
+CMD ["/home/runner/run.sh"]
