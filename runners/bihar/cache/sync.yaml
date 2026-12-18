@@ -1,0 +1,130 @@
+# Async staging -> GHCR sync (ci#14, §4). Copies ONLY digests a build job
+# recorded (records PVC), verifies cosign signature, then tags. Failure alerts.
+# Secrets (not in git): staging-sync-creds (STAGING_USER/STAGING_PASS read-only),
+# ghcr-sync-token (GHCR_USER/GHCR_TOKEN), sync-alert (ALERT_WEBHOOK).
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: staging-sync-script, namespace: tuna-ci-cache}
+data:
+  sync-staging.sh: |
+    #!/usr/bin/env bash
+    # Drain recorded staging digests to GHCR (ci#14, docs/local-cache-bihar.md §4).
+    # Record file: $RECORDS_DIR/pending/<id>.json with
+    #   {"repo":"tuna-os/foo","digest":"sha256:...","tag":"latest","identity":"<cosign cert identity regexp>","issuer":"<oidc issuer>","recorded_at":<epoch>}
+    # Only recorded digests are copied; stray staging content is never synced.
+    # Success moves the record to done/. Any failure alerts; stale (>MAX_AGE_HOURS)
+    # pending records alert even when nothing failed this run.
+    set -euo pipefail
+    : "${STAGING_HOST:?}" "${RECORDS_DIR:?}" "${STAGING_USER:?}" "${STAGING_PASS:?}" "${GHCR_USER:?}" "${GHCR_TOKEN:?}"
+    MAX_AGE_HOURS=${MAX_AGE_HOURS:-6}
+    BWLIMIT=${BWLIMIT:-}   # reserved: peak-hour cap applied via tc/CronJob schedule
+    mkdir -p "$RECORDS_DIR/pending" "$RECORDS_DIR/done"
+    fails=0
+    export DOCKER_CONFIG=${DOCKER_CONFIG:-/tmp/docker}
+    mkdir -p "$DOCKER_CONFIG"
+    echo "$STAGING_PASS" | cosign login "$STAGING_HOST" -u "$STAGING_USER" --password-stdin >/dev/null
+    echo "$GHCR_TOKEN" | cosign login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+
+    alert() {
+      echo "::error::staging-sync: $*" >&2
+      if [[ -n "${ALERT_WEBHOOK:-}" ]]; then
+        curl -fsS -m 20 -H 'Content-Type: application/json' \
+          -d "$(jq -nc --arg t "tuna-ci staging-sync: $*" '{text:$t}')" "$ALERT_WEBHOOK" || true
+      fi
+    }
+
+    shopt -s nullglob
+    for rec in "$RECORDS_DIR"/pending/*.json; do
+      repo=$(jq -er .repo "$rec"); digest=$(jq -er .digest "$rec"); tag=$(jq -er .tag "$rec")
+      identity=$(jq -er .identity "$rec"); issuer=$(jq -er .issuer "$rec")
+      [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { alert "bad digest in $rec"; fails=$((fails+1)); continue; }
+      src="$STAGING_HOST/staging/$repo@$digest"
+      dst="ghcr.io/$repo@$digest"
+      echo "sync $repo@$digest -> ghcr.io (tag $tag)"
+      if ! {
+        # Signature must exist and verify in staging before anything leaves.
+        cosign verify --certificate-identity-regexp "$identity" --certificate-oidc-issuer "$issuer" \
+          "$src" >/dev/null &&
+        # Image blobs by digest: only blobs GHCR lacks cross the bridge.
+        skopeo copy --all --retry-times 3 --src-creds "$STAGING_USER:$STAGING_PASS" \
+          --src-cert-dir /etc/staging-ca --dest-creds "$GHCR_USER:$GHCR_TOKEN" \
+          "docker://$src" "docker://$dst" &&
+        # Signature/attestation referrers do not follow skopeo: copy them explicitly.
+        oras copy --recursive --from-username "$STAGING_USER" --from-password "$STAGING_PASS" \
+          --from-ca-file /etc/staging-ca/ca.crt --to-username "$GHCR_USER" --to-password "$GHCR_TOKEN" \
+          "$src" "ghcr.io/$repo@$digest" &&
+        # GHCR digest must equal the recorded one and the signature must verify there.
+        [[ "$(skopeo inspect --raw --creds "$GHCR_USER:$GHCR_TOKEN" "docker://$dst" | sha256sum | cut -d' ' -f1)" == "${digest#sha256:}" ]] &&
+        cosign verify --certificate-identity-regexp "$identity" --certificate-oidc-issuer "$issuer" \
+          "$dst" >/dev/null &&
+        # Tag only after everything verified.
+        skopeo copy --all --src-creds "$GHCR_USER:$GHCR_TOKEN" --dest-creds "$GHCR_USER:$GHCR_TOKEN" \
+          "docker://$dst" "docker://ghcr.io/$repo:$tag"
+      }; then
+        alert "failed $repo@$digest (record $(basename "$rec"))"
+        fails=$((fails+1))
+        continue
+      fi
+      mv "$rec" "$RECORDS_DIR/done/"
+    done
+
+    now=$(date +%s)
+    for rec in "$RECORDS_DIR"/pending/*.json; do
+      age=$(( (now - $(jq -er .recorded_at "$rec")) / 3600 ))
+      if (( age >= MAX_AGE_HOURS )); then
+        alert "staging age ${age}h >= ${MAX_AGE_HOURS}h, unpublished: $(jq -r '.repo+"@"+.digest' "$rec")"
+        fails=$((fails+1))
+      fi
+    done
+    exit $(( fails > 0 ))
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: staging-records, namespace: tuna-ci-cache}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: staging-sync, namespace: tuna-ci-cache}
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        metadata: {labels: {app: staging-sync}}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: sync
+              image: ghcr.io/tuna-os/ci-runner-bihar@sha256:REPLACE_WITH_DIGEST
+              command: ["bash", "/script/sync-staging.sh"]
+              env:
+                - {name: STAGING_HOST, value: "zot-staging.tuna-ci-cache.svc:5000"}
+                - {name: RECORDS_DIR, value: /records}
+                - {name: MAX_AGE_HOURS, value: "6"}
+                - name: STAGING_USER
+                  valueFrom: {secretKeyRef: {name: staging-sync-creds, key: STAGING_USER}}
+                - name: STAGING_PASS
+                  valueFrom: {secretKeyRef: {name: staging-sync-creds, key: STAGING_PASS}}
+                - name: GHCR_USER
+                  valueFrom: {secretKeyRef: {name: ghcr-sync-token, key: GHCR_USER}}
+                - name: GHCR_TOKEN
+                  valueFrom: {secretKeyRef: {name: ghcr-sync-token, key: GHCR_TOKEN}}
+                - name: ALERT_WEBHOOK
+                  valueFrom: {secretKeyRef: {name: sync-alert, key: ALERT_WEBHOOK, optional: true}}
+              volumeMounts:
+                - {name: script, mountPath: /script, readOnly: true}
+                - {name: records, mountPath: /records}
+                - {name: ca, mountPath: /etc/staging-ca, readOnly: true}
+              resources: {requests: {cpu: 100m, memory: 256Mi}}
+          volumes:
+            - {name: script, configMap: {name: staging-sync-script}}
+            - {name: records, persistentVolumeClaim: {claimName: staging-records}}
+            - {name: ca, secret: {secretName: zot-staging-tls, items: [{key: tls.crt, path: ca.crt}]}}
