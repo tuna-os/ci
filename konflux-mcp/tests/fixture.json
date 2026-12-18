@@ -1,0 +1,6 @@
+{"generated_at":"2026-12-18T17:00:00Z","cache":{"zot_tags":284,"hit_smoke":"pending-drain"},
+"pipelineruns":[
+{"name":"a","component":"gnome-shell","reason":"Failed","cause":"build failed: spec error","started_at":"2026-12-18T16:00:00Z","finished_at":"2026-12-18T16:30:00Z"},
+{"name":"b","component":"git","reason":"Failed","cause":"evicted DiskPressure","started_at":"2026-12-17T20:00:00Z","finished_at":"2026-12-17T20:30:00Z"},
+{"name":"c","component":"bash","reason":"Succeeded","cause":"","started_at":"2026-12-18T16:10:00Z","finished_at":"2026-12-18T16:40:00Z"},
+{"name":"d","component":"coreutils","reason":"Running","cause":"","started_at":"2026-12-18T16:50:00Z","finished_at":null}]}

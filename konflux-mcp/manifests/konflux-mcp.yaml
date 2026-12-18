@@ -1,0 +1,50 @@
+# Read-only Konflux status MCP on karnataka. No secrets in git:
+# SA token is projected by k8s. Apply: kubectl apply -f konflux-mcp.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: konflux-mcp, namespace: default-tenant}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: konflux-mcp-reader, namespace: default-tenant}
+rules:
+  - apiGroups: ["tekton.dev"]
+    resources: ["pipelineruns"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: konflux-mcp-reader, namespace: default-tenant}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: konflux-mcp-reader}
+subjects: [{kind: ServiceAccount, name: konflux-mcp, namespace: default-tenant}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: konflux-mcp, namespace: default-tenant}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: konflux-mcp}}
+  template:
+    metadata: {labels: {app: konflux-mcp}}
+    spec:
+      serviceAccountName: konflux-mcp
+      containers:
+        - name: konflux-mcp
+          # Build from konflux-mcp/Containerfile, push/import locally, pin digest.
+          image: localhost/konflux-mcp:latest
+          imagePullPolicy: IfNotPresent
+          args: ["--http"]
+          env: [{name: PORT, value: "8765"}, {name: KONFLUX_NAMESPACE, value: default-tenant}]
+          ports: [{containerPort: 8765}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          securityContext: {runAsNonRoot: true, runAsUser: 65534, allowPrivilegeEscalation: false,
+                            capabilities: {drop: [ALL]}, readOnlyRootFilesystem: true}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: konflux-mcp, namespace: default-tenant}
+spec:
+  selector: {app: konflux-mcp}
+  ports: [{port: 8765, targetPort: 8765}]
