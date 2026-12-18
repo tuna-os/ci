@@ -1,0 +1,181 @@
+# zot on bihar k3s (ci#14, docs/local-cache-bihar.md §2-§4).
+#  - zot-mirror:  anonymous READ-ONLY pull-through (no create/update for anyone;
+#                 only zot's internal onDemand sync writes), so a reachable
+#                 NodePort/Service cannot be used to poison cached tags.
+#  - zot-staging: authenticated + TLS push target; never syncs from upstream.
+# Secrets are NOT in git; create before applying (see docs/bihar-zot-staging.md):
+#   zot-staging-htpasswd (key: htpasswd), zot-staging-tls (kubernetes.io/tls).
+# Caps are accounting only under local-path (see doc "PVC caps are not quotas").
+apiVersion: v1
+kind: Namespace
+metadata: {name: tuna-ci-cache}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: zot-mirror-config, namespace: tuna-ci-cache}
+data:
+  config.json: |
+    {
+      "distSpecVersion": "1.1.0",
+      "storage": {"rootDirectory": "/var/lib/registry", "gc": true, "gcDelay": "1h"},
+      "http": {
+        "address": "0.0.0.0", "port": "5000",
+        "accessControl": {
+          "repositories": {
+            "**": {"anonymousPolicy": ["read"], "defaultPolicy": []}
+          }
+        }
+      },
+      "log": {"level": "info"},
+      "extensions": {
+        "sync": {
+          "enable": true,
+          "registries": [
+            {"urls": ["https://ghcr.io"], "onDemand": true, "tlsVerify": true,
+             "content": [{"prefix": "**", "destination": "/ghcr.io"}]},
+            {"urls": ["https://quay.io"], "onDemand": true, "tlsVerify": true,
+             "content": [{"prefix": "**", "destination": "/quay.io"}]},
+            {"urls": ["https://index.docker.io"], "onDemand": true, "tlsVerify": true,
+             "content": [{"prefix": "**", "destination": "/docker.io"}]}
+          ]
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: zot-staging-config, namespace: tuna-ci-cache}
+data:
+  config.json: |
+    {
+      "distSpecVersion": "1.1.0",
+      "storage": {"rootDirectory": "/var/lib/registry", "gc": true, "gcDelay": "168h"},
+      "http": {
+        "address": "0.0.0.0", "port": "5000",
+        "tls": {"cert": "/tls/tls.crt", "key": "/tls/tls.key"},
+        "auth": {"htpasswd": {"path": "/auth/htpasswd"}},
+        "accessControl": {
+          "repositories": {
+            "staging/**": {
+              "policies": [
+                {"users": ["build"], "actions": ["read", "create", "update"]},
+                {"users": ["sync"], "actions": ["read"]}
+              ],
+              "defaultPolicy": []
+            }
+          }
+        }
+      },
+      "log": {"level": "info"}
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: zot-mirror-data, namespace: tuna-ci-cache}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 400Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: zot-staging-data, namespace: tuna-ci-cache}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 200Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: zot-mirror, namespace: tuna-ci-cache}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: zot-mirror}}
+  template:
+    metadata: {labels: {app: zot-mirror}}
+    spec:
+      containers:
+        - name: zot
+          image: ghcr.io/project-zot/zot-linux-amd64:v2.1.8
+          args: ["serve", "/etc/zot/config.json"]
+          ports: [{containerPort: 5000}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/zot, readOnly: true}
+            - {name: data, mountPath: /var/lib/registry}
+          readinessProbe: {httpGet: {path: /v2/, port: 5000}}
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {memory: 4Gi}
+      volumes:
+        - {name: config, configMap: {name: zot-mirror-config}}
+        - {name: data, persistentVolumeClaim: {claimName: zot-mirror-data}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: zot-staging, namespace: tuna-ci-cache}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: zot-staging}}
+  template:
+    metadata: {labels: {app: zot-staging}}
+    spec:
+      containers:
+        - name: zot
+          image: ghcr.io/project-zot/zot-linux-amd64:v2.1.8
+          args: ["serve", "/etc/zot/config.json"]
+          ports: [{containerPort: 5000}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/zot, readOnly: true}
+            - {name: auth, mountPath: /auth, readOnly: true}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            - {name: data, mountPath: /var/lib/registry}
+          readinessProbe: {httpGet: {path: /v2/, port: 5000, scheme: HTTPS}}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 2Gi}
+      volumes:
+        - {name: config, configMap: {name: zot-staging-config}}
+        - {name: auth, secret: {secretName: zot-staging-htpasswd}}
+        - {name: tls, secret: {secretName: zot-staging-tls}}
+        - {name: data, persistentVolumeClaim: {claimName: zot-staging-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: zot, namespace: tuna-ci-cache}
+spec:
+  selector: {app: zot-mirror}
+  ports: [{port: 5000, targetPort: 5000}]
+---
+# Host containerd (k3s registries.yaml) reaches the mirror on 127.0.0.1:30500.
+# NodePort binds all node interfaces; that is safe only because the mirror is
+# read-only for anonymous clients (see zot-mirror-config accessControl).
+apiVersion: v1
+kind: Service
+metadata: {name: zot-nodeport, namespace: tuna-ci-cache}
+spec:
+  type: NodePort
+  selector: {app: zot-mirror}
+  ports: [{port: 5000, targetPort: 5000, nodePort: 30500}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: zot-staging, namespace: tuna-ci-cache}
+spec:
+  selector: {app: zot-staging}
+  ports: [{port: 5000, targetPort: 5000}]
+---
+# Staging reachable only from runner + sync namespaces.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: zot-staging-ingress, namespace: tuna-ci-cache}
+spec:
+  podSelector: {matchLabels: {app: zot-staging}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: staging-sync}}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: tuna-ci-bihar}
+      ports: [{port: 5000}]

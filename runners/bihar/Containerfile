@@ -49,6 +49,7 @@ WORKDIR /home/runner
 RUN curl -fsSL "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" | tar -xz \
  && ./bin/installdependencies.sh && rm -rf /var/lib/apt/lists/* \
  && chown -R runner:runner /home/runner
+COPY registries.conf.d/mirror.conf /etc/containers/registries.conf.d/mirror.conf
 COPY --chmod=0755 job-started.sh /opt/tuna-ci/job-started.sh
 ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/tuna-ci/job-started.sh
 USER runner

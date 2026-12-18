@@ -1,0 +1,45 @@
+# Off-peak warming of pinned bases through zot (ci#14, §5). Digest-pinned only:
+# floating tags bust cache. Update the list when a base pin bumps.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: pinned-bases, namespace: tuna-ci-cache}
+data:
+  pinned-bases.txt: |
+    # one digest-pinned ref per line, canonical upstream name
+    docker.io/library/ubuntu@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: zot-warm, namespace: tuna-ci-cache}
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: warm
+              image: quay.io/skopeo/stable:v1.20.0
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  grep -v '^#' /cfg/pinned-bases.txt | while read -r ref; do
+                    [ -n "$ref" ] || continue
+                    echo "warm $ref"
+                    # Pulling via the mirror makes zot fetch upstream once.
+                    skopeo inspect --raw --tls-verify=false \
+                      "docker://zot.tuna-ci-cache.svc:5000/${ref}" >/dev/null
+                    skopeo copy --all --quiet --src-tls-verify=false \
+                      "docker://zot.tuna-ci-cache.svc:5000/${ref}" dir:/tmp/warm
+                    rm -rf /tmp/warm
+                  done
+              volumeMounts: [{name: cfg, mountPath: /cfg, readOnly: true}]
+              resources: {requests: {cpu: 50m, memory: 128Mi}}
+          volumes:
+            - {name: cfg, configMap: {name: pinned-bases}}
