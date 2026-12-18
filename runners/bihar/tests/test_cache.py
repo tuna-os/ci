@@ -78,5 +78,16 @@ class Cache(unittest.TestCase):
         cj = next(d for d in docs(p("cache/sync.yaml")) if d["kind"] == "CronJob")
         self.assertEqual(cj["spec"]["concurrencyPolicy"], "Forbid")
 
+    def test_staging_cosign_trusts_ca_and_sig_tags_copied(self):
+        s = open(p("cache/sync-staging.sh")).read()
+        self.assertIn("SSL_CERT_FILE=$STAGING_BUNDLE cosign login", s)
+        self.assertRegex(s, r"SSL_CERT_FILE=\$STAGING_BUNDLE cosign verify[^\n]*\n\s*\"\$src\"")
+        self.assertNotRegex(s, r"(?<!BUNDLE )cosign verify[^\n]*\n\s*\"\$src\"")
+        self.assertIn("sha256-${digest#sha256:}.$suf", s)
+
+    def test_configmap_script_matches_file(self):
+        cm = next(d for d in docs(p("cache/sync.yaml")) if d["kind"] == "ConfigMap")
+        self.assertEqual(cm["data"]["sync-staging.sh"], open(p("cache/sync-staging.sh")).read())
+
 if __name__ == "__main__":
     unittest.main()
