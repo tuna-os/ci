@@ -36,6 +36,12 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
   within runs). 300-cap biases busy repos recent.
 
+## Follow-ups
+
+- 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
+  before/after for tuna-desktop#2052 and #2063, tunaos-packages#1317,
+  bst-ci#180 and installer#480/#484. Re-measure 2027-01-01.
+
 ## Phase-0 instrumentation spec
 
 Goal: per-job truth for ≥7 days before phase-1 changes, then

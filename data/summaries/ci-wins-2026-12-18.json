@@ -1,0 +1,2072 @@
+{
+ "generated_at": "2026-12-18T17:38:59Z",
+ "after_until": "2026-12-18T17:38:00Z",
+ "before_days": 7,
+ "note": "runner_min = sum of job run time; billed_min rounds each job up to a whole minute; wall_min = first job start to last job end; *_done_min = minutes from run creation until the lane's last job ends (successful lanes only)",
+ "changes": [
+  {
+   "pr": "bst-ci#180",
+   "repo": "bst-ci",
+   "workflow": "test.yml",
+   "merged": "2026-12-18T10:26:36Z",
+   "what": "four lint/test jobs folded into one",
+   "before": {
+    "from": "2026-12-11T10:26:36Z",
+    "to": "2026-12-18T10:26:36Z",
+    "hours": 168.0,
+    "runs_per_day": 5.3,
+    "billed_min_per_day": 21.7,
+    "jobs_per_day": 20.7,
+    "conclusions": {
+     "cancelled": 2,
+     "failure": 5,
+     "startup_failure": 1,
+     "success": 31
+    },
+    "all": {
+     "runs": 37,
+     "jobs_ran": {
+      "median": 4,
+      "mean": 3.9,
+      "total": 145,
+      "n": 37
+     },
+     "runner_min": {
+      "median": 0.8,
+      "mean": 1.1,
+      "total": 40.9,
+      "n": 37
+     },
+     "billed_min": {
+      "median": 4,
+      "mean": 4.1,
+      "total": 152,
+      "n": 37
+     },
+     "wall_min": {
+      "median": 1.1,
+      "mean": 1.9,
+      "total": 70.6,
+      "n": 37
+     },
+     "wait_min_p50": {
+      "median": 0.9,
+      "mean": 2.4,
+      "total": 89.8,
+      "n": 37
+     }
+    },
+    "pull_request": {
+     "runs": 30,
+     "jobs_ran": {
+      "median": 4.0,
+      "mean": 3.9,
+      "total": 117,
+      "n": 30
+     },
+     "runner_min": {
+      "median": 0.8,
+      "mean": 1.2,
+      "total": 34.8,
+      "n": 30
+     },
+     "billed_min": {
+      "median": 4.0,
+      "mean": 4.1,
+      "total": 124,
+      "n": 30
+     },
+     "wall_min": {
+      "median": 1.1,
+      "mean": 1.9,
+      "total": 57.8,
+      "n": 30
+     },
+     "wait_min_p50": {
+      "median": 1.0,
+      "mean": 2.4,
+      "total": 71.0,
+      "n": 30
+     }
+    },
+    "push": {
+     "runs": 7,
+     "jobs_ran": {
+      "median": 4,
+      "mean": 4,
+      "total": 28,
+      "n": 7
+     },
+     "runner_min": {
+      "median": 0.8,
+      "mean": 0.9,
+      "total": 6.1,
+      "n": 7
+     },
+     "billed_min": {
+      "median": 4,
+      "mean": 4,
+      "total": 28,
+      "n": 7
+     },
+     "wall_min": {
+      "median": 0.5,
+      "mean": 1.8,
+      "total": 12.8,
+      "n": 7
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 2.7,
+      "total": 18.8,
+      "n": 7
+     }
+    },
+    "success": {
+     "runs": 31,
+     "jobs_ran": {
+      "median": 4,
+      "mean": 3.9,
+      "total": 121,
+      "n": 31
+     },
+     "runner_min": {
+      "median": 0.8,
+      "mean": 0.8,
+      "total": 26.0,
+      "n": 31
+     },
+     "billed_min": {
+      "median": 4,
+      "mean": 3.9,
+      "total": 121,
+      "n": 31
+     },
+     "wall_min": {
+      "median": 0.6,
+      "mean": 1.8,
+      "total": 56.0,
+      "n": 31
+     },
+     "wait_min_p50": {
+      "median": 0.4,
+      "mean": 2.1,
+      "total": 65.6,
+      "n": 31
+     }
+    }
+   },
+   "after": {
+    "from": "2026-12-18T10:26:36Z",
+    "to": "2026-12-18T17:38:00Z",
+    "hours": 7.2,
+    "runs_per_day": 10.0,
+    "billed_min_per_day": 10.0,
+    "jobs_per_day": 10.0,
+    "conclusions": {
+     "failure": 1,
+     "success": 2
+    },
+    "all": {
+     "runs": 3,
+     "jobs_ran": {
+      "median": 1,
+      "mean": 1,
+      "total": 3,
+      "n": 3
+     },
+     "runner_min": {
+      "median": 0.4,
+      "mean": 0.4,
+      "total": 1.2,
+      "n": 3
+     },
+     "billed_min": {
+      "median": 1,
+      "mean": 1,
+      "total": 3,
+      "n": 3
+     },
+     "wall_min": {
+      "median": 0.4,
+      "mean": 0.4,
+      "total": 1.2,
+      "n": 3
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.5,
+      "total": 1.5,
+      "n": 3
+     }
+    },
+    "pull_request": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 1.0,
+      "mean": 1,
+      "total": 2,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 0.3,
+      "mean": 0.3,
+      "total": 0.6,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 1.0,
+      "mean": 1,
+      "total": 2,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 0.3,
+      "mean": 0.3,
+      "total": 0.6,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.1,
+      "n": 2
+     }
+    },
+    "push": {
+     "runs": 1,
+     "jobs_ran": {
+      "median": 1,
+      "mean": 1,
+      "total": 1,
+      "n": 1
+     },
+     "runner_min": {
+      "median": 0.6,
+      "mean": 0.6,
+      "total": 0.6,
+      "n": 1
+     },
+     "billed_min": {
+      "median": 1,
+      "mean": 1,
+      "total": 1,
+      "n": 1
+     },
+     "wall_min": {
+      "median": 0.6,
+      "mean": 0.6,
+      "total": 0.6,
+      "n": 1
+     },
+     "wait_min_p50": {
+      "median": 1.4,
+      "mean": 1.4,
+      "total": 1.4,
+      "n": 1
+     }
+    },
+    "success": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 1.0,
+      "mean": 1,
+      "total": 2,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 0.5,
+      "mean": 0.5,
+      "total": 1.1,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 1.0,
+      "mean": 1,
+      "total": 2,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 0.5,
+      "mean": 0.5,
+      "total": 1.1,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 0.7,
+      "mean": 0.7,
+      "total": 1.5,
+      "n": 2
+     }
+    }
+   }
+  },
+  {
+   "pr": "installer#480",
+   "repo": "installer",
+   "workflow": "actions-security.yml",
+   "merged": "2026-12-18T10:49:56Z",
+   "what": "PR runs skipped unless .github/ or action.yml changes",
+   "before": {
+    "from": "2026-12-11T10:49:56Z",
+    "to": "2026-12-18T10:49:56Z",
+    "hours": 168.0,
+    "runs_per_day": 8.4,
+    "billed_min_per_day": 18.4,
+    "jobs_per_day": 16.9,
+    "conclusions": {
+     "action_required": 4,
+     "cancelled": 1,
+     "failure": 2,
+     "success": 57
+    },
+    "all": {
+     "runs": 59,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 118,
+      "n": 59
+     },
+     "runner_min": {
+      "median": 0.5,
+      "mean": 0.7,
+      "total": 39.8,
+      "n": 59
+     },
+     "billed_min": {
+      "median": 2,
+      "mean": 2.2,
+      "total": 129,
+      "n": 59
+     },
+     "wall_min": {
+      "median": 0.6,
+      "mean": 2.1,
+      "total": 125.5,
+      "n": 59
+     },
+     "wait_min_p50": {
+      "median": 1.1,
+      "mean": 4.6,
+      "total": 273.0,
+      "n": 59
+     }
+    },
+    "pull_request": {
+     "runs": 45,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 90,
+      "n": 45
+     },
+     "runner_min": {
+      "median": 0.4,
+      "mean": 0.7,
+      "total": 31.7,
+      "n": 45
+     },
+     "billed_min": {
+      "median": 2,
+      "mean": 2.2,
+      "total": 101,
+      "n": 45
+     },
+     "wall_min": {
+      "median": 0.6,
+      "mean": 1.8,
+      "total": 78.8,
+      "n": 45
+     },
+     "wait_min_p50": {
+      "median": 1.2,
+      "mean": 5.0,
+      "total": 224.8,
+      "n": 45
+     }
+    },
+    "push": {
+     "runs": 14,
+     "jobs_ran": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 28,
+      "n": 14
+     },
+     "runner_min": {
+      "median": 0.5,
+      "mean": 0.6,
+      "total": 8.1,
+      "n": 14
+     },
+     "billed_min": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 28,
+      "n": 14
+     },
+     "wall_min": {
+      "median": 0.7,
+      "mean": 3.3,
+      "total": 46.7,
+      "n": 14
+     },
+     "wait_min_p50": {
+      "median": 0.2,
+      "mean": 3.4,
+      "total": 48.2,
+      "n": 14
+     }
+    },
+    "success": {
+     "runs": 57,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 114,
+      "n": 57
+     },
+     "runner_min": {
+      "median": 0.5,
+      "mean": 0.5,
+      "total": 27.9,
+      "n": 57
+     },
+     "billed_min": {
+      "median": 2,
+      "mean": 2,
+      "total": 114,
+      "n": 57
+     },
+     "wall_min": {
+      "median": 0.6,
+      "mean": 2.0,
+      "total": 114.0,
+      "n": 57
+     },
+     "wait_min_p50": {
+      "median": 1.1,
+      "mean": 4.7,
+      "total": 269.8,
+      "n": 57
+     }
+    }
+   },
+   "after": {
+    "from": "2026-12-18T10:49:56Z",
+    "to": "2026-12-18T17:38:00Z",
+    "hours": 6.8,
+    "runs_per_day": 7.1,
+    "billed_min_per_day": 14.1,
+    "jobs_per_day": 14.1,
+    "conclusions": {
+     "success": 2
+    },
+    "all": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 0.4,
+      "mean": 0.4,
+      "total": 0.7,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 0.2,
+      "mean": 0.2,
+      "total": 0.5,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.2,
+      "n": 2
+     }
+    },
+    "push": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 0.4,
+      "mean": 0.4,
+      "total": 0.7,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 0.2,
+      "mean": 0.2,
+      "total": 0.5,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.2,
+      "n": 2
+     }
+    },
+    "success": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 0.4,
+      "mean": 0.4,
+      "total": 0.7,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 0.2,
+      "mean": 0.2,
+      "total": 0.5,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.2,
+      "n": 2
+     }
+    }
+   }
+  },
+  {
+   "pr": "installer#484",
+   "repo": "installer",
+   "workflow": "promote.yml",
+   "merged": "2026-12-18T10:51:20Z",
+   "what": "Triage firings collapsed into one concurrency group",
+   "before": {
+    "from": "2026-12-11T10:51:20Z",
+    "to": "2026-12-18T10:51:20Z",
+    "hours": 168.0,
+    "runs_per_day": 38.4,
+    "billed_min_per_day": 96.1,
+    "jobs_per_day": 51.7,
+    "conclusions": {
+     "cancelled": 46,
+     "success": 223
+    },
+    "all": {
+     "runs": 269,
+     "jobs_ran": {
+      "median": 1,
+      "mean": 1.3,
+      "total": 362,
+      "n": 269
+     },
+     "runner_min": {
+      "median": 0.1,
+      "mean": 1.4,
+      "total": 366.4,
+      "n": 269
+     },
+     "billed_min": {
+      "median": 1,
+      "mean": 2.5,
+      "total": 673,
+      "n": 269
+     },
+     "wall_min": {
+      "median": 0.1,
+      "mean": 2.1,
+      "total": 556.5,
+      "n": 269
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 5.0,
+      "total": 1338.4,
+      "n": 269
+     }
+    },
+    "schedule": {
+     "runs": 15,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 30,
+      "n": 15
+     },
+     "runner_min": {
+      "median": 0.2,
+      "mean": 0.3,
+      "total": 3.9,
+      "n": 15
+     },
+     "billed_min": {
+      "median": 2,
+      "mean": 2,
+      "total": 30,
+      "n": 15
+     },
+     "wall_min": {
+      "median": 0.3,
+      "mean": 3.6,
+      "total": 54.7,
+      "n": 15
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 3.5,
+      "total": 52.1,
+      "n": 15
+     }
+    },
+    "workflow_run": {
+     "runs": 254,
+     "jobs_ran": {
+      "median": 1.0,
+      "mean": 1.3,
+      "total": 332,
+      "n": 254
+     },
+     "runner_min": {
+      "median": 0.1,
+      "mean": 1.4,
+      "total": 362.6,
+      "n": 254
+     },
+     "billed_min": {
+      "median": 1.0,
+      "mean": 2.5,
+      "total": 643,
+      "n": 254
+     },
+     "wall_min": {
+      "median": 0.1,
+      "mean": 2.0,
+      "total": 501.8,
+      "n": 254
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 5.1,
+      "total": 1286.3,
+      "n": 254
+     }
+    },
+    "success": {
+     "runs": 223,
+     "jobs_ran": {
+      "median": 1,
+      "mean": 1.2,
+      "total": 270,
+      "n": 223
+     },
+     "runner_min": {
+      "median": 0.1,
+      "mean": 1.1,
+      "total": 252.0,
+      "n": 223
+     },
+     "billed_min": {
+      "median": 1,
+      "mean": 2.2,
+      "total": 490,
+      "n": 223
+     },
+     "wall_min": {
+      "median": 0.1,
+      "mean": 2.0,
+      "total": 441.8,
+      "n": 223
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 4.3,
+      "total": 954.9,
+      "n": 223
+     }
+    }
+   },
+   "after": {
+    "from": "2026-12-18T10:51:20Z",
+    "to": "2026-12-18T17:38:00Z",
+    "hours": 6.8,
+    "runs_per_day": 56.7,
+    "billed_min_per_day": 233.7,
+    "jobs_per_day": 81.4,
+    "conclusions": {
+     "cancelled": 3,
+     "success": 13
+    },
+    "all": {
+     "runs": 16,
+     "jobs_ran": {
+      "median": 1.0,
+      "mean": 1.4,
+      "total": 23,
+      "n": 16
+     },
+     "runner_min": {
+      "median": 0.1,
+      "mean": 2.9,
+      "total": 46.5,
+      "n": 16
+     },
+     "billed_min": {
+      "median": 1.0,
+      "mean": 4.1,
+      "total": 66,
+      "n": 16
+     },
+     "wall_min": {
+      "median": 0.1,
+      "mean": 3.5,
+      "total": 55.5,
+      "n": 16
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 0.2,
+      "total": 3.8,
+      "n": 16
+     }
+    },
+    "schedule": {
+     "runs": 1,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 2,
+      "n": 1
+     },
+     "runner_min": {
+      "median": 0.3,
+      "mean": 0.3,
+      "total": 0.3,
+      "n": 1
+     },
+     "billed_min": {
+      "median": 2,
+      "mean": 2,
+      "total": 2,
+      "n": 1
+     },
+     "wall_min": {
+      "median": 0.3,
+      "mean": 0.3,
+      "total": 0.3,
+      "n": 1
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 0.0,
+      "total": 0.0,
+      "n": 1
+     }
+    },
+    "workflow_run": {
+     "runs": 15,
+     "jobs_ran": {
+      "median": 1,
+      "mean": 1.4,
+      "total": 21,
+      "n": 15
+     },
+     "runner_min": {
+      "median": 0.1,
+      "mean": 3.1,
+      "total": 46.2,
+      "n": 15
+     },
+     "billed_min": {
+      "median": 1,
+      "mean": 4.3,
+      "total": 64,
+      "n": 15
+     },
+     "wall_min": {
+      "median": 0.1,
+      "mean": 3.7,
+      "total": 55.1,
+      "n": 15
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 0.3,
+      "total": 3.8,
+      "n": 15
+     }
+    },
+    "success": {
+     "runs": 13,
+     "jobs_ran": {
+      "median": 1,
+      "mean": 1.4,
+      "total": 18,
+      "n": 13
+     },
+     "runner_min": {
+      "median": 0.1,
+      "mean": 2.4,
+      "total": 31.2,
+      "n": 13
+     },
+     "billed_min": {
+      "median": 1,
+      "mean": 3.6,
+      "total": 47,
+      "n": 13
+     },
+     "wall_min": {
+      "median": 0.1,
+      "mean": 3.1,
+      "total": 40.1,
+      "n": 13
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 0.3,
+      "total": 3.8,
+      "n": 13
+     }
+    }
+   }
+  },
+  {
+   "pr": "tunaos-packages#1317",
+   "repo": "tunaos-packages",
+   "workflow": "lint.yml",
+   "merged": "2026-12-18T10:54:04Z",
+   "what": "Lint job folded into Python Tests",
+   "before": {
+    "from": "2026-12-11T10:54:04Z",
+    "to": "2026-12-18T10:54:04Z",
+    "hours": 168.0,
+    "runs_per_day": 21.4,
+    "billed_min_per_day": 270.4,
+    "jobs_per_day": 64.1,
+    "conclusions": {
+     "action_required": 23,
+     "cancelled": 12,
+     "failure": 14,
+     "success": 124
+    },
+    "all": {
+     "runs": 150,
+     "jobs_ran": {
+      "median": 3.0,
+      "mean": 3.0,
+      "total": 449,
+      "n": 150
+     },
+     "runner_min": {
+      "median": 10.7,
+      "mean": 10.7,
+      "total": 1605.8,
+      "n": 150
+     },
+     "billed_min": {
+      "median": 13.0,
+      "mean": 12.6,
+      "total": 1893,
+      "n": 150
+     },
+     "wall_min": {
+      "median": 10.7,
+      "mean": 11.6,
+      "total": 1737.1,
+      "n": 150
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 1.2,
+      "total": 180.6,
+      "n": 150
+     }
+    },
+    "pull_request": {
+     "runs": 107,
+     "jobs_ran": {
+      "median": 3,
+      "mean": 3.0,
+      "total": 320,
+      "n": 107
+     },
+     "runner_min": {
+      "median": 10.5,
+      "mean": 10.5,
+      "total": 1121.0,
+      "n": 107
+     },
+     "billed_min": {
+      "median": 12,
+      "mean": 12.4,
+      "total": 1325,
+      "n": 107
+     },
+     "wall_min": {
+      "median": 10.6,
+      "mean": 11.1,
+      "total": 1185.3,
+      "n": 107
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 1.2,
+      "total": 125.3,
+      "n": 107
+     }
+    },
+    "push": {
+     "runs": 29,
+     "jobs_ran": {
+      "median": 3,
+      "mean": 3,
+      "total": 87,
+      "n": 29
+     },
+     "runner_min": {
+      "median": 10.9,
+      "mean": 11.1,
+      "total": 320.5,
+      "n": 29
+     },
+     "billed_min": {
+      "median": 13,
+      "mean": 12.9,
+      "total": 375,
+      "n": 29
+     },
+     "wall_min": {
+      "median": 11.6,
+      "mean": 12.0,
+      "total": 346.9,
+      "n": 29
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 1.5,
+      "total": 42.6,
+      "n": 29
+     }
+    },
+    "workflow_dispatch": {
+     "runs": 14,
+     "jobs_ran": {
+      "median": 3.0,
+      "mean": 3,
+      "total": 42,
+      "n": 14
+     },
+     "runner_min": {
+      "median": 11.6,
+      "mean": 11.7,
+      "total": 164.2,
+      "n": 14
+     },
+     "billed_min": {
+      "median": 14.0,
+      "mean": 13.8,
+      "total": 193,
+      "n": 14
+     },
+     "wall_min": {
+      "median": 12.3,
+      "mean": 14.6,
+      "total": 204.9,
+      "n": 14
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.9,
+      "total": 12.7,
+      "n": 14
+     }
+    },
+    "success": {
+     "runs": 124,
+     "jobs_ran": {
+      "median": 3.0,
+      "mean": 3,
+      "total": 372,
+      "n": 124
+     },
+     "runner_min": {
+      "median": 10.9,
+      "mean": 11.3,
+      "total": 1403.1,
+      "n": 124
+     },
+     "billed_min": {
+      "median": 13.0,
+      "mean": 13.2,
+      "total": 1639,
+      "n": 124
+     },
+     "wall_min": {
+      "median": 11.6,
+      "mean": 12.2,
+      "total": 1512.2,
+      "n": 124
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 1.2,
+      "total": 143.6,
+      "n": 124
+     }
+    }
+   },
+   "after": {
+    "from": "2026-12-18T10:54:04Z",
+    "to": "2026-12-18T17:38:00Z",
+    "hours": 6.7,
+    "runs_per_day": 89.1,
+    "billed_min_per_day": 1119.4,
+    "jobs_per_day": 178.2,
+    "conclusions": {
+     "action_required": 2,
+     "success": 25
+    },
+    "all": {
+     "runs": 25,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 50,
+      "n": 25
+     },
+     "runner_min": {
+      "median": 11.1,
+      "mean": 11.1,
+      "total": 278.3,
+      "n": 25
+     },
+     "billed_min": {
+      "median": 13,
+      "mean": 12.6,
+      "total": 314,
+      "n": 25
+     },
+     "wall_min": {
+      "median": 11.6,
+      "mean": 11.6,
+      "total": 290.6,
+      "n": 25
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.5,
+      "total": 12.7,
+      "n": 25
+     }
+    },
+    "pull_request": {
+     "runs": 13,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 26,
+      "n": 13
+     },
+     "runner_min": {
+      "median": 11.5,
+      "mean": 11.5,
+      "total": 148.8,
+      "n": 13
+     },
+     "billed_min": {
+      "median": 13,
+      "mean": 13,
+      "total": 169,
+      "n": 13
+     },
+     "wall_min": {
+      "median": 12.2,
+      "mean": 11.8,
+      "total": 153.2,
+      "n": 13
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.3,
+      "total": 3.7,
+      "n": 13
+     }
+    },
+    "push": {
+     "runs": 10,
+     "jobs_ran": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 20,
+      "n": 10
+     },
+     "runner_min": {
+      "median": 11.1,
+      "mean": 10.8,
+      "total": 108.4,
+      "n": 10
+     },
+     "billed_min": {
+      "median": 13.0,
+      "mean": 12.2,
+      "total": 122,
+      "n": 10
+     },
+     "wall_min": {
+      "median": 11.1,
+      "mean": 11.0,
+      "total": 109.8,
+      "n": 10
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.4,
+      "total": 3.5,
+      "n": 10
+     }
+    },
+    "workflow_dispatch": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 2.0,
+      "mean": 2,
+      "total": 4,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 10.5,
+      "mean": 10.5,
+      "total": 21.1,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 11.5,
+      "mean": 11.5,
+      "total": 23,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 13.8,
+      "mean": 13.8,
+      "total": 27.6,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 2.7,
+      "mean": 2.7,
+      "total": 5.5,
+      "n": 2
+     }
+    },
+    "success": {
+     "runs": 25,
+     "jobs_ran": {
+      "median": 2,
+      "mean": 2,
+      "total": 50,
+      "n": 25
+     },
+     "runner_min": {
+      "median": 11.1,
+      "mean": 11.1,
+      "total": 278.3,
+      "n": 25
+     },
+     "billed_min": {
+      "median": 13,
+      "mean": 12.6,
+      "total": 314,
+      "n": 25
+     },
+     "wall_min": {
+      "median": 11.6,
+      "mean": 11.6,
+      "total": 290.6,
+      "n": 25
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.5,
+      "total": 12.7,
+      "n": 25
+     }
+    }
+   }
+  },
+  {
+   "pr": "tuna-desktop#2052",
+   "repo": "tuna-desktop",
+   "workflow": "ci.yml",
+   "merged": "2026-12-18T13:58:18Z",
+   "what": "gtk-shell and journey run as 5 shards each",
+   "lanes": [
+    "gtk-shell",
+    "journey"
+   ],
+   "before_from": "2026-12-18T04:31:49Z",
+   "before": {
+    "from": "2026-12-18T04:31:49Z",
+    "to": "2026-12-18T13:58:18Z",
+    "hours": 9.4,
+    "runs_per_day": 104.2,
+    "billed_min_per_day": 29601.6,
+    "jobs_per_day": 2102.2,
+    "conclusions": {
+     "cancelled": 9,
+     "failure": 15,
+     "success": 18
+    },
+    "all": {
+     "runs": 41,
+     "jobs_ran": {
+      "median": 22,
+      "mean": 20.2,
+      "total": 827,
+      "n": 41
+     },
+     "runner_min": {
+      "median": 339.2,
+      "mean": 273.2,
+      "total": 11201.8,
+      "n": 41
+     },
+     "billed_min": {
+      "median": 351,
+      "mean": 284.0,
+      "total": 11645,
+      "n": 41
+     },
+     "wall_min": {
+      "median": 81.6,
+      "mean": 66.6,
+      "total": 2729.9,
+      "n": 41
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -2.1,
+      "total": -87.2,
+      "n": 41
+     },
+     "gtk-shell_done_min": {
+      "median": 101.7,
+      "mean": 91.7,
+      "total": 1926.2,
+      "n": 21
+     },
+     "journey_done_min": {
+      "median": 74.4,
+      "mean": 73.6,
+      "total": 1619.5,
+      "n": 22
+     }
+    },
+    "merge_group": {
+     "runs": 8,
+     "jobs_ran": {
+      "median": 4.0,
+      "mean": 4,
+      "total": 32,
+      "n": 8
+     },
+     "runner_min": {
+      "median": 21.0,
+      "mean": 21.2,
+      "total": 169.9,
+      "n": 8
+     },
+     "billed_min": {
+      "median": 23.5,
+      "mean": 23.8,
+      "total": 190,
+      "n": 8
+     },
+     "wall_min": {
+      "median": 16.1,
+      "mean": 16.7,
+      "total": 133.7,
+      "n": 8
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 0.0,
+      "total": 0.3,
+      "n": 8
+     }
+    },
+    "pull_request": {
+     "runs": 25,
+     "jobs_ran": {
+      "median": 22,
+      "mean": 22.1,
+      "total": 553,
+      "n": 25
+     },
+     "runner_min": {
+      "median": 340.7,
+      "mean": 293.7,
+      "total": 7343.3,
+      "n": 25
+     },
+     "billed_min": {
+      "median": 351,
+      "mean": 305.7,
+      "total": 7642,
+      "n": 25
+     },
+     "wall_min": {
+      "median": 94.7,
+      "mean": 76.9,
+      "total": 1923.2,
+      "n": 25
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -3.5,
+      "total": -88.3,
+      "n": 25
+     },
+     "gtk-shell_done_min": {
+      "median": 102.2,
+      "mean": 92.1,
+      "total": 1382.0,
+      "n": 15
+     },
+     "journey_done_min": {
+      "median": 72.8,
+      "mean": 66.5,
+      "total": 930.8,
+      "n": 14
+     }
+    },
+    "push": {
+     "runs": 5,
+     "jobs_ran": {
+      "median": 25,
+      "mean": 25.2,
+      "total": 126,
+      "n": 5
+     },
+     "runner_min": {
+      "median": 369.1,
+      "mean": 385.5,
+      "total": 1927.4,
+      "n": 5
+     },
+     "billed_min": {
+      "median": 382,
+      "mean": 398.6,
+      "total": 1993,
+      "n": 5
+     },
+     "wall_min": {
+      "median": 96.5,
+      "mean": 89.6,
+      "total": 447.8,
+      "n": 5
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.6,
+      "n": 5
+     },
+     "gtk-shell_done_min": {
+      "median": 101.7,
+      "mean": 102.3,
+      "total": 307.0,
+      "n": 3
+     },
+     "journey_done_min": {
+      "median": 78.0,
+      "mean": 90.9,
+      "total": 454.4,
+      "n": 5
+     }
+    },
+    "schedule": {
+     "runs": 1,
+     "jobs_ran": {
+      "median": 32,
+      "mean": 32,
+      "total": 32,
+      "n": 1
+     },
+     "runner_min": {
+      "median": 570.2,
+      "mean": 570.2,
+      "total": 570.2,
+      "n": 1
+     },
+     "billed_min": {
+      "median": 589,
+      "mean": 589,
+      "total": 589,
+      "n": 1
+     },
+     "wall_min": {
+      "median": 101.2,
+      "mean": 101.2,
+      "total": 101.2,
+      "n": 1
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.1,
+      "n": 1
+     },
+     "gtk-shell_done_min": {
+      "median": 178.5,
+      "mean": 178.5,
+      "total": 178.5,
+      "n": 1
+     },
+     "journey_done_min": {
+      "median": 157.7,
+      "mean": 157.7,
+      "total": 157.7,
+      "n": 1
+     }
+    },
+    "workflow_dispatch": {
+     "runs": 2,
+     "jobs_ran": {
+      "median": 42.0,
+      "mean": 42,
+      "total": 84,
+      "n": 2
+     },
+     "runner_min": {
+      "median": 595.4,
+      "mean": 595.4,
+      "total": 1190.9,
+      "n": 2
+     },
+     "billed_min": {
+      "median": 615.5,
+      "mean": 615.5,
+      "total": 1231,
+      "n": 2
+     },
+     "wall_min": {
+      "median": 62.0,
+      "mean": 62.0,
+      "total": 124.0,
+      "n": 2
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.2,
+      "n": 2
+     },
+     "gtk-shell_done_min": {
+      "median": 29.4,
+      "mean": 29.4,
+      "total": 58.7,
+      "n": 2
+     },
+     "journey_done_min": {
+      "median": 38.3,
+      "mean": 38.3,
+      "total": 76.5,
+      "n": 2
+     }
+    },
+    "gtk-shell_passed": {
+     "runs": 21,
+     "jobs_ran": {
+      "median": 23,
+      "mean": 26.7,
+      "total": 560,
+      "n": 21
+     },
+     "runner_min": {
+      "median": 370.6,
+      "mean": 400.2,
+      "total": 8403.8,
+      "n": 21
+     },
+     "billed_min": {
+      "median": 388,
+      "mean": 414.1,
+      "total": 8696,
+      "n": 21
+     },
+     "wall_min": {
+      "median": 101.4,
+      "mean": 94.2,
+      "total": 1979.2,
+      "n": 21
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -2.2,
+      "total": -45.2,
+      "n": 21
+     },
+     "gtk-shell_done_min": {
+      "median": 101.7,
+      "mean": 91.7,
+      "total": 1926.2,
+      "n": 21
+     },
+     "journey_done_min": {
+      "median": 74.5,
+      "mean": 71.5,
+      "total": 1216.0,
+      "n": 17
+     },
+     "end_min": {
+      "median": 102.4,
+      "mean": 98.7,
+      "total": 2072.5,
+      "n": 21
+     }
+    },
+    "journey_passed": {
+     "runs": 22,
+     "jobs_ran": {
+      "median": 25.0,
+      "mean": 27.7,
+      "total": 609,
+      "n": 22
+     },
+     "runner_min": {
+      "median": 370.7,
+      "mean": 402.8,
+      "total": 8861.6,
+      "n": 22
+     },
+     "billed_min": {
+      "median": 388.5,
+      "mean": 417.5,
+      "total": 9186,
+      "n": 22
+     },
+     "wall_min": {
+      "median": 96.2,
+      "mean": 90.2,
+      "total": 1985.3,
+      "n": 22
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -4.4,
+      "total": -96.9,
+      "n": 22
+     },
+     "gtk-shell_done_min": {
+      "median": 100.5,
+      "mean": 88.7,
+      "total": 1508.4,
+      "n": 17
+     },
+     "journey_done_min": {
+      "median": 74.4,
+      "mean": 73.6,
+      "total": 1619.5,
+      "n": 22
+     },
+     "end_min": {
+      "median": 100.2,
+      "mean": 98.1,
+      "total": 2157.4,
+      "n": 22
+     }
+    },
+    "success": {
+     "runs": 18,
+     "jobs_ran": {
+      "median": 4.0,
+      "mean": 11.5,
+      "total": 207,
+      "n": 18
+     },
+     "runner_min": {
+      "median": 23.6,
+      "mean": 151.1,
+      "total": 2719.0,
+      "n": 18
+     },
+     "billed_min": {
+      "median": 26.5,
+      "mean": 157.2,
+      "total": 2829,
+      "n": 18
+     },
+     "wall_min": {
+      "median": 18.7,
+      "mean": 48.1,
+      "total": 865.1,
+      "n": 18
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": -2.8,
+      "total": -50.9,
+      "n": 18
+     },
+     "gtk-shell_done_min": {
+      "median": 100.0,
+      "mean": 90.2,
+      "total": 631.0,
+      "n": 7
+     },
+     "journey_done_min": {
+      "median": 72.1,
+      "mean": 68.3,
+      "total": 478.3,
+      "n": 7
+     }
+    }
+   },
+   "after": {
+    "from": "2026-12-18T13:58:18Z",
+    "to": "2026-12-18T17:38:00Z",
+    "hours": 3.7,
+    "runs_per_day": 163.9,
+    "billed_min_per_day": 51937.0,
+    "jobs_per_day": 5027.2,
+    "conclusions": {
+     "cancelled": 4,
+     "failure": 8,
+     "success": 15
+    },
+    "all": {
+     "runs": 25,
+     "jobs_ran": {
+      "median": 33,
+      "mean": 30.7,
+      "total": 767,
+      "n": 25
+     },
+     "runner_min": {
+      "median": 376.4,
+      "mean": 300.9,
+      "total": 7522.2,
+      "n": 25
+     },
+     "billed_min": {
+      "median": 393,
+      "mean": 317.0,
+      "total": 7924,
+      "n": 25
+     },
+     "wall_min": {
+      "median": 54.0,
+      "mean": 49.1,
+      "total": 1226.9,
+      "n": 25
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -2.4,
+      "total": -59.4,
+      "n": 25
+     },
+     "gtk-shell_done_min": {
+      "median": 29.0,
+      "mean": 35.8,
+      "total": 501.6,
+      "n": 14
+     },
+     "journey_done_min": {
+      "median": 31.7,
+      "mean": 33.4,
+      "total": 534.7,
+      "n": 16
+     }
+    },
+    "merge_group": {
+     "runs": 5,
+     "jobs_ran": {
+      "median": 4,
+      "mean": 4,
+      "total": 20,
+      "n": 5
+     },
+     "runner_min": {
+      "median": 21.5,
+      "mean": 21.0,
+      "total": 105.2,
+      "n": 5
+     },
+     "billed_min": {
+      "median": 24,
+      "mean": 24,
+      "total": 120,
+      "n": 5
+     },
+     "wall_min": {
+      "median": 16.9,
+      "mean": 16.6,
+      "total": 82.9,
+      "n": 5
+     },
+     "wait_min_p50": {
+      "median": 0.0,
+      "mean": 0.1,
+      "total": 0.6,
+      "n": 5
+     }
+    },
+    "pull_request": {
+     "runs": 17,
+     "jobs_ran": {
+      "median": 35,
+      "mean": 37.4,
+      "total": 636,
+      "n": 17
+     },
+     "runner_min": {
+      "median": 378.1,
+      "mean": 365.4,
+      "total": 6212.4,
+      "n": 17
+     },
+     "billed_min": {
+      "median": 395,
+      "mean": 384.6,
+      "total": 6538,
+      "n": 17
+     },
+     "wall_min": {
+      "median": 57.3,
+      "mean": 57.1,
+      "total": 971.2,
+      "n": 17
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -3.5,
+      "total": -60.3,
+      "n": 17
+     },
+     "gtk-shell_done_min": {
+      "median": 28.9,
+      "mean": 35.0,
+      "total": 384.6,
+      "n": 11
+     },
+     "journey_done_min": {
+      "median": 31.4,
+      "mean": 31.6,
+      "total": 410.4,
+      "n": 13
+     }
+    },
+    "push": {
+     "runs": 3,
+     "jobs_ran": {
+      "median": 37,
+      "mean": 37,
+      "total": 111,
+      "n": 3
+     },
+     "runner_min": {
+      "median": 401.0,
+      "mean": 401.5,
+      "total": 1204.5,
+      "n": 3
+     },
+     "billed_min": {
+      "median": 420,
+      "mean": 422,
+      "total": 1266,
+      "n": 3
+     },
+     "wall_min": {
+      "median": 54.0,
+      "mean": 57.6,
+      "total": 172.8,
+      "n": 3
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": 0.1,
+      "total": 0.3,
+      "n": 3
+     },
+     "gtk-shell_done_min": {
+      "median": 38.2,
+      "mean": 39.0,
+      "total": 117.0,
+      "n": 3
+     },
+     "journey_done_min": {
+      "median": 41.9,
+      "mean": 41.4,
+      "total": 124.3,
+      "n": 3
+     }
+    },
+    "gtk-shell_passed": {
+     "runs": 14,
+     "jobs_ran": {
+      "median": 34.5,
+      "mean": 35.2,
+      "total": 493,
+      "n": 14
+     },
+     "runner_min": {
+      "median": 388.9,
+      "mean": 383.1,
+      "total": 5363.6,
+      "n": 14
+     },
+     "billed_min": {
+      "median": 407.0,
+      "mean": 401.4,
+      "total": 5620,
+      "n": 14
+     },
+     "wall_min": {
+      "median": 57.0,
+      "mean": 60.5,
+      "total": 847.1,
+      "n": 14
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -4.3,
+      "total": -60.6,
+      "n": 14
+     },
+     "gtk-shell_done_min": {
+      "median": 29.0,
+      "mean": 35.8,
+      "total": 501.6,
+      "n": 14
+     },
+     "journey_done_min": {
+      "median": 32.0,
+      "mean": 34.0,
+      "total": 407.9,
+      "n": 12
+     },
+     "end_min": {
+      "median": 60.9,
+      "mean": 62.8,
+      "total": 879.5,
+      "n": 14
+     }
+    },
+    "journey_passed": {
+     "runs": 16,
+     "jobs_ran": {
+      "median": 36.5,
+      "mean": 38.8,
+      "total": 620,
+      "n": 16
+     },
+     "runner_min": {
+      "median": 388.9,
+      "mean": 399.6,
+      "total": 6394.4,
+      "n": 16
+     },
+     "billed_min": {
+      "median": 407.0,
+      "mean": 419.7,
+      "total": 6715,
+      "n": 16
+     },
+     "wall_min": {
+      "median": 58.6,
+      "mean": 62.0,
+      "total": 992.4,
+      "n": 16
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -3.8,
+      "total": -60.4,
+      "n": 16
+     },
+     "gtk-shell_done_min": {
+      "median": 29.3,
+      "mean": 37.0,
+      "total": 444.5,
+      "n": 12
+     },
+     "journey_done_min": {
+      "median": 31.7,
+      "mean": 33.4,
+      "total": 534.7,
+      "n": 16
+     },
+     "end_min": {
+      "median": 62.1,
+      "mean": 64.1,
+      "total": 1025.7,
+      "n": 16
+     }
+    },
+    "success": {
+     "runs": 15,
+     "jobs_ran": {
+      "median": 33,
+      "mean": 26.3,
+      "total": 395,
+      "n": 15
+     },
+     "runner_min": {
+      "median": 379.1,
+      "mean": 268.7,
+      "total": 4031.1,
+      "n": 15
+     },
+     "billed_min": {
+      "median": 396,
+      "mean": 282.9,
+      "total": 4244,
+      "n": 15
+     },
+     "wall_min": {
+      "median": 49.4,
+      "mean": 47.2,
+      "total": 708.5,
+      "n": 15
+     },
+     "wait_min_p50": {
+      "median": 0.1,
+      "mean": -4.0,
+      "total": -60.4,
+      "n": 15
+     },
+     "gtk-shell_done_min": {
+      "median": 29.5,
+      "mean": 38.8,
+      "total": 387.7,
+      "n": 10
+     },
+     "journey_done_min": {
+      "median": 32.0,
+      "mean": 34.7,
+      "total": 312.4,
+      "n": 9
+     }
+    }
+   }
+  }
+ ],
+ "retention": {
+  "pr": "tuna-desktop#2063",
+  "repo": "tuna-desktop",
+  "merged": "2026-12-18T15:59:53Z",
+  "what": "PR and merge-queue artifacts kept 7 days",
+  "before": {
+   "from": "2026-12-11T15:59:53Z",
+   "to": "2026-12-18T15:59:53Z",
+   "days": 7.0,
+   "pr": {
+    "artifacts": 5618,
+    "gb": 135.92,
+    "gb_per_day": 19.42,
+    "retention_days_count": {
+     "1": 17,
+     "7": 47,
+     "14": 3867,
+     "30": 327,
+     "90": 1360
+    },
+    "steady_state_gb": 249.7
+   },
+   "merge_queue": {
+    "artifacts": 10088,
+    "gb": 528.25,
+    "gb_per_day": 75.46,
+    "retention_days_count": {
+     "7": 4,
+     "14": 7827,
+     "30": 235,
+     "90": 2022
+    },
+    "steady_state_gb": 1165.2
+   },
+   "main": {
+    "artifacts": 1840,
+    "gb": 153.15,
+    "gb_per_day": 21.88,
+    "retention_days_count": {
+     "1": 20,
+     "14": 1297,
+     "30": 79,
+     "89": 2,
+     "90": 442
+    },
+    "steady_state_gb": 1096.7
+   }
+  },
+  "after": {
+   "from": "2026-12-18T15:59:53Z",
+   "to": "2026-12-18T17:38:00Z",
+   "days": 0.07,
+   "pr": {
+    "artifacts": 486,
+    "gb": 7.85,
+    "gb_per_day": 115.2,
+    "retention_days_count": {
+     "7": 382,
+     "14": 29,
+     "30": 12,
+     "90": 63
+    },
+    "steady_state_gb": 1047.8
+   },
+   "merge_queue": {
+    "artifacts": 8,
+    "gb": 0.0,
+    "gb_per_day": 0.02,
+    "retention_days_count": {
+     "7": 8
+    },
+    "steady_state_gb": 0.2
+   },
+   "main": {
+    "artifacts": 95,
+    "gb": 12.05,
+    "gb_per_day": 176.78,
+    "retention_days_count": {
+     "1": 4,
+     "14": 69,
+     "30": 3,
+     "90": 19
+    },
+    "steady_state_gb": 11471.5
+   }
+  },
+  "total_count_now": 52015
+ }
+}
