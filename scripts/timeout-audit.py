@@ -8,10 +8,11 @@ with `uses:` are exempt (the callee owns the timeout). Never edits
 other repos (Hive-first).
 
 Usage: scripts/timeout-audit.py [--repos a,b,c] [--max 60]
+       scripts/timeout-audit.py --dir CHECKOUT --check   (offline lint, exit 1)
 Requires `gh` authenticated (read-only) + network for raw files.
 Stdlib only: jobs are parsed with a small indentation scanner.
 """
-import argparse, re, subprocess, sys
+import argparse, pathlib, re, subprocess, sys
 
 DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
                  "escape-hatch,gtk-office-suite,tunaos-packages")
@@ -96,30 +97,53 @@ def fetch(repo, name):
     return r.stdout if r.returncode == 0 else ""
 
 
-def main():
+def report(label, items, ceiling):
+    """items: [(name, text)]. Return (printed block, finding count)."""
+    tot = exp = found = 0
+    out = []
+    for n, txt in items:
+        if not txt:
+            out.append(f"  {n}: fetch failed")
+            continue
+        r = audit(txt, ceiling)
+        tot += r["total"]
+        exp += r["explicit"]
+        if r["missing"]:
+            found += len(r["missing"])
+            out.append(f"  {n}: missing timeout-minutes: {', '.join(r['missing'])}")
+        for job, to in r["oversized"]:
+            found += 1
+            out.append(f"  {n}: {job} cap {to} > {ceiling}")
+    head = f"\n== {label}: {exp}/{tot} jobs with explicit timeout-minutes"
+    return "\n".join([head] + out), found
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repos", default=DEFAULT_REPOS)
     ap.add_argument("--max", type=int, default=60, help="cap ceiling (min)")
-    a = ap.parse_args()
-    for repo in a.repos.split(","):
-        names = [n for n in gh_lines(f"repos/tuna-os/{repo}/contents/.github/workflows")
-                 if n.endswith((".yml", ".yaml"))]
-        tot = exp = 0
-        out = []
-        for n in names:
-            txt = fetch(repo, n)
-            if not txt:
-                out.append(f"  {n}: fetch failed")
-                continue
-            r = audit(txt, a.max)
-            tot += r["total"]
-            exp += r["explicit"]
-            if r["missing"]:
-                out.append(f"  {n}: missing timeout-minutes: {', '.join(r['missing'])}")
-            for job, to in r["oversized"]:
-                out.append(f"  {n}: {job} cap {to} > {a.max}")
-        print(f"\n== {repo}: {exp}/{tot} jobs with explicit timeout-minutes")
-        print("\n".join(out))
+    ap.add_argument("--dir", help="audit a local checkout (or a workflows "
+                    "dir) offline instead of fetching via gh")
+    ap.add_argument("--check", action="store_true",
+                    help="lint mode: exit 1 if any job is missing a cap or oversized")
+    a = ap.parse_args(argv)
+    found = 0
+    if a.dir:
+        base = pathlib.Path(a.dir)
+        wf = base / ".github" / "workflows"
+        wf = wf if wf.is_dir() else base
+        items = [(f.name, f.read_text()) for f in sorted(wf.iterdir())
+                 if f.suffix in (".yml", ".yaml")]
+        block, found = report(str(base), items, a.max)
+        print(block)
+    else:
+        for repo in a.repos.split(","):
+            names = [n for n in gh_lines(f"repos/tuna-os/{repo}/contents/.github/workflows")
+                     if n.endswith((".yml", ".yaml"))]
+            block, n = report(repo, [(x, fetch(repo, x)) for x in names], a.max)
+            found += n
+            print(block)
+    return 1 if a.check and found else 0
 
 
 if __name__ == "__main__":

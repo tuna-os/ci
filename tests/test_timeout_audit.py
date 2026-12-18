@@ -52,3 +52,24 @@ class TimeoutAudit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LintModeTest(unittest.TestCase):
+    def test_check_local_dir_fails_on_findings(self):
+        import contextlib, io, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "ci.yml").write_text(FIXTURE)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = ta.main(["--dir", d, "--check"])
+            self.assertEqual(rc, 1)
+            self.assertIn("nolimit", buf.getvalue())
+            self.assertIn("huge", buf.getvalue())
+
+    def test_check_local_dir_passes_when_clean(self):
+        import contextlib, io, tempfile
+        ok = "jobs:\n  a:\n    runs-on: x\n    timeout-minutes: 10\n"
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "ci.yml").write_text(ok)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(ta.main(["--dir", d, "--check"]), 0)
