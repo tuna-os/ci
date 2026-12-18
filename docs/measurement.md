@@ -36,6 +36,27 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
   within runs). 300-cap biases busy repos recent.
 
+## timeout-minutes coverage baseline (2026-12-18, issue #30)
+
+Source: tuna-os/ci#30 (explicit `timeout-minutes` / total jobs).
+Re-run with `scripts/timeout-audit.py` (flags missing caps and caps
+above `--max`, default 60; `uses:` reusable callers are exempt).
+
+| repo | explicit / total |
+|---|---|
+| installer | 17/74 |
+| tunaos-packages | 32/136 |
+| tunaOS | 71/175 |
+| escape-hatch | 83/163 |
+| gtk-office-suite | 77/125 |
+
+Oversized caps noted in the issue: image-installer 272 (max seen
+77), packages 360 (hit), gtk collab/gui-stress 300, escape windows
+280/330, spindle bench 300/360, tuna-mail CodeQL none (49 min).
+Each hung job avoided saves 100-300 slot-minutes. The org lint rule,
+cap changes (~1.5x p95) and the 7-day after-measurement are still
+open. Run tests: `python3 -I -m unittest`.
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):

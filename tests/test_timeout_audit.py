@@ -1,0 +1,54 @@
+import importlib.util, pathlib, unittest
+
+_p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "timeout-audit.py"
+_s = importlib.util.spec_from_file_location("timeout_audit", _p)
+ta = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(ta)
+
+FIXTURE = """\
+name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: echo hi
+        timeout-minutes: 999
+  nolimit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make
+  huge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300  # too big
+    steps:
+      - run: make
+  caller:
+    uses: tuna-os/bst-ci/.github/workflows/x.yml@main
+    with:
+      a: b
+env:
+  X: 1
+"""
+
+
+class TimeoutAudit(unittest.TestCase):
+    def test_counts(self):
+        r = ta.audit(FIXTURE)
+        self.assertEqual((r["total"], r["explicit"], r["exempt"]), (3, 2, 1))
+
+    def test_missing(self):
+        self.assertEqual(ta.audit(FIXTURE)["missing"], ["nolimit"])
+
+    def test_oversized_default_and_custom(self):
+        self.assertEqual(ta.audit(FIXTURE)["oversized"], [("huge", 300)])
+        self.assertEqual(len(ta.audit(FIXTURE, 20)["oversized"]), 2)
+
+    def test_reusable_caller_exempt(self):
+        r = ta.audit(FIXTURE)
+        self.assertNotIn("caller", r["missing"])
+
+
+if __name__ == "__main__":
+    unittest.main()
