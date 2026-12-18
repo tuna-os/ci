@@ -50,10 +50,6 @@ class TimeoutAudit(unittest.TestCase):
         self.assertNotIn("caller", r["missing"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class LintModeTest(unittest.TestCase):
     def test_check_local_dir_fails_on_findings(self):
         import contextlib, io, tempfile
@@ -73,3 +69,19 @@ class LintModeTest(unittest.TestCase):
             (pathlib.Path(d) / "ci.yml").write_text(ok)
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(ta.main(["--dir", d, "--check"]), 0)
+
+    def test_report_counts_empty_text_as_finding(self):
+        block, found = ta.report("r", [("a.yml", "")], 60)
+        self.assertGreaterEqual(found, 1)
+        self.assertIn("fetch failed", block)
+
+    def test_check_empty_dir_fails_closed(self):
+        import contextlib, io, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(ta.main(["--dir", d, "--check"]), 1)
+                self.assertEqual(ta.main(["--dir", d]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

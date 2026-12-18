@@ -103,6 +103,7 @@ def report(label, items, ceiling):
     out = []
     for n, txt in items:
         if not txt:
+            found += 1  # fail closed: an unreadable file is a finding
             out.append(f"  {n}: fetch failed")
             continue
         r = audit(txt, ceiling)
@@ -136,6 +137,9 @@ def main(argv=None):
                  if f.suffix in (".yml", ".yaml")]
         block, found = report(str(base), items, a.max)
         print(block)
+        if not items:
+            found += 1
+            print(f"{base}: no .yml/.yaml workflows found")
     else:
         for repo in a.repos.split(","):
             names = [n for n in gh_lines(f"repos/tuna-os/{repo}/contents/.github/workflows")
@@ -143,6 +147,9 @@ def main(argv=None):
             block, n = report(repo, [(x, fetch(repo, x)) for x in names], a.max)
             found += n
             print(block)
+            if not names:
+                found += 1
+                print(f"{repo}: no workflows listed (fetch failed?)")
     return 1 if a.check and found else 0
 
 
