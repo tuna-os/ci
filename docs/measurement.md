@@ -106,3 +106,22 @@ continuously.
   load moves off it.
 - No security-line violations; no crowding out James's work,
   Hives, or Konflux on karnataka (resource quotas enforced).
+
+## actions/cache baseline, 2026-12-18
+
+Source: [#23](https://github.com/tuna-os/ci/issues/23) API audit of
+`actions/caches` (10 GB/repo cap, #10). Re-measure with
+`scripts/cache-audit.py`; strategy in `docs/cache-strategy.md`.
+
+| Repo | Cache size | Main cause |
+|---|---|---|
+| tuna-mail | 11.7 GB | ~8 near-identical 1.2 GB gradle/setup-java caches (run/key suffix only) |
+| tuna-desktop | 11.4 GB | Swatinem rust-cache per job, 0.7–2 GB each |
+| escape-hatch | 10.7 GB | 7 copies of ~950 MB nuget-Windows cache, same key hash, different refs |
+| spindle | 10.7 GB | rust-cache per job; buildkit-blob caches |
+| tunaOS | 10.7 GB / 235 caches | ~125 MB node cache repeated per ref |
+| tunaos-packages | 10.6 GB / 365 caches | tideforge-src 150–290 MB per hash |
+| gtk-office-suite | 9.8 GB | rust-cache per job; buildkit-blob caches |
+
+Follow-up (after key fixes / ORAS pilot): record the same table plus
+restore wall time, hit rate and job-minutes here.
