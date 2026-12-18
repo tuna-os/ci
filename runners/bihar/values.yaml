@@ -1,0 +1,63 @@
+# gha-runner-scale-set values: bihar baked runner (single scale set,
+# maxRunners 4, as live today). Deploy: docs/bihar-baked-runner.md.
+# Image built ON bihar and imported into k3s containerd (no registry
+# pull over the bridge); tag is stamped by the runbook. GHCR fallback:
+# ghcr.io/tuna-os/ci-runner-bihar@sha256:<digest> + imagePullPolicy IfNotPresent.
+githubConfigUrl: https://github.com/tuna-os
+githubConfigSecret: tuna-ci-github
+runnerGroup: tuna-ci-bihar # id 10, selected repos
+runnerScaleSetName: tuna-ci-bihar
+minRunners: 0
+maxRunners: 4
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller
+template:
+  spec:
+    restartPolicy: Never
+    hostUsers: false
+    automountServiceAccountToken: false
+    enableServiceLinks: false
+    containers:
+      - name: runner
+        image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+        imagePullPolicy: Never
+        command: ["/home/runner/run.sh"]
+        workingDir: /home/runner/work
+        securityContext:
+          procMount: Unmasked
+          capabilities: {add: [SYS_ADMIN]}
+        resources:
+          # Image builds: bihar 24t/62Gi, max 4 slots. Requests sized so
+          # 4 builds schedule; limits leave node headroom.
+          requests: {cpu: "2", memory: 8Gi, ephemeral-storage: 40Gi}
+          limits: {cpu: "6", memory: 14Gi, ephemeral-storage: 120Gi}
+        volumeMounts:
+          - {name: dshm, mountPath: /dev/shm}
+          - {name: work, mountPath: /home/runner/work}
+          # Root podman graphroot (sudo podman). Phase 1: ephemeral PVC
+          # per pod. Phase 2 (ci#13): per-slot persistent graphroot,
+          # see graphroot-pvcs.yaml + docs/bihar-baked-runner.md.
+          - {name: containers-root, mountPath: /var/lib/containers}
+          - {name: containers-runner, mountPath: /home/runner/.local/share/containers}
+    volumes:
+      - name: dshm
+        emptyDir: {medium: Memory, sizeLimit: 2Gi}
+      - name: work
+        ephemeral:
+          volumeClaimTemplate:
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources: {requests: {storage: 40Gi}}
+      - name: containers-root
+        ephemeral:
+          volumeClaimTemplate:
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources: {requests: {storage: 120Gi}}
+      - name: containers-runner
+        ephemeral:
+          volumeClaimTemplate:
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources: {requests: {storage: 20Gi}}
