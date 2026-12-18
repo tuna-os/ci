@@ -138,14 +138,21 @@ def render(repo, stats):
     return "\n".join(out)
 
 
+class FetchError(Exception):
+    """A gh/API fetch failed; results would be incomplete."""
+
+
+RUNS_CAP = 1000  # the runs-list API returns at most 1000 results per query
+
+
 def gh(path):
     r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
     if r.returncode:
-        return None
+        raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")
     try:
         return json.loads(r.stdout)
-    except ValueError:
-        return None
+    except ValueError as e:
+        raise FetchError(f"gh api {path}: bad JSON: {e}")
 
 
 def live_runs(repo, days):
@@ -154,9 +161,13 @@ def live_runs(repo, days):
     while True:
         d = gh(f"repos/tuna-os/{repo}/actions/runs?status=completed"
                f"&created=%3E%3D{since}&per_page=100&page={page}")
-        rs = (d or {}).get("workflow_runs", [])
+        rs = d.get("workflow_runs", [])
         out += rs
         if len(rs) < 100:
+            return out
+        if len(out) >= RUNS_CAP:
+            print(f"WARNING: {repo}: hit the {RUNS_CAP}-run API cap; window "
+                  "truncated, use a smaller --days", file=sys.stderr)
             return out
         page += 1
 
@@ -167,7 +178,7 @@ def live_jobs(repo):
         while True:
             d = gh(f"repos/tuna-os/{repo}/actions/runs/{run['id']}/attempts/"
                    f"{attempt}/jobs?per_page=100&page={page}")
-            js = (d or {}).get("jobs", [])
+            js = d.get("jobs", [])
             out += js
             if len(js) < 100:
                 return out
@@ -185,7 +196,7 @@ def dir_source(base, repo):
     return runs, get
 
 
-def main(argv=None):
+def main(argv=None, source=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repos", default=DEFAULT_REPOS)
     ap.add_argument("--days", type=int, default=7)
@@ -195,16 +206,27 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true",
                     help="exit 1 if deterministic-red reruns exceed --max")
     a = ap.parse_args(argv)
-    det = 0
+    det, errors = 0, []
     for repo in a.repos.split(","):
-        if a.json_dir:
-            runs, get = dir_source(pathlib.Path(a.json_dir), repo)
-        else:
-            runs, get = live_runs(repo, a.days), live_jobs(repo)
-        stats = audit_repo(runs, get)
+        try:
+            if source:
+                runs, get = source(repo, a.days)
+            elif a.json_dir:
+                runs, get = dir_source(pathlib.Path(a.json_dir), repo)
+            else:
+                runs, get = live_runs(repo, a.days), live_jobs(repo)
+            stats = audit_repo(runs, get)
+        except FetchError as e:
+            errors.append(repo)
+            print(f"ERROR: {repo}: {e}", file=sys.stderr)
+            continue
         det += sum(s["deterministic-red"] for s in stats.values())
         print(render(repo, stats))
     print(f"\ndeterministic-red reruns total: {det}")
+    if errors:
+        print(f"FAIL: fetch failed for {', '.join(errors)}; results incomplete",
+              file=sys.stderr)
+        return 2
     if a.check and det > a.max:
         print(f"FAIL: {det} > --max {a.max}", file=sys.stderr)
         return 1

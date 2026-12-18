@@ -82,6 +82,29 @@ class Audit(unittest.TestCase):
                 self.assertEqual(ra.main(["--repos", "x", "--json-dir", d, "--check"]), 1)
                 self.assertEqual(ra.main(["--repos", "x", "--json-dir", d, "--check", "--max", "1"]), 0)
 
+    def test_fetch_failure_fails_run(self):
+        def bad_runs(repo, days):
+            raise ra.FetchError("boom")
+
+        def bad_jobs(repo, days):
+            def get(run, attempt):
+                raise ra.FetchError("jobs boom")
+            return [run(10, "2026-12-10T10:00:00Z", attempt=2)], get
+        for src in (bad_runs, bad_jobs):
+            for extra in ([], ["--check"]):
+                with contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()) as err:
+                    rc = ra.main(["--repos", "x"] + extra, source=src)
+                self.assertEqual(rc, 2)
+                self.assertIn("ERROR: x", err.getvalue())
+
+    def test_gh_failure_raises(self):
+        from unittest import mock
+        fail = mock.Mock(returncode=1, stdout="", stderr="no auth")
+        with mock.patch.object(ra.subprocess, "run", return_value=fail):
+            with self.assertRaises(ra.FetchError):
+                ra.gh("repos/tuna-os/x/actions/runs")
+
 
 if __name__ == "__main__":
     unittest.main()
