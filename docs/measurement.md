@@ -59,6 +59,23 @@ open. For the org lint rule, `scripts/timeout-audit.py --dir <checkout>
 --check` audits a local checkout offline and exits 1 on any missing or
 oversized cap. Run tests: `python3 -I -m unittest`.
 
+## Rerun/dispatch-retry baseline (issue #33)
+
+Run `scripts/rerun-audit.py [--repos a,b] [--days 7]` (needs
+authenticated `gh`). It reports per repo and workflow the reruns
+(run_attempt>1) classified `deterministic-red` or `flake-recovered`
+with job-minutes, dispatch-as-retry (same workflow and head_sha,
+within 6h of a failed run), and flake candidates (recovered >= 2x).
+Offline: `--json-dir DIR`; `--check --max N` exits 1 when
+deterministic-red reruns exceed N. Rule and per-repo issue bodies:
+[rerun-policy.md](rerun-policy.md).
+
+Results table: **to be filled in by the first real run** (no data
+recorded yet; the authoring environment had no `gh` network access).
+
+| date | repo | reruns | det-red (min) | flake-recovered (min) | dispatch-retries (failed, min) |
+|---|---|---|---|---|---|
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
@@ -67,6 +84,8 @@ oversized cap. Run tests: `python3 -I -m unittest`.
 - 2026-12-18: [main-cancel-superseded.md](main-cancel-superseded.md):
   rule and four per-repo issue bodies for cancelling superseded main
   runs (#28). No numbers measured yet; 7-day before/after pending.
+- 2026-12-18: [rerun-policy.md](rerun-policy.md): rerun rule, flake
+  quarantine list and three per-repo issue bodies (#33).
 
 ## Phase-0 instrumentation spec
 
