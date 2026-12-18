@@ -62,6 +62,9 @@ open. Run tests: `python3 -I -m unittest`.
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
   before/after for tuna-desktop#2052 and #2063, tunaos-packages#1317,
   bst-ci#180 and installer#480/#484. Re-measure 2027-01-01.
+- 2026-12-18: [main-cancel-superseded.md](main-cancel-superseded.md):
+  rule and four per-repo issue bodies for cancelling superseded main
+  runs (#28). No numbers measured yet; 7-day before/after pending.
 
 ## Phase-0 instrumentation spec
 

@@ -241,8 +241,10 @@ digest pinning, GitHub App auth from day one.
 
 ## Demand cuts that always pay
 
-- `concurrency` + `cancel-in-progress` on PR workflows (not on
-  deploys/main); path filters; don't pair unfiltered `push` with
+- `concurrency` + `cancel-in-progress` on PR workflows and, since
+  2026-12-18 (#28), on main for verification-only workflows (never
+  on publish/release/deploy; see
+  [job-fanout.md](job-fanout.md) item 9); path filters; don't pair unfiltered `push` with
   `pull_request` (double runs); heavy suite in merge queue only.
   <https://www.qovery.com/blog/speed-up-github-actions-ai-coding-agents>
 - Actions cache is 10 GB/repo by default with 7-day eviction —

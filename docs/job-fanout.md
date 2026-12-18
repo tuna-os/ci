@@ -74,18 +74,38 @@ change (old distros, arch × desktop × variant cross-products).
    They cut duplication, not job count. A reusable workflow with a
    20-cell matrix still costs 20 slots. Consolidate jobs first,
    then deduplicate YAML.
-9. **Cancel superseded runs** — codified org default
-   (2026-12-17, issue #16), PR-only so main pushes are never
-   cancelled mid-flight:
+9. **Cancel superseded runs.** Org default (2026-12-17, issue #16)
+   was PR-only cancel. Refined 2026-12-18 (issue #28, maintainer
+   decision): superseded **main** runs of verification-only
+   workflows may be cancelled, keeping the latest run.
 
-   ```yaml
-   concurrency:
-     group: ${{ github.workflow }}-${{ github.ref }}
-     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-   ```
+   a. Verification workflows (lint, tests, compliance, build checks
+      that publish nothing):
 
-   A superseded PR matrix holds slots for work nobody will
-   read; a cancelled main/release run loses publish state.
+      ```yaml
+      concurrency:
+        group: ${{ github.workflow }}-${{ github.ref }}
+        cancel-in-progress: true
+      ```
+
+   b. Publishing workflows, or any job that publishes, releases,
+      deploys, pushes images or uploads artifacts other steps
+      consume, keep PR-only cancel and are never cancelled on main:
+
+      ```yaml
+      concurrency:
+        group: ${{ github.workflow }}-${{ github.ref }}
+        cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+      ```
+
+   Rules: groups must not include `github.event_name` (it splits
+   push and PR runs into separate groups so nothing is cancelled).
+   When a workflow also runs on `pull_request`, limit `push` to
+   `branches: [main]` to avoid push+PR double runs on the same SHA.
+   A superseded run holds slots for work nobody will read; a
+   cancelled publish run loses publish state. If unsure whether a
+   workflow publishes, keep it PR-only. Per-repo rollout:
+   [main-cancel-superseded.md](main-cancel-superseded.md).
    Reusable-workflow stub: `.github/workflows/reusable-ci.yml`.
 
 ## Self-hosted / larger runners invert the tradeoff
