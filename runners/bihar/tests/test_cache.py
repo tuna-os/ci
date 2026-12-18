@@ -41,6 +41,21 @@ class Cache(unittest.TestCase):
         ac = c["http"]["accessControl"]
         self.assertNotIn("anonymousPolicy", json.dumps(ac))
 
+    def test_staging_build_can_push(self):
+        ac = self.zot_cfg("zot-staging-config")["http"]["accessControl"]
+        pol = ac["repositories"]["staging/**"]["policies"]
+        build = next(r for r in pol if "build" in r["users"])
+        # HEAD/GET checks + tag overwrite (cosign .sig tags) need read+update
+        self.assertTrue({"read", "create", "update"} <= set(build["actions"]))
+        self.assertNotIn("delete", build["actions"])
+
+    def test_sync_pod_can_write_records(self):
+        cj = next(d for d in docs(p("cache/sync.yaml")) if d["kind"] == "CronJob")
+        spec = cj["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        sc = spec.get("securityContext", {})
+        self.assertEqual(sc.get("runAsUser"), 1001)  # runner uid, see Containerfile
+        self.assertEqual(sc.get("fsGroup"), 1001)
+
     def test_mirror_is_read_only_for_anonymous(self):
         ac = self.zot_cfg("zot-mirror-config")["http"]["accessControl"]
         self.assertEqual(ac.get("adminPolicy", {}).get("users", []), [])

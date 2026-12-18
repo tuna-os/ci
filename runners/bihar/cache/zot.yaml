@@ -58,7 +58,7 @@ data:
           "repositories": {
             "staging/**": {
               "policies": [
-                {"users": ["build"], "actions": ["create"]},
+                {"users": ["build"], "actions": ["read", "create", "update"]},
                 {"users": ["sync"], "actions": ["read"]}
               ],
               "defaultPolicy": []

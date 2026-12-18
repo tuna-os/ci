@@ -118,6 +118,8 @@ spec:
         metadata: {labels: {app: staging-sync}}
         spec:
           restartPolicy: OnFailure
+          # runner image runs as uid 1001; local-path PVCs are root-owned
+          securityContext: {runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001}
           containers:
             - name: sync
               image: ghcr.io/tuna-os/ci-runner-bihar@sha256:REPLACE_WITH_DIGEST
