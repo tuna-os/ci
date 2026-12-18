@@ -46,6 +46,13 @@ CHANGES = [
      # proof lanes moved beside check Dec 18 00:24), so they don't compare
      "before_from": "2026-12-18T04:31:49Z"},
 ]
+# PENDING (issue #28, docs/main-cancel-superseded.md): once a per-repo
+# PR merges, add its entry to CHANGES with the real PR number and
+# merged_at from the forge, then re-run after >= 7 days. Do not guess
+# dates. Template:
+#   {"pr": "<repo>#<n>", "repo": "<repo>", "workflow": "<file>.yml",
+#    "merged": "<merged_at UTC>",
+#    "what": "superseded main runs cancelled"},
 RETENTION = {"pr": "tuna-desktop#2063", "repo": "tuna-desktop",
              "merged": "2026-12-18T15:59:53Z",
              "what": "PR and merge-queue artifacts kept 7 days"}
