@@ -1,5 +1,7 @@
 # zot on bihar k3s (ci#14, docs/local-cache-bihar.md §2-§4).
-#  - zot-mirror:  unauthenticated, cluster/node-internal pull-through, onDemand sync.
+#  - zot-mirror:  anonymous READ-ONLY pull-through (no create/update for anyone;
+#                 only zot's internal onDemand sync writes), so a reachable
+#                 NodePort/Service cannot be used to poison cached tags.
 #  - zot-staging: authenticated + TLS push target; never syncs from upstream.
 # Secrets are NOT in git; create before applying (see docs/bihar-zot-staging.md):
 #   zot-staging-htpasswd (key: htpasswd), zot-staging-tls (kubernetes.io/tls).
@@ -16,7 +18,14 @@ data:
     {
       "distSpecVersion": "1.1.0",
       "storage": {"rootDirectory": "/var/lib/registry", "gc": true, "gcDelay": "1h"},
-      "http": {"address": "0.0.0.0", "port": "5000"},
+      "http": {
+        "address": "0.0.0.0", "port": "5000",
+        "accessControl": {
+          "repositories": {
+            "**": {"anonymousPolicy": ["read"], "defaultPolicy": []}
+          }
+        }
+      },
       "log": {"level": "info"},
       "extensions": {
         "sync": {
@@ -140,6 +149,8 @@ spec:
   ports: [{port: 5000, targetPort: 5000}]
 ---
 # Host containerd (k3s registries.yaml) reaches the mirror on 127.0.0.1:30500.
+# NodePort binds all node interfaces; that is safe only because the mirror is
+# read-only for anonymous clients (see zot-mirror-config accessControl).
 apiVersion: v1
 kind: Service
 metadata: {name: zot-nodeport, namespace: tuna-ci-cache}

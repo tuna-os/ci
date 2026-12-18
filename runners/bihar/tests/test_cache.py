@@ -41,6 +41,16 @@ class Cache(unittest.TestCase):
         ac = c["http"]["accessControl"]
         self.assertNotIn("anonymousPolicy", json.dumps(ac))
 
+    def test_mirror_is_read_only_for_anonymous(self):
+        ac = self.zot_cfg("zot-mirror-config")["http"]["accessControl"]
+        self.assertEqual(ac.get("adminPolicy", {}).get("users", []), [])
+        for repo, pol in ac["repositories"].items():
+            self.assertEqual(pol["anonymousPolicy"], ["read"], repo)
+            self.assertEqual(pol.get("defaultPolicy", []), [], repo)
+            for rule in pol.get("policies", []):
+                self.assertFalse({"create", "update", "delete"} & set(rule["actions"]), repo)
+        self.assertIn("**", ac["repositories"])
+
     def test_staging_has_networkpolicy(self):
         self.assertTrue(any(d["kind"] == "NetworkPolicy" for d in docs(p("cache/zot.yaml"))))
 
