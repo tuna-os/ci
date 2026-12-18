@@ -55,7 +55,9 @@ Oversized caps noted in the issue: image-installer 272 (max seen
 280/330, spindle bench 300/360, tuna-mail CodeQL none (49 min).
 Each hung job avoided saves 100-300 slot-minutes. The org lint rule,
 cap changes (~1.5x p95) and the 7-day after-measurement are still
-open. Run tests: `python3 -I -m unittest`.
+open. For the org lint rule, `scripts/timeout-audit.py --dir <checkout>
+--check` audits a local checkout offline and exits 1 on any missing or
+oversized cap. Run tests: `python3 -I -m unittest`.
 
 ## Follow-ups
 
