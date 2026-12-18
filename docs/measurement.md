@@ -67,6 +67,10 @@ oversized cap. Run tests: `python3 -I -m unittest`.
 - 2026-12-18: [main-cancel-superseded.md](main-cancel-superseded.md):
   rule and four per-repo issue bodies for cancelling superseded main
   runs (#28). No numbers measured yet; 7-day before/after pending.
+- 2026-12-18: [cache-key-fixes.md](cache-key-fixes.md): per-repo
+  cache-key fix issue bodies and the tuna-mail ORAS pilot body (#23).
+  Re-run `scripts/cache-audit.py` 7 days after each fix and compare
+  with the 2026-12-18 baseline below.
 
 ## Phase-0 instrumentation spec
 

@@ -17,6 +17,7 @@ thrashing). Baseline numbers: `docs/measurement.md`
    (`packages:write`); actions/cache stays as the fallback.
 
 Still open: key fixes in the other repos, and the tuna-mail pilot.
+Ready-to-file issue bodies: [cache-key-fixes.md](cache-key-fixes.md).
 
 ## Options (ranked; detail in #23)
 
