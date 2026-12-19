@@ -269,3 +269,18 @@ Manifests: `runners/bihar/cache/`. Protocol: its README. Not yet applied.
 | spindle | cache hit rate / job wall | | |
 | all | warm pull time share (<10% target) | | |
 | all | 4-way concurrent-writer validation | | |
+
+## Larger-runner trial (#9)
+
+Protocol, budget cap and decision rule:
+[larger-runner-trial.md](larger-runner-trial.md). Fill this table
+with `scripts/runner-trial-compare.py`.
+
+**Status: pending: needs the admin runner config** (8-core larger
+runner + $300 pool check in org settings/billing).
+
+| arm | runs | jobs | median wall | median queue-to-assign | disk headroom (`df -h`) | job-minutes | est. pool cost |
+|---|---|---|---|---|---|---|---|
+| standard (4c/16GB/14GB) | | | | | | | $0 (free) |
+| tuna-8core (8c/32GB/300GB, $0.022/min) | | | | | | | |
+| tuna-8core-arm64 ($0.014/min, only if image builds arm64) | | | | | | | |
