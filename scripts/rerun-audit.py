@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Rerun / dispatch-as-retry audit (issue #33).
+
+Read-only. Per repo and workflow, over a --days window, reports:
+ (i)   runs with run_attempt>1, classified from the failed jobs of
+       attempt N-1 vs attempt N: 'deterministic-red' (same job name
+       failed in both) or 'flake-recovered' (failed, then passed);
+       with the job-minutes of the rerun attempt for each category;
+ (ii)  dispatch-as-retry: a workflow_dispatch/push run of the same
+       workflow and head_sha starting within 6h after a failed run;
+ (iii) flake candidates: jobs recovered by a rerun >= 2 times.
+
+Usage: scripts/rerun-audit.py [--repos a,b] [--days 7]
+       scripts/rerun-audit.py --json-dir DIR [--check --max N]
+Offline layout: DIR/<repo>/runs.json (list of run objects) and
+DIR/<repo>/jobs-<run_id>-<attempt>.json (list of job objects).
+Exit non-zero only with --check when deterministic-red reruns > --max.
+Needs `gh` (read-only) for live mode. Stdlib only.
+"""
+import argparse, collections, datetime as dt, json, pathlib, subprocess, sys
+
+DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
+                 "escape-hatch,gtk-office-suite,tunaos-packages")
+RETRY_WINDOW_H = 6
+RETRY_EVENTS = ("workflow_dispatch", "push")
+BAD = ("failure", "timed_out", "startup_failure")
+
+
+def ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def job_minutes(j):
+    if not (j.get("started_at") and j.get("completed_at")):
+        return 0.0
+    return max(0.0, (ts(j["completed_at"]) - ts(j["started_at"])).total_seconds() / 60)
+
+
+def classify_rerun(prev_jobs, cur_jobs):
+    """Return {job_name: (category, rerun_minutes)} for jobs that failed
+    in the previous attempt. category: deterministic-red | flake-recovered
+    | other (skipped/cancelled/absent in the rerun)."""
+    cur = collections.defaultdict(list)
+    for j in cur_jobs:
+        cur[j["name"]].append(j)
+    out = {}
+    for name in {j["name"] for j in prev_jobs if j.get("conclusion") in BAD}:
+        now = cur.get(name, [])
+        mins = sum(job_minutes(j) for j in now)
+        if any(j.get("conclusion") in BAD for j in now):
+            out[name] = ("deterministic-red", mins)
+        elif now and all(j.get("conclusion") == "success" for j in now):
+            out[name] = ("flake-recovered", mins)
+        else:
+            out[name] = ("other", mins)
+    return out
+
+
+def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
+    """Return [(retry_run, failed_run)]: a RETRY_EVENTS run (attempt 1)
+    of the same workflow and head_sha starting within window_h after a
+    failed run of that workflow ended."""
+    out = []
+    for r in runs:
+        if r.get("event") not in RETRY_EVENTS or r.get("run_attempt", 1) != 1:
+            continue
+        start = ts(r.get("run_started_at") or r["created_at"])
+        for f in runs:
+            if (f["id"] == r["id"] or f.get("conclusion") not in BAD
+                    or f.get("workflow_id") != r.get("workflow_id")
+                    or f.get("head_sha") != r.get("head_sha")):
+                continue
+            end = ts(f.get("updated_at") or f["created_at"])
+            if dt.timedelta(0) <= start - end <= dt.timedelta(hours=window_h):
+                out.append((r, f))
+                break
+    return out
+
+
+def audit_repo(runs, get_jobs):
+    """runs: parsed run dicts; get_jobs(run, attempt) -> job dicts.
+    Returns {workflow: stats}."""
+    wf = collections.defaultdict(lambda: {
+        "runs": 0, "reruns": 0, "deterministic-red": 0, "flake-recovered": 0,
+        "other": 0, "det_min": 0.0, "flake_min": 0.0,
+        "retries": 0, "retry_failed": 0, "retry_min": 0.0,
+        "recovered_jobs": collections.Counter()})
+    for r in runs:
+        wf[r.get("name", "?")]["runs"] += 1
+    for r in runs:
+        n = r.get("run_attempt", 1)
+        if n <= 1:
+            continue
+        s = wf[r.get("name", "?")]
+        s["reruns"] += 1
+        cl = classify_rerun(get_jobs(r, n - 1), get_jobs(r, n))
+        cats = {c for c, _ in cl.values()}
+        for name, (c, m) in cl.items():
+            if c == "deterministic-red":
+                s["det_min"] += m
+            elif c == "flake-recovered":
+                s["flake_min"] += m
+                s["recovered_jobs"][name] += 1
+        s["deterministic-red" if "deterministic-red" in cats else
+          "flake-recovered" if "flake-recovered" in cats else "other"] += 1
+    for r, _ in find_dispatch_retries(runs):
+        s = wf[r.get("name", "?")]
+        s["retries"] += 1
+        s["retry_failed"] += r.get("conclusion") in BAD
+        s["retry_min"] += sum(job_minutes(j) for j in get_jobs(r, r.get("run_attempt", 1)))
+    return dict(wf)
+
+
+def flake_candidates(stats, minimum=2):
+    c = collections.Counter()
+    for wf, s in stats.items():
+        for job, n in s["recovered_jobs"].items():
+            c[(wf, job)] += n
+    return sorted(((k, n) for k, n in c.items() if n >= minimum),
+                  key=lambda x: -x[1])
+
+
+def render(repo, stats):
+    out = [f"\n== {repo}"]
+    for wf, s in sorted(stats.items()):
+        if not (s["reruns"] or s["retries"]):
+            continue
+        rate = f"{100 * s['retry_failed'] / s['retries']:.0f}%" if s["retries"] else "-"
+        out.append(f"  {wf}: {s['runs']} runs; {s['reruns']} reruns "
+                   f"(deterministic-red {s['deterministic-red']} / {s['det_min']:.1f} min, "
+                   f"flake-recovered {s['flake-recovered']} / {s['flake_min']:.1f} min, "
+                   f"other {s['other']}); dispatch-retries {s['retries']} "
+                   f"(failed {rate}, {s['retry_min']:.1f} min)")
+    for (wf, job), n in flake_candidates(stats):
+        out.append(f"  flake candidate: {wf} / {job}: recovered by rerun {n}x")
+    if len(out) == 1:
+        out.append("  no reruns or dispatch retries")
+    return "\n".join(out)
+
+
+class FetchError(Exception):
+    """A gh/API fetch failed; results would be incomplete."""
+
+
+RUNS_CAP = 1000  # the runs-list API returns at most 1000 results per query
+
+
+def gh(path):
+    r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    if r.returncode:
+        raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")
+    try:
+        return json.loads(r.stdout)
+    except ValueError as e:
+        raise FetchError(f"gh api {path}: bad JSON: {e}")
+
+
+def live_runs(repo, days):
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+    out, page = [], 1
+    while True:
+        d = gh(f"repos/tuna-os/{repo}/actions/runs?status=completed"
+               f"&created=%3E%3D{since}&per_page=100&page={page}")
+        rs = d.get("workflow_runs", [])
+        out += rs
+        if len(rs) < 100:
+            return out
+        if len(out) >= RUNS_CAP:
+            print(f"WARNING: {repo}: hit the {RUNS_CAP}-run API cap; window "
+                  "truncated, use a smaller --days", file=sys.stderr)
+            return out
+        page += 1
+
+
+def live_jobs(repo):
+    def get(run, attempt):
+        out, page = [], 1
+        while True:
+            d = gh(f"repos/tuna-os/{repo}/actions/runs/{run['id']}/attempts/"
+                   f"{attempt}/jobs?per_page=100&page={page}")
+            js = d.get("jobs", [])
+            out += js
+            if len(js) < 100:
+                return out
+            page += 1
+    return get
+
+
+def dir_source(base, repo):
+    d = base / repo
+    runs = json.loads((d / "runs.json").read_text()) if (d / "runs.json").exists() else []
+
+    def get(run, attempt):
+        f = d / f"jobs-{run['id']}-{attempt}.json"
+        return json.loads(f.read_text()) if f.exists() else []
+    return runs, get
+
+
+def main(argv=None, source=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repos", default=DEFAULT_REPOS)
+    ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--json-dir", help="offline input dir (see module doc)")
+    ap.add_argument("--max", type=int, default=0,
+                    help="allowed deterministic-red reruns for --check")
+    ap.add_argument("--check", action="store_true",
+                    help="exit 1 if deterministic-red reruns exceed --max")
+    a = ap.parse_args(argv)
+    det, errors = 0, []
+    for repo in a.repos.split(","):
+        try:
+            if source:
+                runs, get = source(repo, a.days)
+            elif a.json_dir:
+                runs, get = dir_source(pathlib.Path(a.json_dir), repo)
+            else:
+                runs, get = live_runs(repo, a.days), live_jobs(repo)
+            stats = audit_repo(runs, get)
+        except FetchError as e:
+            errors.append(repo)
+            print(f"ERROR: {repo}: {e}", file=sys.stderr)
+            continue
+        det += sum(s["deterministic-red"] for s in stats.values())
+        print(render(repo, stats))
+    print(f"\ndeterministic-red reruns total: {det}")
+    if errors:
+        print(f"FAIL: fetch failed for {', '.join(errors)}; results incomplete",
+              file=sys.stderr)
+        return 2
+    if a.check and det > a.max:
+        print(f"FAIL: {det} > --max {a.max}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
