@@ -77,3 +77,5 @@ record same variant/flavor hosted vs bihar for the verdict.
 tuna-ci-bihar-1..4 maxRunners 1 sharing label tuna-ci-bihar, each
 mounting its own graphroot at /var/lib/containers. Never shared RW.
 Add prune CronJob + 80% disk alert. Apply only after phase-1 verdict.
+Manifests, per-slot values, prune/alert CronJobs and apply order:
+[runners/bihar/cache/README.md](../runners/bihar/cache/README.md).

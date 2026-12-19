@@ -1,0 +1,437 @@
+# Weekly prune for the per-slot caches (ci#13 phase 1). One CronJob
+# per slot; each mounts only its own slot's claims. Sundays, staggered
+# 1h apart so slots never prune together. Tool caches: age prune
+# (atime > 14d) then oldest-first down to CAP_GIB. Graphroot: podman/
+# buildah prune keeping the pinned-bases list. Never scales anything.
+# Two CronJobs per slot so fsGroup applies to the tool cache only and
+# never recurses over /var/lib/containers. Caveat: the graphroot job
+# mounts the slot graphroot RW while the slot's runner pod may be
+# running (RWO, same node). It never removes working containers and
+# only rmi's unpinned images >7d (podman refuses images in use); an
+# idle-slot window is still preferable; see README.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: tuna-ci-cache-prune}
+data:
+  prune-toolcache.sh: |
+    set -eu
+    exec 9>/cache/.prune.lock
+    flock -n 9 || { echo "another prune holds the lock"; exit 0; }
+    MAXAGE_DAYS="${MAXAGE_DAYS:-14}"; CAP_GIB="${CAP_GIB:-100}"
+    for fam in gradle cargo sccache xdg apt dnf zypper pacman apk nix; do
+      d="/cache/$fam"; [ -d "$d" ] || continue
+      find "$d" -type f -atime "+$MAXAGE_DAYS" -delete
+      find "$d" -mindepth 1 -type d -empty -delete 2>/dev/null || true
+    done
+    used_kib=$(du -sk /cache | cut -f1); cap_kib=$((CAP_GIB*1024*1024))
+    if [ "$used_kib" -gt "$cap_kib" ]; then
+      echo "over cap (${used_kib}KiB > ${cap_kib}KiB): deleting oldest-atime files"
+      # One scan; track freed space in memory instead of re-running du.
+      find /cache -type f -not -name .prune.lock -printf '%A@ %k %p\n' | sort -n |
+      while IFS=' ' read -r _ kib f; do
+        rm -f -- "$f"
+        used_kib=$((used_kib - kib))
+        if [ "$used_kib" -le "$cap_kib" ]; then break; fi
+      done
+    fi
+    du -sh /cache
+  prune-graphroot.sh: |
+    set -eu
+    # Remove images older than 7d that are NOT in the pinned-bases list.
+    # Working containers are left alone (they may belong to an active
+    # build); podman rmi refuses images that a container still uses.
+    grep -v '^#' /pinned/bases.txt | grep -v '^$' > /tmp/pinned || true
+    podman images -q --no-trunc | sort -u |
+    while read -r id; do
+      # Pinned if any tag or repo@digest of the image is listed.
+      if podman image inspect --format '{{range .RepoTags}}{{.}}{{"\n"}}{{end}}{{range .RepoDigests}}{{.}}{{"\n"}}{{end}}' "$id" 2>/dev/null |
+         grep -qxFf /tmp/pinned; then continue; fi
+      # Fail safe: skip the image when its age cannot be read.
+      created=$(podman image inspect --format '{{.Created.Unix}}' "$id" 2>/dev/null) || continue
+      case "$created" in ''|*[!0-9]*) continue;; esac
+      if [ $(( $(date +%s) - created )) -gt 604800 ]; then podman rmi "$id" || true; fi
+    done
+    podman system df
+  bases.txt: |
+    # Pinned base images, one ref per line (name:tag or name@sha256:...).
+    # Digest-pinned pulls (FROM repo:tag@sha256:...) show as <none> tags
+    # in `podman images`: list their repo@sha256:... digest here.
+    # Edit via PR; kept even when older than 7d.
+    docker.io/library/ubuntu:24.04
+    quay.io/fedora/fedora-bootc:latest
+    quay.io/centos-bootc/centos-bootc:stream10
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-toolcache-1
+  labels: {tuna-ci/slot: "1"}
+spec:
+  schedule: "0 4 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # fsGroup is safe here: this pod mounts only the tool cache.
+          securityContext: {fsGroup: 1001}
+          containers:
+            - name: prune-toolcache
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-toolcache.sh"]
+              env:
+                - {name: CAP_GIB, value: "100"}
+                - {name: MAXAGE_DAYS, value: "14"}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1001
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - {name: toolcache, mountPath: /cache}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+            - name: toolcache
+              persistentVolumeClaim: {claimName: tuna-ci-toolcache-1}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-graphroot-1
+  labels: {tuna-ci/slot: "1"}
+spec:
+  schedule: "30 4 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          # UID 0 / SYS_ADMIN live in a user namespace, as in the runner pod.
+          hostUsers: false
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # No pod-level fsGroup: it would chgrp/chmod the whole graphroot.
+          containers:
+            - name: prune-graphroot
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-graphroot.sh"]
+              securityContext:
+                runAsUser: 0
+                procMount: Unmasked
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL], add: [SYS_ADMIN, CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "2", memory: 1Gi}
+              volumeMounts:
+                - {name: graphroot, mountPath: /var/lib/containers}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: pinned, mountPath: /pinned, readOnly: true}
+          volumes:
+            - name: graphroot
+              persistentVolumeClaim: {claimName: tuna-ci-graphroot-1}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+            - name: pinned
+              configMap: {name: tuna-ci-cache-prune, items: [{key: bases.txt, path: bases.txt}]}
+---
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-toolcache-2
+  labels: {tuna-ci/slot: "2"}
+spec:
+  schedule: "0 5 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # fsGroup is safe here: this pod mounts only the tool cache.
+          securityContext: {fsGroup: 1001}
+          containers:
+            - name: prune-toolcache
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-toolcache.sh"]
+              env:
+                - {name: CAP_GIB, value: "100"}
+                - {name: MAXAGE_DAYS, value: "14"}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1001
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - {name: toolcache, mountPath: /cache}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+            - name: toolcache
+              persistentVolumeClaim: {claimName: tuna-ci-toolcache-2}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-graphroot-2
+  labels: {tuna-ci/slot: "2"}
+spec:
+  schedule: "30 5 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          # UID 0 / SYS_ADMIN live in a user namespace, as in the runner pod.
+          hostUsers: false
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # No pod-level fsGroup: it would chgrp/chmod the whole graphroot.
+          containers:
+            - name: prune-graphroot
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-graphroot.sh"]
+              securityContext:
+                runAsUser: 0
+                procMount: Unmasked
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL], add: [SYS_ADMIN, CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "2", memory: 1Gi}
+              volumeMounts:
+                - {name: graphroot, mountPath: /var/lib/containers}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: pinned, mountPath: /pinned, readOnly: true}
+          volumes:
+            - name: graphroot
+              persistentVolumeClaim: {claimName: tuna-ci-graphroot-2}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+            - name: pinned
+              configMap: {name: tuna-ci-cache-prune, items: [{key: bases.txt, path: bases.txt}]}
+---
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-toolcache-3
+  labels: {tuna-ci/slot: "3"}
+spec:
+  schedule: "0 6 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # fsGroup is safe here: this pod mounts only the tool cache.
+          securityContext: {fsGroup: 1001}
+          containers:
+            - name: prune-toolcache
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-toolcache.sh"]
+              env:
+                - {name: CAP_GIB, value: "100"}
+                - {name: MAXAGE_DAYS, value: "14"}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1001
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - {name: toolcache, mountPath: /cache}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+            - name: toolcache
+              persistentVolumeClaim: {claimName: tuna-ci-toolcache-3}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-graphroot-3
+  labels: {tuna-ci/slot: "3"}
+spec:
+  schedule: "30 6 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          # UID 0 / SYS_ADMIN live in a user namespace, as in the runner pod.
+          hostUsers: false
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # No pod-level fsGroup: it would chgrp/chmod the whole graphroot.
+          containers:
+            - name: prune-graphroot
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-graphroot.sh"]
+              securityContext:
+                runAsUser: 0
+                procMount: Unmasked
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL], add: [SYS_ADMIN, CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "2", memory: 1Gi}
+              volumeMounts:
+                - {name: graphroot, mountPath: /var/lib/containers}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: pinned, mountPath: /pinned, readOnly: true}
+          volumes:
+            - name: graphroot
+              persistentVolumeClaim: {claimName: tuna-ci-graphroot-3}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+            - name: pinned
+              configMap: {name: tuna-ci-cache-prune, items: [{key: bases.txt, path: bases.txt}]}
+---
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-toolcache-4
+  labels: {tuna-ci/slot: "4"}
+spec:
+  schedule: "0 7 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # fsGroup is safe here: this pod mounts only the tool cache.
+          securityContext: {fsGroup: 1001}
+          containers:
+            - name: prune-toolcache
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-toolcache.sh"]
+              env:
+                - {name: CAP_GIB, value: "100"}
+                - {name: MAXAGE_DAYS, value: "14"}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1001
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - {name: toolcache, mountPath: /cache}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+            - name: toolcache
+              persistentVolumeClaim: {claimName: tuna-ci-toolcache-4}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuna-ci-cache-prune-graphroot-4
+  labels: {tuna-ci/slot: "4"}
+spec:
+  schedule: "30 7 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          # UID 0 / SYS_ADMIN live in a user namespace, as in the runner pod.
+          hostUsers: false
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # No pod-level fsGroup: it would chgrp/chmod the whole graphroot.
+          containers:
+            - name: prune-graphroot
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/prune-graphroot.sh"]
+              securityContext:
+                runAsUser: 0
+                procMount: Unmasked
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL], add: [SYS_ADMIN, CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "2", memory: 1Gi}
+              volumeMounts:
+                - {name: graphroot, mountPath: /var/lib/containers}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: pinned, mountPath: /pinned, readOnly: true}
+          volumes:
+            - name: graphroot
+              persistentVolumeClaim: {claimName: tuna-ci-graphroot-4}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-prune, defaultMode: 0555}
+            - name: pinned
+              configMap: {name: tuna-ci-cache-prune, items: [{key: bases.txt, path: bases.txt}]}

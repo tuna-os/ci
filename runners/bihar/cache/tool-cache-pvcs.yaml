@@ -1,0 +1,42 @@
+# Phase 1 (ci#13): one persistent tool-cache PVC per runner slot.
+# Per-slot, never shared RW. Family subdirs under /cache: gradle, cargo, sccache, xdg, apt, dnf, zypper, pacman, apk, nix.
+# Budget: 4x120Gi here + 4x150Gi graphroots (../graphroot-pvcs.yaml)
+# = 1080Gi (~1.16 TB) <= the 1.2 TB ceiling in docs/local-cache-bihar.md
+# ("PVC caps are not quotas"). local-path does NOT enforce sizes: the
+# prune + disk-alert CronJobs here are the interim control. Namespace
+# must match the ARC release namespace on bihar. Not applied by CI.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tuna-ci-toolcache-1
+  labels: {app.kubernetes.io/part-of: tuna-ci-bihar-cache, tuna-ci/slot: "1"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 120Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tuna-ci-toolcache-2
+  labels: {app.kubernetes.io/part-of: tuna-ci-bihar-cache, tuna-ci/slot: "2"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 120Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tuna-ci-toolcache-3
+  labels: {app.kubernetes.io/part-of: tuna-ci-bihar-cache, tuna-ci/slot: "3"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 120Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tuna-ci-toolcache-4
+  labels: {app.kubernetes.io/part-of: tuna-ci-bihar-cache, tuna-ci/slot: "4"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 120Gi}}
