@@ -145,6 +145,8 @@ wall critical path, failure rate). No after-numbers yet.
 - 2026-12-19: [wait-polling.md](wait-polling.md): wait-polling rule,
   evidence-payload rule and three per-repo issue bodies (#32). No
   numbers measured yet; 7-day before/after pending.
+- 2026-12-19: [overnight throughput collapse evidence](enterprise-perks-for-ci.md#overnight-throughput-collapse-2026-12-1819-evidence-for-ticket-5167528)
+  for Support ticket #5167528 (#11).
 
 ## Phase-0 instrumentation spec
 
