@@ -2,12 +2,11 @@ name: Rerun audit
 # Issue #33: weekly report-only measurement of reruns
 # (run_attempt>1) and dispatch-as-retry across org repos.
 #
-# Auth: the default GITHUB_TOKEN is scoped to tuna-os/ci only and
-# cannot read other repos' Actions data (HTTP 403), even public ones.
-# Reuses the existing repo secret ORG_DRIFT_TOKEN (same one as
-# org-drift-check.yml; needs Actions read on the audited repos). No
-# new secret is introduced. Without it the job fails with an
-# explicit message instead of producing an empty report.
+# Auth: uses only the default github.token (no secrets). It can read
+# Actions data of this repo; reading other org repos needs a token
+# with Actions read on them, which a maintainer must add in a
+# separate, reviewed change. Repos the token cannot read are
+# reported by the script as fetch errors.
 on:
   schedule:
     - cron: "41 13 * * 1"  # Mondays 13:41 UTC
@@ -32,13 +31,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run rerun audit (report only)
         env:
-          GH_TOKEN: ${{ secrets.ORG_DRIFT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::ORG_DRIFT_TOKEN secret not set; see workflow header"
-            exit 2
-          fi
           set -o pipefail
           python3 -I scripts/rerun-audit.py --days "$DAYS" 2>&1 | tee rerun-audit.txt
       - name: Publish summary
