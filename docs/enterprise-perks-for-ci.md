@@ -156,11 +156,46 @@ from docs/measurement.md. After any "fixed" reply, verify
 empirically (running jobs >180 eligible) before closing —
 precedent #212713 says the ceiling may not move.
 
+## Overnight throughput collapse 2026-12-18/19 (evidence for ticket #5167528)
+
+Source: maintainer comment on tuna-os/ci#11, 2026-12-19. All times EST.
+
+- 2026-12-18 04:52: 136 jobs running concurrently (API count across
+  63 active repos).
+- 2026-12-18 21:52: 105 jobs running, 0 runs waiting.
+- 2026-12-18 22:52: 8 jobs running while 17 runs / 62 jobs were queued.
+- 2026-12-19 01:52: 23 jobs running while 511 runs / 1,044 jobs were
+  queued across 34 repositories and 176 distinct workflows.
+- 2026-12-19 07:23: 57 jobs running, with 331 runs / 797 jobs still
+  queued; the oldest run had waited 19.3 hours.
+
+Self-inflicted causes ruled out:
+
+- Zero `waiting`/`action_required` runs (no environment or fork-PR
+  approvals pending).
+- Per-pull-request concurrency groups: 494 distinct
+  repo/workflow/branch combinations among the 511 queued runs.
+- Sampled queued jobs all requested standard `ubuntu-24.04`,
+  `ubuntu-latest` or `ubuntu-26.04` labels.
+- No relevant `max-parallel` limits.
+
+### Draft ticket update (not yet sent; James sends)
+
+> 1. Is any fair-use rate limit, abuse-prevention throttle, or reduced
+>    effective concurrency currently applied to the tuna-os
+>    organization? If so, what triggered it, what is the effective
+>    limit, and how do we get it lifted?
+> 2. Why does our hosted-runners page show a 180 concurrent-job limit
+>    when GitHub Enterprise documentation states 500? Please raise it
+>    to the documented 500.
+> 3. Can you confirm from your side what our peak concurrent hosted
+>    jobs and queued-job counts were between 2026-12-18 22:00 EST and
+>    2026-12-19 08:00 EST?
+
 ## Action list
 
-1. ~~James: submit support ticket~~ Done 2026-12-17 (#5167528); track the reply. (Evidence pack in
-   docs/evidence.md); verify $300 pool + Copilot eligibility in
-   billing/enterprise settings.
+1. ~~James: submit support ticket~~ Done 2026-12-17 (#5167528). Ticket #5167528 reply pending; follow-up update with overnight 2026-12-18/19 evidence drafted, James to send; verify running jobs >180 with eligible queued jobs after any fix; $300 compute pool and Copilot eligibility still to be checked by James. (Evidence pack in
+   docs/evidence.md.)
 2. Measure: running-job plateau vs eligible queued age
    (queue-watch + issue #1 instrumentation).
 3. Trial larger runners on one disk-bound image build using the
