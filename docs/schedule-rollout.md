@@ -8,6 +8,14 @@ and are **unverified** here. Before filing, run
 `--repos tuna-desktop,spindle`; the script prepends `tuna-os/`) to get the exact
 workflow files, crons and current gate/concurrency state.
 
+## Filing
+
+`python3 scripts/file-schedule-rollout.py` prints the issues (dry run,
+no network). `python3 scripts/file-schedule-rollout.py --apply
+[--repos a,b]` files them, skipping repos that already have an open
+issue with the same title; `--repos` adds the section 5 issue for those
+bare repo names. Needs a `gh` login that can open issues in tuna-os repos.
+
 ## Order (per repo, one PR per step)
 
 1. SHA-skip gate (schedule events only): call the reusable
