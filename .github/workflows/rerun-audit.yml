@@ -2,11 +2,9 @@ name: Rerun audit
 # Issue #33: weekly report-only measurement of reruns
 # (run_attempt>1) and dispatch-as-retry across org repos.
 #
-# Auth: uses only the default github.token (no secrets). It can read
-# Actions data of this repo; reading other org repos needs a token
-# with Actions read on them, which a maintainer must add in a
-# separate, reviewed change. Repos the token cannot read are
-# reported by the script as fetch errors.
+# Auth: default github.token only, no secrets. Actions data of public
+# org repos is readable with it. Repos it cannot read are reported as
+# ERROR lines (partial results) plus a run warning, not a failure.
 on:
   schedule:
     - cron: "41 13 * * 1"  # Mondays 13:41 UTC
@@ -35,7 +33,13 @@ jobs:
           DAYS: ${{ inputs.days || '7' }}
         run: |
           set -o pipefail
-          python3 -I scripts/rerun-audit.py --days "$DAYS" 2>&1 | tee rerun-audit.txt
+          rc=0
+          python3 -I scripts/rerun-audit.py --days "$DAYS" 2>&1 | tee rerun-audit.txt || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::rerun-audit: some repos could not be read with the default token; results are partial"
+            exit 0
+          fi
+          exit "$rc"
       - name: Publish summary
         if: always()
         run: |
