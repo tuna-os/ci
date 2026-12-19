@@ -94,6 +94,24 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 (per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
 slots, wall critical path, failure rate). No after-numbers yet.
 
+## Wait-polling and evidence-payload baseline (issue #32)
+
+Source: tuna-os/ci#32 (issue text; figures **unverified**, not
+re-measured here).
+
+- tuna-desktop ci `Wait for check`: 4.98 job-min/run polling the API
+  every 30s.
+- escape-hatch nightly wait artifacts: 3.42 job-min/run at ~100
+  runs/day.
+- tuna-desktop evidence uploads: ~1.4GB; from karnataka at 0.5MB/s
+  they hit 30+ min timeouts.
+- `compression-level` set on 2 of 454 `upload-artifact` uses.
+
+Rule and per-repo issue bodies: [wait-polling.md](wait-polling.md).
+Re-measure with `scripts/wait-audit.py`. **After-measurement: pending
+rollout** (>=7 days; job-min/day, jobs/run, peak concurrent slots,
+wall critical path, failure rate). No after-numbers yet.
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
@@ -108,6 +126,9 @@ slots, wall critical path, failure rate). No after-numbers yet.
   cache-key fix issue bodies and the tuna-mail ORAS pilot body (#23).
   Re-run `scripts/cache-audit.py` 7 days after each fix and compare
   with the 2026-12-18 baseline below.
+- 2026-12-19: [wait-polling.md](wait-polling.md): wait-polling rule,
+  evidence-payload rule and three per-repo issue bodies (#32). No
+  numbers measured yet; 7-day before/after pending.
 
 ## Phase-0 instrumentation spec
 
