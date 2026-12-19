@@ -49,6 +49,9 @@ in its repo. Measure with `scripts/rerun-audit.py`
 **Title:** ci(rerun): classify failures, rerun once only for flakes; list recovered jobs
 
 - Today (unverified): 6 of 7 reruns green, i.e. true flakes.
+- Measured 2026-12-19 (rerun-audit run 50550545464): 8 reruns, all
+  flake-recovered (Build - Android 5 / 54.5 min, Quality - Checks 3 /
+  8.1 min); flake candidates Quality - Lint 2x, Quality - Unit tests 2x.
 - Change: same rule; record the recovered jobs in the quarantine list
   with a tracking issue each and an expiry.
 - Acceptance: common criteria above.
@@ -58,6 +61,9 @@ in its repo. Measure with `scripts/rerun-audit.py`
 **Title:** ci(e2e): stop using workflow_dispatch as retry for the E2E workflow
 
 - Today (unverified): 42 dispatches in 35h, 21 failed (ci#18).
+- Measured 2026-12-19 (rerun-audit run 50550545464, window truncated by
+  the 1000-run cap): E2E nightly 5 dispatch-retries, 40% failed, 146.4
+  min; PR 3 flake-recovered reruns / 8.5 min.
 - Change: classify before any dispatch; no dispatch on a SHA whose
   last run is a deterministic red; flaky E2E jobs go in the
   quarantine list (required gates stay required).

@@ -79,11 +79,33 @@ permissions) shows as an ERROR line in the report and as a run
 warning, and the run still succeeds with partial results. Adding a
 cross-repo read token is a separate maintainer change.
 
-Results table: **to be filled in by the first real run** (no data
-recorded yet; the authoring environment had no `gh` network access).
+Results: first run is `rerun-audit` run 50550545464 (2026-12-19,
+days=7), partial; rows below are exactly as reported. Total
+deterministic-red reruns: 4.
 
-| date | repo | reruns | det-red (min) | flake-recovered (min) | dispatch-retries (failed, min) |
+| date | repo / workflow | reruns | det-red (min) | flake-recovered (min) | dispatch-retries (failed, min) |
 |---|---|---|---|---|---|
+| 2026-12-19 | tuna-mail / Build - Android | 5 | 0 | 5 (54.5) | - |
+| 2026-12-19 | tuna-mail / Quality - Checks | 3 | 0 | 3 (8.1) | - |
+| 2026-12-19 | spindle / CI | 5 | 1 (8.9) | 1 (34.9); other 3 | - |
+| 2026-12-19 | spindle / Matrix compliance | 2 | 2 (8.1) | 0 | - |
+| 2026-12-19 | escape-hatch / E2E nightly | 0 | 0 | 0 | 5 (40% failed, 146.4) |
+| 2026-12-19 | escape-hatch / PR | 3 | 0 | 3 (8.5) | - |
+| 2026-12-19 | escape-hatch / Screenshots | 1 | 0 | 1 (0.4) | - |
+| 2026-12-19 | escape-hatch / media-writer-auto-release | 0 | 0 | 0 | 1 (0%, 0.4) |
+| 2026-12-19 | escape-hatch / media-writer-release | 1 | 0 | 1 (6.7) | - |
+| 2026-12-19 | gtk-office-suite / Render parity | 1 | 1 (10.0) | 0 | - |
+| 2026-12-19 | tunaos-packages / Package Factory | 0 | 0 | 0 | 1 (100%, 2.5) |
+| 2026-12-19 | installer | no reruns or dispatch retries | | | |
+| 2026-12-19 | tuna-desktop | not measured (HTTP 502), re-run pending | | | |
+| 2026-12-19 | tunaOS | not measured (HTTP 502), re-run pending | | | |
+
+Flake candidates (tuna-mail): Quality - Lint 2x, Quality - Unit tests 2x.
+Window truncated (1000-run cap): installer, escape-hatch,
+gtk-office-suite, tunaos-packages. The script now retries transient
+HTTP 5xx, queries one UTC day at a time and skips runs whose jobs
+cannot be fetched (warning), so the cap and single 502s no longer
+cut a report short.
 
 ## Scheduled-run load baseline (2026-12-18, issue #29)
 
