@@ -103,6 +103,10 @@ slots, wall critical path, failure rate). No after-numbers yet.
   runs (#28). No numbers measured yet; 7-day before/after pending.
 - 2026-12-18: [rerun-policy.md](rerun-policy.md): rerun rule, flake
   quarantine list and three per-repo issue bodies (#33).
+- 2026-12-18: [cache-key-fixes.md](cache-key-fixes.md): per-repo
+  cache-key fix issue bodies and the tuna-mail ORAS pilot body (#23).
+  Re-run `scripts/cache-audit.py` 7 days after each fix and compare
+  with the 2026-12-18 baseline below.
 
 ## Phase-0 instrumentation spec
 
@@ -166,3 +170,36 @@ Source: [#23](https://github.com/tuna-os/ci/issues/23) API audit of
 
 Follow-up (after key fixes / ORAS pilot): record the same table plus
 restore wall time, hit rate and job-minutes here.
+
+## Actions cache audit, 2026-12-18 (issue #10)
+
+Source: sizes and cache counts from the 2026-12-18 Actions API audit
+quoted in [#10](https://github.com/tuna-os/ci/issues/10) (maintainer
+comment, 2026-12-18); duplication findings in
+[#23](https://github.com/tuna-os/ci/issues/23) and
+[#24](https://github.com/tuna-os/ci/issues/24). Read-only: no cap or
+billing setting was changed. Re-measure with `scripts/cache-audit.py`.
+
+Cost formula: extra GB x $0.07/GB-month (100 GB = $6.30/mo). The
+included cap is 10 GB/repo; cost applies only to GB above it, only if
+the cap is raised.
+
+| Repo | Current cache GB | Cache count | Hit rate | Proposed cap | Cost/mo | Expected wall-time saving |
+|---|---|---|---|---|---|---|
+| tuna-desktop | 11.4 | 13 | not measured | no raise until key fixes are measured | $0 now; +100 GB would be $6.30 | not measured |
+| tunaos-packages | 10.6 | 365 | not measured | no raise until key fixes are measured | $0 now; +100 GB would be $6.30 | not measured |
+| gtk-office-suite | 9.8 | 296 | not measured | no raise until key fixes are measured | $0 now; +100 GB would be $6.30 | not measured |
+| spindle | 10.7 | 214 | not measured | no raise until key fixes are measured | $0 now; +100 GB would be $6.30 | not measured |
+| escape-hatch | 10.7 | 20 | not measured | no raise until key fixes are measured | $0 now; +100 GB would be $6.30 | not measured |
+
+Notes:
+
+- Hit rate is "not measured": the Actions API exposes size and
+  last-accessed time, not hits. It needs restore-step logs from each
+  repo's workflow runs, to be collected after key fixes.
+- Thrash signals: few-cache repos (tuna-desktop, escape-hatch) hold a
+  handful of huge caches that evict each other; many-cache repos
+  (tunaos-packages, gtk-office-suite, spindle) thrash on count.
+- Raising caps is a billing action that needs James's approval, and
+  the maintainer has said to wait until key fixes (#23) are measured.
+  Raise only where thrashing persists afterwards.
