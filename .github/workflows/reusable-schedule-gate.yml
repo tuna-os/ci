@@ -1,0 +1,42 @@
+name: Reusable schedule gate
+# Skip-if-head-SHA-already-passed gate for scheduled runs (issue #29).
+# Callers: see docs/schedule-policy.md "Reusable form". Non-schedule
+# events are never skipped; any gh failure fails open (skip=false).
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+    outputs:
+      skip:
+        description: "'true' if a scheduled run's SHA already has a successful run of the caller workflow"
+        value: ${{ jobs.gate.outputs.skip }}
+permissions: {}
+jobs:
+  gate:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      skip: ${{ steps.g.outputs.skip }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          skip=false
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            if n=$(gh run list --repo "$GITHUB_REPOSITORY" \
+                  --workflow "$GITHUB_WORKFLOW" \
+                  --commit "$GITHUB_SHA" --status success \
+                  --json databaseId --jq length) \
+               && [[ "$n" =~ ^[0-9]+$ ]]; then
+              [ "$n" -gt 0 ] && skip=true
+            else
+              echo "::warning::schedule gate: gh run list failed; failing open (skip=false)"
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"

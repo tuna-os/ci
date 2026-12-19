@@ -10,7 +10,9 @@ workflow files, crons and current gate/concurrency state.
 
 ## Order (per repo, one PR per step)
 
-1. SHA-skip gate (schedule events only). 2. Real concurrency group.
+1. SHA-skip gate (schedule events only): call the reusable
+   `tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@main`
+   (caller snippet in schedule-policy.md "Reusable form"). 2. Real concurrency group.
 3. Stagger within 02:00-12:00 UTC. 4. Hourly crons to `0 */6 * * *`.
 Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 
@@ -33,7 +35,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 
 - Today: scheduled ci duplicates same-day push/PR runs; #29
   reports "scheduled ci 533-570 failure 8/11" (unverified).
-- Change: gate job from schedule-policy.md; stagger cron.
+- Change: call the reusable gate (step 1, schedule-policy.md "Reusable form"); stagger cron.
 - Acceptance: paste the common criteria block above into the filed issue.
 
 ## 2. tuna-os/gtk-office-suite (gtk)
@@ -41,7 +43,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 **Title:** ci(schedule): gate and stagger the daily stack
 
 - Today: daily stack ~450 job-min/day (unverified).
-- Change: gate; stagger each daily workflow to a distinct hour in
+- Change: reusable gate (step 1); stagger each daily workflow to a distinct hour in
   02-12 UTC; concurrency group per policy.
 - Acceptance: paste the common criteria block above into the filed issue.
 
@@ -50,7 +52,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 **Title:** ci(schedule): gate compliance and stagger crons
 
 - Today: compliance ~143 job-min/day (unverified).
-- Change: gate; stagger; concurrency group per policy.
+- Change: reusable gate (step 1); stagger; concurrency group per policy.
 - Acceptance: paste the common criteria block above into the filed issue.
 
 ## 4. tuna-os/hive
@@ -61,7 +63,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
   ~500 job-min/day intended vs 85 actual (unverified). Hourly cron
   would add latent load if delivery improves.
 - Change: group `${{ github.workflow }}-${{ github.ref }}`,
-  `cancel-in-progress: false`; cron `0 */6 * * *`; gate.
+  `cancel-in-progress: false`; cron `0 */6 * * *`; reusable gate (step 1).
 - Acceptance: paste the common criteria block above into the filed
   issue. Cadence change is the approved
   decision (c) in schedule-policy.md; a faster cadence needs its own
@@ -70,7 +72,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 ## 5. Remaining repos
 
 The other repos with `on: schedule` (the audit lists them; 9 repos
-total per #29) each get the same issue: gate, group, stagger, and
+total per #29) each get the same issue: reusable gate (step 1), group, stagger, and
 6h cadence for any hourly cron. Title:
 `ci(schedule): gate, group and stagger scheduled workflows`.
 

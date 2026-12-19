@@ -101,7 +101,8 @@ def bad_group(g):
 
 
 def has_sha_gate(txt):
-    return bool(re.search(r"gh\s+run\s+list[^\n]*--commit", txt)
+    return bool(re.search(r"(?m)^[ \t]*uses:[ \t]*\S*reusable-schedule-gate\.yml", txt)
+                or re.search(r"gh\s+run\s+list[^\n]*--commit", txt)
                 or re.search(r"actions/runs\?[^\n]*head_sha=", txt)
                 or re.search(r"actions/workflows/[^\n]*runs[^\n]*head_sha", txt))
 

@@ -61,6 +61,24 @@ jobs:
           gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success
 """
 
+REUSABLE_GATE = """\
+name: x
+on:
+  schedule:
+    - cron: '0 9 * * *'
+jobs:
+  gate:
+    permissions:
+      actions: read
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@main
+  real-work:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
+"""
+
 DUAL = """\
 name: x
 on:
@@ -109,6 +127,12 @@ class ScheduleAudit(unittest.TestCase):
         self.assertFalse(sa.audit(HOURLY)["sha_gate"])
         self.assertTrue(sa.has_sha_gate(
             "gh api repos/o/r/actions/runs?head_sha=$GITHUB_SHA&status=success"))
+
+    def test_reusable_gate(self):
+        self.assertTrue(sa.audit(REUSABLE_GATE)["sha_gate"])
+        self.assertTrue(sa.has_sha_gate(
+            "jobs:\n  g:\n    uses: ./.github/workflows/reusable-schedule-gate.yml"))
+        self.assertFalse(sa.has_sha_gate("jobs:\n  g:\n    uses: o/r/.github/workflows/other.yml@main"))
 
     def test_dual_triggers(self):
         r = sa.audit(DUAL)

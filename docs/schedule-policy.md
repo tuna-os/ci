@@ -38,12 +38,17 @@ jobs:
       - id: g
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          n=$(gh run list --repo "$GITHUB_REPOSITORY" \
-                --workflow "${{ github.workflow }}" \
-                --commit "$GITHUB_SHA" --status success \
-                --json databaseId --jq length)
-          echo "skip=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          skip=false
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            n=$(gh run list --repo "$GITHUB_REPOSITORY" \
+                  --workflow "$GITHUB_WORKFLOW" \
+                  --commit "$GITHUB_SHA" --status success \
+                  --json databaseId --jq length)
+            [ "$n" -gt 0 ] && skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
   real-work:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
@@ -55,6 +60,32 @@ jobs:
 The gate applies to `schedule` events only; push/PR/dispatch runs
 must not be skipped. (Equivalent API form:
 `actions/runs?head_sha=$GITHUB_SHA&status=success`.)
+
+## Reusable form
+
+This repo ships the gate as a reusable workflow,
+`.github/workflows/reusable-schedule-gate.yml` (optional input
+`runner`, default `ubuntu-latest`; output `skip`). It outputs
+`skip=false` for every non-schedule event, and fails open
+(`skip=false` plus a `::warning::`) if the `gh` call fails, so
+coverage is never dropped. Caller:
+
+```yaml
+jobs:
+  gate:
+    permissions:
+      actions: read
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@main
+  real-work:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "the actual job"
+```
+
+`scripts/schedule-audit.py` counts a job that `uses:` this path as
+gated.
 
 ## Per-repo rollout order
 
