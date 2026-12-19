@@ -2,9 +2,12 @@ name: Rerun audit
 # Issue #33: weekly report-only measurement of reruns
 # (run_attempt>1) and dispatch-as-retry across org repos.
 #
-# Auth: the default GITHUB_TOKEN can read Actions data of public
-# org repos. Private repos are not covered; they need a separate,
-# maintainer-approved read-only token (no secret is used here).
+# Auth: the default GITHUB_TOKEN is scoped to tuna-os/ci only and
+# cannot read Actions data of the other org repos (HTTP 403). This
+# needs repo secret ORG_AUDIT_TOKEN: a read-only fine-grained PAT
+# or GitHub App installation token with Actions (read) on the
+# audited repos. Until it exists the job fails with an explicit
+# message rather than silently passing.
 on:
   schedule:
     - cron: "41 13 * * 1"  # Mondays 13:41 UTC
@@ -29,10 +32,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run rerun audit (report only)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.ORG_AUDIT_TOKEN }}
           DAYS: ${{ inputs.days || '7' }}
         run: |
           set -o pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::ORG_AUDIT_TOKEN secret not set; see workflow header"
+            exit 2
+          fi
           python3 -I scripts/rerun-audit.py --days "$DAYS" | tee rerun-audit.txt
       - name: Publish summary
         if: always()
