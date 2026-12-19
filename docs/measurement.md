@@ -53,9 +53,8 @@ above `--max`, default 60; `uses:` reusable callers are exempt).
 Oversized caps noted in the issue: image-installer 272 (max seen
 77), packages 360 (hit), gtk collab/gui-stress 300, escape windows
 280/330, spindle bench 300/360, tuna-mail CodeQL none (49 min).
-Each hung job avoided saves 100-300 slot-minutes. The org lint rule,
-cap changes (~1.5x p95) and the 7-day after-measurement are still
-open. For the org lint rule, `scripts/timeout-audit.py --dir <checkout>
+Each hung job avoided saves 100-300 slot-minutes. Policy, per-repo
+issues and after-measurement: [timeout-policy.md](timeout-policy.md). For the org lint rule, `scripts/timeout-audit.py --dir <checkout>
 --check` audits a local checkout offline and exits 1 on any missing or
 oversized cap. Run tests: `python3 -I -m unittest`.
 
