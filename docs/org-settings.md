@@ -22,7 +22,7 @@ Names and scope only; never record secret values.
 | `enabled_repositories` | all | review | Report only. |
 | `sha_pinning_required` | false | review | Report only. |
 | `can_approve_pull_request_reviews` | true | review | Report only. |
-| Fork-PR approval policy | **not captured** (not exposed by the API fields the script reads) | all outside collaborators | UI-verify; see section 6. |
+| Fork-PR approval policy | **not captured** (asserted by the script once `ORG_DRIFT_TOKEN` exists; unverified until a token-backed run) | `all_external_contributors` | UI-verify as fallback; see section 6. |
 | Cache / artifact retention | **not captured** | n/a | No as-code; record in UI audit. Cache cap context: [cache-strategy.md](cache-strategy.md). |
 
 **Decision: script-based audit (no Terraform).** One-seat org;
@@ -98,8 +98,12 @@ Security line: fork-PR code never runs on karnataka containers;
 self-hosted is trusted work only; ephemeral runners only.
 
 - Target policy: require approval for **all outside collaborators**.
-- Not API-assertable with the fields the drift script uses, so it
-  is **unverified**.
+- Now asserted by the drift script via
+  `orgs/tuna-os/actions/permissions/fork-pr-contributor-approval`
+  (`approval_policy` must be `all_external_contributors`) once
+  `ORG_DRIFT_TOKEN` exists. The endpoint result is **unverified until
+  a token-backed run**; if unreadable the script notes it and the
+  org-UI check is the fallback.
 - Structural mitigations independent of that setting: both
   self-hosted groups are `selected`-visibility (not Default); fork
   PRs stay on hosted runners (Phase 1); karnataka is not serving
@@ -116,8 +120,11 @@ Status: **consistent in design, not verified in the org UI.**
 `permissions: {}`) covers: runner-group visibility and repo
 membership, and default token permissions. It only reports
 `allowed_actions`, `enabled_repositories`, `sha_pinning_required`,
-`can_approve_pull_request_reviews`. Not covered: rulesets, merge
-queue, secrets, Apps, retention, fork-PR approval.
+`can_approve_pull_request_reviews`. It also asserts the fork-PR
+approval policy (`all_external_contributors`) and reports org
+rulesets (name, target, enforcement; never drift), both once
+`ORG_DRIFT_TOKEN` exists. Not covered: merge queue settings,
+secrets, Apps, retention.
 `default_workflow_permissions=write` is a known drift awaiting the
 maintainer's decision; the scheduled run fails until the token
 secret exists and the drift is resolved or the expectation changed.
@@ -128,8 +135,9 @@ secret exists and the drift is resolved or the expectation changed.
    App token: org Administration + Actions read).
 2. Decide on `default_workflow_permissions` write → read (audit
    workflows that rely on write first).
-3. Verify the fork-PR approval policy in org settings and record
-   the result here.
+3. Fork-PR approval policy: verified automatically on the first
+   run that has the token; if the endpoint is unreadable, verify in
+   org settings and record the result here.
 4. Fill the **not captured** rows: rulesets/merge queue, org
    secrets/variables, installed Apps, retention.
 5. Decide `allowed_actions` / SHA-pinning posture.
