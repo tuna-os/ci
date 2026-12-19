@@ -98,18 +98,16 @@ def upload_steps(txt):
             body.append(n)
         block = "\n".join(body)
         cl = re.search(r"(?m)^\s*compression-level:\s*['\"]?(\d+)", block)
-        pm = re.search(r"(?m)^(\s*)path:\s*(?:[|>][-+]?\s*)?(.*)$", block)
+        pm = re.search(r"(?m)^([ \t]*)path:[ \t]*(?:[|>][-+]?)?[ \t]*(.*)$", block)
         path = ""
         if pm:
-            path = pm.group(2).strip()
-            if not path:
-                pi = len(pm.group(1))
-                extra = []
-                for n in block[pm.end():].splitlines()[1:]:
-                    if n.strip() and _indent(n) <= pi:
-                        break
-                    extra.append(n.strip())
-                path = "\n".join(e for e in extra if e)
+            pi = len(pm.group(1))
+            parts = [pm.group(2).strip()]
+            for n in block[pm.end():].splitlines()[1:]:
+                if n.strip() and _indent(n) <= pi:
+                    break
+                parts.append(re.sub(r"^-\s+", "", n.strip()))
+            path = "\n".join(e for e in parts if e)
         out.append({"path": path, "compression_level": int(cl.group(1)) if cl else None,
                     "compressed_path": looks_compressed(path)})
     return out

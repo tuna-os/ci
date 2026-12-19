@@ -61,8 +61,38 @@ jobs:
       - run: echo after
 """
 
+MULTI = """\
+on: push
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ev
+          path: |
+            out/log.txt
+            out/disk.raw.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lst
+          path:
+            - out/log.txt
+            - out/b.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plain
+          path:
+            - out/log.txt
+"""
+
 
 class WaitAudit(unittest.TestCase):
+    def test_multiline_and_list_paths(self):
+        u = wa.audit(MULTI)["uploads"]
+        self.assertEqual([x["compressed_path"] for x in u], [True, True, False])
+        self.assertNotIn("- ", u[1]["path"])
+
     def test_polling_flagged(self):
         r = wa.audit(POLL)
         self.assertEqual([p["job"] for p in r["polling"]], ["wait"])
