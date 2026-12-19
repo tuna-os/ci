@@ -10,8 +10,13 @@ other repos (Hive-first).
 
 Usage: scripts/workflow-audit.py [--repos a,b,c]
 Requires `gh` authenticated (read-only) + network for raw files.
+
+Main-cancel mode (issue #28), one row per workflow:
+  scripts/workflow-audit.py --repos spindle,tuna-mail,hive,gtk --main-cancel
+  scripts/workflow-audit.py --dir CHECKOUT --main-cancel   (offline, no gh)
+publishes_hint is a keyword heuristic and needs human confirmation.
 """
-import argparse, re, subprocess, urllib.request
+import argparse, pathlib, re, subprocess, urllib.request
 
 def gh_lines(path):
     r = subprocess.run(["gh", "api", path, "--jq", ".[].name"],
@@ -37,12 +42,160 @@ def triggers(txt):
     m = re.search(r"^on:\s*(.+)$", txt, re.M)
     return m.group(1) if m else ""
 
-def main():
+PUBLISH_RE = re.compile(
+    r"docker\s+push|push:\s*true|gh\s+release|softprops/action-gh-release"
+    r"|upload-artifact|publish|deploy|cosign\s+sign", re.I)
+_RANK = {"yes": 3, "expr": 2, "pr-only": 1, "no": 0}
+
+
+def _strip_comments(txt):
+    return "\n".join(l for l in txt.splitlines() if not l.lstrip().startswith("#"))
+
+
+def _unq(v):
+    v = re.sub(r"\s+#.*$", "", v.strip()).strip()
+    return v.strip("'\"")
+
+
+def _block(lines, i):
+    """Lines after lines[i] that are indented deeper than it."""
+    ind = len(lines[i]) - len(lines[i].lstrip())
+    out = []
+    for l in lines[i + 1:]:
+        if l.strip() and len(l) - len(l.lstrip()) <= ind:
+            break
+        out.append(l)
+    return out
+
+
+def cancel_class(val):
+    v = _unq(val)
+    inner = re.sub(r"^\$\{\{\s*|\s*\}\}$", "", v)
+    if inner.lower() == "true":
+        return "yes"
+    if inner.lower() == "false":
+        return "no"
+    if "pull_request" in v or "event_name" in v:
+        return "pr-only"
+    return "expr"
+
+
+def _split_yaml_items(raw):
+    """Extract normalized scalar items from an inline scalar/list or `- ...` block."""
+    items = []
+    for line in raw.splitlines():
+        s = re.sub(r"(?:^|\s)#.*$", "", line).strip()
+        if not s:
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            for part in s[1:-1].split(","):
+                v = _unq(part)
+                if v:
+                    items.append(v)
+        elif s.startswith("-"):
+            v = _unq(s[1:])
+            if v:
+                items.append(v)
+        else:
+            v = _unq(s)
+            if v:
+                items.append(v)
+    return items
+
+
+def _push_unrestricted(trig):
+    """(has_push, unrestricted) from the `on:` body text."""
+    lines = trig.splitlines()
+    for i, l in enumerate(lines):
+        m = re.match(r"\s+push:[ \t]*(.*)$", l)
+        if m:
+            rest = re.sub(r"(?:^|\s)#.*$", "", m.group(1)).strip()
+            is_flow = rest.startswith("{")
+            body = rest if is_flow else "\n".join(_block(lines, i))
+            pat = (r"\b{}:[ \t]*(\[[^\]]*\]|[^,}}\n]+)" if is_flow
+                   else r"(?m)^\s*{}:[ \t]*(.*(?:\n[ \t]+-.*)*)")
+            for k in ("branches", "tags"):
+                mm = re.search(pat.format(k), body)
+                if mm:
+                    items = _split_yaml_items(mm.group(1))
+                    if not items or any(x not in ("**", "*") for x in items):
+                        return True, False
+            return True, True
+    # flow form: on: [push, pull_request] / on: push
+    if re.search(r"\bpush\b", trig) and not re.search(r"\w:", trig):
+        return True, True
+    return False, False
+
+
+def classify_main_cancel(text):
+    """Pure: classify one workflow's YAML text (no YAML dependency)."""
+    text = _strip_comments(text)
+    lines = text.splitlines()
+    groups, cancels = [], []
+    for i, l in enumerate(lines):
+        m = re.match(r"\s*concurrency:\s*(.*)$", l)
+        if not m:
+            continue
+        rest = re.sub(r"(?:^|\s)#.*$", "", m.group(1)).strip()
+        is_flow = rest.startswith("{")
+        if is_flow:
+            body = rest
+        elif rest:
+            groups.append(_unq(rest))
+            continue
+        else:
+            body = "\n".join(_block(lines, i))
+        val = r"(?:\$\{\{.*?\}\}|\"[^\"]*\"|'[^']*'|[^\n,}])+" if is_flow else r"[^\n]+"
+        pre = r"\b" if is_flow else r"(?m)^\s*"
+        g = re.search(rf"{pre}group:[ \t]*({val})", body)
+        c = re.search(rf"{pre}cancel-in-progress:[ \t]*({val})", body)
+        if g:
+            groups.append(_unq(g.group(1)))
+        if c:
+            cancels.append(_unq(c.group(1)))
+    classes = [cancel_class(c) for c in cancels]
+    main_cancel = max(classes, key=_RANK.get) if classes else "no"
+    trig = triggers(text)
+    has_push, unrestricted = _push_unrestricted(trig)
+    has_pr = "pull_request" in trig
+    return {
+        "groups": groups,
+        "cancel": cancels,
+        "main_cancel": main_cancel,
+        "group_has_event_name": any("event_name" in g for g in groups),
+        "double_run": has_push and has_pr and unrestricted,
+        "publishes_hint": bool(PUBLISH_RE.search(text)),
+    }
+
+
+def main_cancel_row(name, text):
+    r = classify_main_cancel(text)
+    return (f"  {name}: main_cancel={r['main_cancel']} "
+            f"group_has_event_name={r['group_has_event_name']} "
+            f"double_run={r['double_run']} "
+            f"publishes_hint={r['publishes_hint']} (hint, confirm by hand) "
+            f"groups={r['groups'] or '-'} cancel={r['cancel'] or '-'}")
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repos", default="tuna-desktop,installer,tunaOS,"
                     "tuna-mail,spindle,escape-hatch,gtk-office-suite,"
                     "tunaos-packages")
-    a = ap.parse_args()
+    ap.add_argument("--dir", help="audit a local checkout (or workflows dir) "
+                    "offline; implies --main-cancel")
+    ap.add_argument("--main-cancel", action="store_true",
+                    help="print one main-cancel classification row per workflow")
+    a = ap.parse_args(argv)
+    if a.dir:
+        base = pathlib.Path(a.dir)
+        wf = base / ".github" / "workflows"
+        wf = wf if wf.is_dir() else base
+        files = [f for f in sorted(wf.iterdir()) if f.suffix in (".yml", ".yaml")]
+        print(f"\n== {base}: {len(files)} workflows")
+        for f in files:
+            print(main_cancel_row(f.name, f.read_text()))
+        return
     for repo in a.repos.split(","):
         names = [n for n in gh_lines(f"repos/tuna-os/{repo}/contents/.github/workflows")
                  if n.endswith((".yml", ".yaml"))]
@@ -51,6 +204,9 @@ def main():
             txt = fetch(repo, n)
             if not txt:
                 print(f"  {n}: fetch failed")
+                continue
+            if a.main_cancel:
+                print(main_cancel_row(n, txt))
                 continue
             trig = triggers(txt)
             has_push = bool(re.search(r"(?m)^\s{2}push:", trig)) or "push" in trig

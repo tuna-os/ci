@@ -20,6 +20,13 @@ PR number and merge time, wait 7 days, run the script, and record the
 result in `docs/measurement.md`. Issue #28 stays open until all four
 are merged and measured.
 
+Before filing each issue, run
+`scripts/workflow-audit.py --repos spindle,tuna-mail,hive,gtk --main-cancel`
+(or `--dir CHECKOUT` offline on a local checkout) to confirm the workflow
+file names and the publishes status. `publishes_hint` is a keyword
+heuristic only; confirm it by hand. Run it again after each per-repo PR
+merges to verify the change landed before the 7-day measurement starts.
+
 ## Common acceptance criteria (copy into each issue)
 
 - No gate dropped: same jobs run on PRs and on the latest main commit.
