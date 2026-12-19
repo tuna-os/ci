@@ -69,6 +69,16 @@ Offline: `--json-dir DIR`; `--check --max N` exits 1 when
 deterministic-red reruns exceed N. Rule and per-repo issue bodies:
 [rerun-policy.md](rerun-policy.md).
 
+The baseline and the 7-day before/after rows come from the weekly
+`rerun-audit` workflow (`.github/workflows/rerun-audit.yml`, report
+only) and its `rerun-audit` artifact (kept 90 days). Each week's
+result goes into the table below. The workflow uses only the default
+`GITHUB_TOKEN` and no secret; Actions data of public org repos is
+readable with it. Any repo it cannot read (private, or blocked by
+permissions) shows as an ERROR line in the report and as a run
+warning, and the run still succeeds with partial results. Adding a
+cross-repo read token is a separate maintainer change.
+
 Results table: **to be filled in by the first real run** (no data
 recorded yet; the authoring environment had no `gh` network access).
 
