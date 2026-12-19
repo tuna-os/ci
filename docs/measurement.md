@@ -140,6 +140,9 @@ wall critical path, failure rate). No after-numbers yet.
   cache-key fix issue bodies and the tuna-mail ORAS pilot body (#23).
   Re-run `scripts/cache-audit.py` 7 days after each fix and compare
   with the 2026-12-18 baseline below.
+- 2026-12-19: the per-repo cache-key issues are filed. After-numbers
+  go in "actions/cache after key fixes" below, filled in 7 days after
+  each fix by running `scripts/cache-audit.py --repo tuna-os/<repo>`.
 - 2026-12-19: [wait-polling.md](wait-polling.md): wait-polling rule,
   evidence-payload rule and three per-repo issue bodies (#32). No
   numbers measured yet; 7-day before/after pending.
@@ -206,6 +209,22 @@ Source: [#23](https://github.com/tuna-os/ci/issues/23) API audit of
 
 Follow-up (after key fixes / ORAS pilot): record the same table plus
 restore wall time, hit rate and job-minutes here.
+
+## actions/cache after key fixes
+
+Filled in 7 days after each fix with
+`scripts/cache-audit.py --repo tuna-os/<repo>`; compare with
+"actions/cache baseline, 2026-12-18" above (#23).
+
+| Repo | Baseline | After | Date | Fix PR |
+|---|---|---|---|---|
+| tuna-mail | see baseline | pending | pending | pending |
+| tuna-desktop | see baseline | pending | pending | pending |
+| escape-hatch | see baseline | pending | pending | pending |
+| spindle | see baseline | pending | pending | pending |
+| tunaOS | see baseline | pending | pending | pending |
+| tunaos-packages | see baseline | pending | pending | pending |
+| gtk-office-suite | see baseline | pending | pending | pending |
 
 ## Actions cache audit, 2026-12-18 (issue #10)
 

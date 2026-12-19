@@ -16,8 +16,18 @@ thrashing). Baseline numbers: `docs/measurement.md`
    audited for secrets; only trusted `main` pushes write
    (`packages:write`); actions/cache stays as the fallback.
 
-Still open: key fixes in the other repos, and the tuna-mail pilot.
-Ready-to-file issue bodies: [cache-key-fixes.md](cache-key-fixes.md).
+## Status
+
+- 2026-12-19: maintainer ruled **DO** on #23.
+- The per-repo cache-key fix issues are filed in the other repos; #23
+  is their parent. They are #300, #764, #571 and #558 (repo mapping
+  per the maintainer's comment on #23).
+- Still open: the fixes landing in those repos; the tuna-mail ORAS
+  pilot (starts only after the tuna-mail key fix lands); the 7-day
+  re-measurement (`docs/measurement.md`, "actions/cache after key
+  fixes").
+
+Issue bodies: [cache-key-fixes.md](cache-key-fixes.md).
 
 ## Options (ranked; detail in #23)
 
