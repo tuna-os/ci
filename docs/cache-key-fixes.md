@@ -7,6 +7,12 @@ and decisions: [cache-strategy.md](cache-strategy.md). Baseline:
 ready-to-file issue body for another repo. #23 stays open until the
 per-repo fixes and the pilot are filed, merged and measured.
 
+## Filing status (2026-12-19)
+
+The bodies below have been filed as #300, #764, #571 and #558 (repos
+not mapped here). The ORAS pilot body (section 6) is to be filed once
+the tuna-mail key fix lands.
+
 ## 1. tuna-os/tuna-mail
 
 **Title:** ci(cache): one gradle cache keyed on lockfile hash
