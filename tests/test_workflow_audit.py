@@ -42,6 +42,10 @@ class MainCancel(unittest.TestCase):
     def test_double_run_unrestricted(self):
         on = "on:\n  push:\n    branches: ['**']\n  pull_request:\n"
         self.assertTrue(wa.classify_main_cancel(wf(on=on))["double_run"])
+        on_blank = "on:\n  push:\n    branches: ['**']\n\n  pull_request:\n"
+        self.assertTrue(wa.classify_main_cancel(wf(on=on_blank))["double_run"])
+        on_quoted = "'on': # triggers\n  push:\n    branches: ['**']\n  pull_request:\n"
+        self.assertTrue(wa.classify_main_cancel(wf(on=on_quoted))["double_run"])
         on_multi = "on:\n  push:\n    branches:\n      - '**'\n  pull_request:\n"
         self.assertTrue(wa.classify_main_cancel(wf(on=on_multi))["double_run"])
         on_inline = "on:\n  push: { branches: ['**'] }\n  pull_request:\n"
