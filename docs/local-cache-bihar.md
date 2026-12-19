@@ -457,3 +457,19 @@ hold GHCR push benchmarking in #12 until after the move;
 this week's tuna-mail pilot validates CPU/Gradle speedup
 only. Implementation sequence step 6 is therefore
 post-relocation, not a phase-1 deliverable.
+
+## Decision 2026-12-19: bihar phase 1 is local-only, per-slot
+
+Source: ci#13 maintainer ruling (hive-lite decider, 2026-12-19) and
+maintainer comments of 2026-12-18.
+
+- Cache on bihar is **local-only**: per-slot PVCs, then zot. No GHCR
+  `--cache-to` from bihar (auth fix + best-effort cache-to is tunaOS#5870).
+- Package caches use a per-slot PVC with family subdirs
+  (`dnf zypper apt pacman apk nix` beside `gradle cargo sccache xdg`),
+  since the published image cannot supply them (bootc `/var` is cleaned).
+  Cache dirs are pointed by config/env under `/cache`; never mount over `/var`.
+- Budget: 4x120Gi tool cache + 4x150Gi graphroot = 1080Gi, within the
+  1.2 TB ceiling above. Prune + 70/80/90% alert are interim enforcement.
+- Manifests: `runners/bihar/cache/` (README has apply order, rollback,
+  measurement protocol). Applying on bihar and the n>=8 measurements remain open on ci#13.

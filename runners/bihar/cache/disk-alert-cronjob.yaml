@@ -1,0 +1,61 @@
+# Hourly disk check of the cache filesystem (ci#13 phase 1). Warns at
+# 70/80%, FAILs (job exits 1, visible in `kubectl get jobs`) at 90%
+# with the manual step. Read-only mount; does not scale anything.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: tuna-ci-cache-disk-alert}
+data:
+  check.sh: |
+    set -eu
+    # df on a local-path PVC reports the shared node filesystem, so one
+    # check covers every slot. Report only; never scales anything.
+    pct=$(df -P /cache | awk 'NR==2{gsub("%","",$5); print $5}')
+    echo "cache filesystem usage: ${pct}%"
+    if [ "$pct" -ge 90 ]; then
+      echo "FAIL: cache filesystem at ${pct}% (>=90%). MANUAL STEP: stop new builds with"
+      echo "  helm upgrade tuna-ci-bihar-N ... --set maxRunners=0   (each of slots 1..4)"
+      echo "then run the prune CronJobs by hand. Nothing was scaled automatically."
+      exit 1
+    elif [ "$pct" -ge 80 ]; then echo "WARN: ${pct}% >= 80%"
+    elif [ "$pct" -ge 70 ]; then echo "WARN: ${pct}% >= 70%"
+    fi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: tuna-ci-cache-disk-alert}
+spec:
+  schedule: "7 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          containers:
+            - name: check
+              image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+              imagePullPolicy: Never
+              command: ["/bin/bash", "/scripts/check.sh"]
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1001
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 100m, memory: 64Mi}
+              volumeMounts:
+                - {name: toolcache, mountPath: /cache, readOnly: true}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+            - name: toolcache
+              persistentVolumeClaim: {claimName: tuna-ci-toolcache-1, readOnly: true}
+            - name: scripts
+              configMap: {name: tuna-ci-cache-disk-alert, defaultMode: 0555}

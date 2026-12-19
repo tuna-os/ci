@@ -257,3 +257,15 @@ Notes:
 - Raising caps is a billing action that needs James's approval, and
   the maintainer has said to wait until key fixes (#23) are measured.
   Raise only where thrashing persists afterwards.
+
+## ci#13 bihar local cache phase 1 (pending)
+
+Manifests: `runners/bihar/cache/`. Protocol: its README. Not yet applied.
+
+| Lane | Metric | Baseline (before) | After (n>=8) |
+|---|---|---|---|
+| tunaOS yellowfin kde | job wall | hosted 48m05s (2026-12-17); first bihar run [50360650503](https://github.com/tuna-os/tunaOS/actions/runs/50360650503) failed on cache push (403), no verdict | |
+| tuna-mail | cache hit rate / job wall | | |
+| spindle | cache hit rate / job wall | | |
+| all | warm pull time share (<10% target) | | |
+| all | 4-way concurrent-writer validation | | |

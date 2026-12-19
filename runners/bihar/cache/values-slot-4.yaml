@@ -1,0 +1,72 @@
+# gha-runner-scale-set values, bihar slot 4 (ci#13 phase 1).
+# Derived from ../values.yaml (baked podman image, no dind). Differs
+# between slots ONLY in runnerScaleSetName, the toolcache claim and the
+# graphroot claim. All slots share scaleSetLabels [tuna-ci-bihar].
+# Trusted work only: fork PRs never run here. No credentials or _work
+# are ever mounted from a PVC.
+githubConfigUrl: https://github.com/tuna-os
+githubConfigSecret: tuna-ci-github
+runnerGroup: tuna-ci-bihar
+runnerScaleSetName: tuna-ci-bihar-4
+scaleSetLabels: [tuna-ci-bihar]
+minRunners: 0
+maxRunners: 1
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller
+template:
+  spec:
+    restartPolicy: Never
+    hostUsers: false
+    automountServiceAccountToken: false
+    enableServiceLinks: false
+    containers:
+      - name: runner
+        image: localhost/tuna-ci-runner-bihar:24.04-2.339.1-REPLACE_STAMP
+        imagePullPolicy: Never
+        command: ["/home/runner/run.sh"]
+        workingDir: /home/runner/work
+        securityContext:
+          procMount: Unmasked
+          capabilities: {add: [SYS_ADMIN]}
+        env:
+          - {name: GRADLE_USER_HOME, value: /cache/gradle}
+          - {name: CARGO_HOME, value: /cache/cargo}
+          - {name: SCCACHE_DIR, value: /cache/sccache}
+          - {name: XDG_CACHE_HOME, value: /cache/xdg}
+          # dnf cache is pointed by config, never by mounting /var:
+          # builds pass --setopt=cachedir=$CI_DNF_CACHEDIR (see README).
+          - {name: CI_DNF_CACHEDIR, value: /cache/dnf}
+          - {name: CI_APT_CACHEDIR, value: /cache/apt}
+          - {name: CI_ZYPP_CACHEDIR, value: /cache/zypper}
+          - {name: CI_PACMAN_CACHEDIR, value: /cache/pacman}
+          - {name: CI_APK_CACHEDIR, value: /cache/apk}
+          - {name: CI_NIX_CACHEDIR, value: /cache/nix}
+        resources:
+          requests: {cpu: "2", memory: 8Gi, ephemeral-storage: 40Gi}
+          limits: {cpu: "6", memory: 14Gi, ephemeral-storage: 120Gi}
+        volumeMounts:
+          - {name: dshm, mountPath: /dev/shm}
+          - {name: work, mountPath: /home/runner/work}
+          - {name: toolcache, mountPath: /cache}
+          - {name: containers-root, mountPath: /var/lib/containers}
+          - {name: containers-runner, mountPath: /home/runner/.local/share/containers}
+    volumes:
+      - name: dshm
+        emptyDir: {medium: Memory, sizeLimit: 2Gi}
+      - name: work
+        ephemeral:
+          volumeClaimTemplate:
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources: {requests: {storage: 40Gi}}
+      - name: toolcache
+        persistentVolumeClaim: {claimName: tuna-ci-toolcache-4}
+      - name: containers-root
+        persistentVolumeClaim: {claimName: tuna-ci-graphroot-4}
+      - name: containers-runner
+        ephemeral:
+          volumeClaimTemplate:
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources: {requests: {storage: 20Gi}}

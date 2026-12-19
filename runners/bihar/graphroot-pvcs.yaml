@@ -1,3 +1,6 @@
+# Phase-1 manifests now live in runners/bihar/cache/ (README.md): tool-cache
+# PVCs, per-slot values, prune + disk-alert CronJobs. Budget there counts
+# these 4x150Gi.
 # Phase 2 (ci#13): per-slot persistent graphroots. NOT applied in
 # phase 1. Requires splitting into 4 scale sets tuna-ci-bihar-1..4
 # (maxRunners 1, scaleSetLabels [tuna-ci-bihar]) so each slot owns
