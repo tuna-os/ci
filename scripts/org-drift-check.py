@@ -11,9 +11,12 @@ Expected policy (2026-12-17 review):
   tuna-desktop-karnataka selected to iso-builder/tuna-desktop/
   tunaOS (legacy karnataka lane, audited here until revived or
   pruned — see STATUS.md).
-- Fork PR workflow approval: all outside collaborators
-  (org setting; API field varies — reported, not asserted if
-  the API does not expose it to the token).
+- Fork PR workflow approval: all_external_contributors, read from
+  orgs/tuna-os/actions/permissions/fork-pr-contributor-approval and
+  asserted (drift on mismatch). If the endpoint is unreadable it is
+  reported with a UI-verify note, never guessed. Unverified until a
+  token-backed run.
+- Org rulesets (orgs/tuna-os/rulesets): reported only, never drift.
 - Default GITHUB_TOKEN permissions: read (currently write —
   known drift, tracked in issue #5; flipping it is James's call
   because workflows may rely on write).
@@ -39,6 +42,7 @@ EXPECTED_GROUPS = {
                                "tuna-os/tunaOS"},
 }
 EXPECTED_TOKEN_PERMS = "read"  # known drift: currently write
+EXPECTED_FORK_APPROVAL = "all_external_contributors"
 
 def gh(path):
     r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
@@ -95,16 +99,30 @@ def main():
     else:
         notes.append(f"workflow permissions unreadable: {err}")
 
-    # Fork-PR approval policy: exposed on the org object to admins
-    # in some API versions; report if present, never guess.
-    org, err = gh(f"orgs/{ORG}")
-    if org:
-        for k in ("actions_can_approve_pull_request_reviews",):
-            if k in org:
-                notes.append(f"{k}={org[k]}")
-        notes.append("fork-PR approval policy: verify in org settings "
-                     "(Actions > General > Fork pull request workflows); "
-                     "target: require approval for all outside collaborators")
+    # Fork-PR approval policy (org REST endpoint). Never guess: if
+    # unreadable, say so and point at the UI.
+    fp, err = gh(f"orgs/{ORG}/actions/permissions/fork-pr-contributor-approval")
+    pol = fp.get("approval_policy") if isinstance(fp, dict) else None
+    if pol is None:
+        notes.append(f"fork-PR approval policy unreadable: {err or 'no approval_policy field'}; "
+                     "verify in org settings (Actions > General > Fork pull "
+                     "request workflows); target: require approval for all "
+                     "outside collaborators")
+    elif pol != EXPECTED_FORK_APPROVAL:
+        drift.append(f"fork-PR approval_policy={pol} != {EXPECTED_FORK_APPROVAL}")
+    else:
+        notes.append(f"fork-PR approval_policy={pol} matches expected")
+
+    # Rulesets: report only, never drift.
+    rs, err = gh(f"orgs/{ORG}/rulesets?per_page=100")
+    if isinstance(rs, list):
+        if not rs:
+            notes.append("org rulesets: none")
+        for r in rs:
+            notes.append(f"org ruleset {r.get('name')} target={r.get('target')} "
+                         f"enforcement={r.get('enforcement')}")
+    else:
+        notes.append(f"org rulesets unreadable: {err}")
 
     for n in notes:
         print(f"note: {n}")
