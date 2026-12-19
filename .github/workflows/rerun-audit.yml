@@ -2,9 +2,11 @@ name: Rerun audit
 # Issue #33: weekly report-only measurement of reruns
 # (run_attempt>1) and dispatch-as-retry across org repos.
 #
-# Auth: the default GITHUB_TOKEN is used. It is scoped to
-# tuna-os/ci, so repos it cannot read are reported as fetch errors by
-# the script. Reading private org repos needs a person to add a
+# Auth: the default GITHUB_TOKEN only (no new secrets). Public org
+# repos' Actions data is readable with it; private repos are not.
+# Unreadable repos appear as ERROR/FAIL lines in the report (stderr
+# is captured) and the step exits 2 after the report is published, so
+# the gap is visible. Reading private repos needs a person to add a
 # separate, reviewed token change.
 on:
   schedule:
@@ -34,7 +36,7 @@ jobs:
           DAYS: ${{ inputs.days || '7' }}
         run: |
           set -o pipefail
-          python3 -I scripts/rerun-audit.py --days "$DAYS" | tee rerun-audit.txt
+          python3 -I scripts/rerun-audit.py --days "$DAYS" 2>&1 | tee rerun-audit.txt
       - name: Publish summary
         if: always()
         run: |

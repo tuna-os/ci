@@ -73,8 +73,9 @@ The baseline and the 7-day before/after rows come from the weekly
 `rerun-audit` workflow (`.github/workflows/rerun-audit.yml`, report
 only) and its `rerun-audit` artifact (kept 90 days). Each week's
 result goes into the table below. The workflow uses the default
-`GITHUB_TOKEN` (no secrets); repos it cannot read show up as fetch
-errors in the report.
+`GITHUB_TOKEN` (no secrets); repos it cannot read (e.g. private ones) show
+up as ERROR/FAIL lines in the report and artifact, and the run is
+marked failed so the gap is visible.
 
 Results table: **to be filled in by the first real run** (no data
 recorded yet; the authoring environment had no `gh` network access).
