@@ -88,7 +88,8 @@ Source: tuna-os/ci#29 (issue text; figures not re-measured here).
 - hive v2: ~500 job-min/day intended vs 85 actual (concurrency group
   on `run_id` never limits).
 
-Policy: [schedule-policy.md](schedule-policy.md). Re-run with
+Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
+[schedule-rollout.md](schedule-rollout.md). Re-run with
 `scripts/schedule-audit.py`. **After-measurement: pending rollout**
 (per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
 slots, wall critical path, failure rate). No after-numbers yet.
