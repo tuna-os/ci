@@ -94,6 +94,20 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 (per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
 slots, wall critical path, failure rate). No after-numbers yet.
 
+## Wall-clock sharding candidates (issue #25)
+
+Scan, measure-first gate and per-repo amendment blocks:
+[sharding-candidates.md](sharding-candidates.md). Figures are quoted
+from #25 (2026-12-18), not re-measured. Fill after each lane changes:
+
+| Lane | Wall before | Wall after | Runner-min before | Runner-min after | Date |
+|---|---|---|---|---|---|
+| tuna-desktop marlin-vm / desktop-proofs / check | | | | | |
+| spindle quality gate / complement-suite | | | | | |
+| gtk-office-suite Real documents / Render lab | | | | | |
+| tuna-mail Build-Android | | | | | |
+| escape-hatch e2e nightly | | | | | |
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
