@@ -80,19 +80,46 @@ def cancel_class(val):
     return "expr"
 
 
+def _split_yaml_items(raw):
+    """Extract normalized scalar items from an inline scalar/list or `- ...` block."""
+    items = []
+    for line in raw.splitlines():
+        s = re.sub(r"(?:^|\s)#.*$", "", line).strip()
+        if not s:
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            for part in s[1:-1].split(","):
+                v = _unq(part)
+                if v:
+                    items.append(v)
+        elif s.startswith("-"):
+            v = _unq(s[1:])
+            if v:
+                items.append(v)
+        else:
+            v = _unq(s)
+            if v:
+                items.append(v)
+    return items
+
+
 def _push_unrestricted(trig):
     """(has_push, unrestricted) from the `on:` body text."""
     lines = trig.splitlines()
     for i, l in enumerate(lines):
-        m = re.match(r"\s+push:\s*(.*)$", l)
+        m = re.match(r"\s+push:[ \t]*(.*)$", l)
         if m:
-            body = "\n".join(_block(lines, i))
-            if m.group(1).strip().startswith("{") and "branches" in m.group(1):
-                body = m.group(1)
+            rest = re.sub(r"(?:^|\s)#.*$", "", m.group(1)).strip()
+            is_flow = rest.startswith("{")
+            body = rest if is_flow else "\n".join(_block(lines, i))
+            pat = (r"\b{}:[ \t]*(\[[^\]]*\]|[^,}}\n]+)" if is_flow
+                   else r"(?m)^\s*{}:[ \t]*(.*(?:\n[ \t]+-.*)*)")
             for k in ("branches", "tags"):
-                mm = re.search(k + r":\s*(.*(?:\n\s+-.*)*)", body)
-                if mm and mm.group(1).strip().strip("[]'\" ") not in ("**", "*"):
-                    return True, False
+                mm = re.search(pat.format(k), body)
+                if mm:
+                    items = _split_yaml_items(mm.group(1))
+                    if not items or any(x not in ("**", "*") for x in items):
+                        return True, False
             return True, True
     # flow form: on: [push, pull_request] / on: push
     if re.search(r"\bpush\b", trig) and not re.search(r"\w:", trig):
@@ -109,16 +136,19 @@ def classify_main_cancel(text):
         m = re.match(r"\s*concurrency:\s*(.*)$", l)
         if not m:
             continue
-        rest = m.group(1).strip()
-        if rest.startswith("{"):
+        rest = re.sub(r"(?:^|\s)#.*$", "", m.group(1)).strip()
+        is_flow = rest.startswith("{")
+        if is_flow:
             body = rest
         elif rest:
             groups.append(_unq(rest))
             continue
         else:
             body = "\n".join(_block(lines, i))
-        g = re.search(r"group:\s*([^\n,}]+(?:\}\}[^\n,}]*)*)", body)
-        c = re.search(r"cancel-in-progress:\s*([^\n,}]+(?:\}\}[^\n,}]*)*)", body)
+        val = r"(?:\$\{\{.*?\}\}|\"[^\"]*\"|'[^']*'|[^\n,}])+" if is_flow else r"[^\n]+"
+        pre = r"\b" if is_flow else r"(?m)^\s*"
+        g = re.search(rf"{pre}group:[ \t]*({val})", body)
+        c = re.search(rf"{pre}cancel-in-progress:[ \t]*({val})", body)
         if g:
             groups.append(_unq(g.group(1)))
         if c:

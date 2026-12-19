@@ -42,11 +42,32 @@ class MainCancel(unittest.TestCase):
     def test_double_run_unrestricted(self):
         on = "on:\n  push:\n    branches: ['**']\n  pull_request:\n"
         self.assertTrue(wa.classify_main_cancel(wf(on=on))["double_run"])
+        on_multi = "on:\n  push:\n    branches:\n      - '**'\n  pull_request:\n"
+        self.assertTrue(wa.classify_main_cancel(wf(on=on_multi))["double_run"])
+        on_inline = "on:\n  push: { branches: ['**'] }\n  pull_request:\n"
+        self.assertTrue(wa.classify_main_cancel(wf(on=on_inline))["double_run"])
         self.assertTrue(wa.classify_main_cancel(wf(on="on: [push, pull_request]\n"))["double_run"])
 
     def test_no_double_run_when_restricted(self):
         on = "on:\n  push:\n    branches: [main]\n  pull_request:\n"
         self.assertFalse(wa.classify_main_cancel(wf(on=on))["double_run"])
+        on_multi = "on:\n  push:\n    branches:\n      - main\n      - '**'\n  pull_request:\n"
+        self.assertFalse(wa.classify_main_cancel(wf(on=on_multi))["double_run"])
+        on_tags = "on:\n  push: { tags: ['v*'] }\n  pull_request:\n"
+        self.assertFalse(wa.classify_main_cancel(wf(on=on_tags))["double_run"])
+
+    def test_comma_expressions_in_concurrency(self):
+        c = ("concurrency:\n"
+             "  group: ${{ format('{0}-{1}', github.workflow, github.ref) }}\n"
+             "  cancel-in-progress: ${{ contains(fromJson('[\"pull_request\",\"merge_group\"]'), github.event_name) }}\n")
+        r = wa.classify_main_cancel(wf(conc=c))
+        self.assertEqual(r["groups"], ["${{ format('{0}-{1}', github.workflow, github.ref) }}"])
+        self.assertEqual(r["main_cancel"], "pr-only")
+        c_flow = ("concurrency: { group: ${{ format('{0}-{1}', github.workflow, github.ref) }}, "
+                  "cancel-in-progress: true }\n")
+        rf = wa.classify_main_cancel(wf(conc=c_flow))
+        self.assertEqual(rf["groups"], ["${{ format('{0}-{1}', github.workflow, github.ref) }}"])
+        self.assertEqual(rf["main_cancel"], "yes")
 
     def test_publishes_hint(self):
         s = "      - run: docker push ghcr.io/x/y\n"
