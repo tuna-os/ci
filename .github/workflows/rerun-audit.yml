@@ -3,8 +3,8 @@ name: Rerun audit
 # (run_attempt>1) and dispatch-as-retry across org repos.
 #
 # Auth: the default GITHUB_TOKEN can read Actions data of public
-# org repos. A read-only ORG_AUDIT_TOKEN secret is optional and
-# only needed for private repos.
+# org repos. Private repos are not covered; they need a separate,
+# maintainer-approved read-only token (no secret is used here).
 on:
   schedule:
     - cron: "41 13 * * 1"  # Mondays 13:41 UTC
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run rerun audit (report only)
         env:
-          GH_TOKEN: ${{ secrets.ORG_AUDIT_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
         run: |
           set -o pipefail
