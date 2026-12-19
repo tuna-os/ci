@@ -1,0 +1,2 @@
+# Only for tests/test_bihar_cache_manifests.py (skipped without it)
+PyYAML

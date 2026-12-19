@@ -12,7 +12,7 @@ runners stay ephemeral. No credentials or `_work` are mounted from a PVC.
 |---|---|
 | `tool-cache-pvcs.yaml` | `tuna-ci-toolcache-1..4`, 120Gi each; family subdirs `gradle cargo sccache xdg apt dnf zypper pacman apk nix` under `/cache` |
 | `values-slot-template.yaml`, `values-slot-{1..4}.yaml` | one scale set per slot (`tuna-ci-bihar-N`, maxRunners 1, label `tuna-ci-bihar`), `/cache` + per-slot graphroot at `/var/lib/containers` |
-| `prune-cronjob.yaml` | weekly per-slot prune (tool caches by age/size; podman/buildah prune keeping pinned bases) |
+| `prune-cronjob.yaml` | weekly per-slot prune, two CronJobs per slot (tool caches by age/size; podman/buildah prune keeping pinned bases) |
 | `disk-alert-cronjob.yaml` | hourly check: WARN 70/80%, FAIL at 90% |
 
 Budget: 4x120Gi + 4x150Gi (`../graphroot-pvcs.yaml`) = 1080Gi ≈ 1.16 TB,
@@ -49,4 +49,4 @@ Record in [docs/measurement.md](../../../docs/measurement.md):
 - warm pull time share <10% of job wall;
 - yellowfin kde vs the hosted 48m05s baseline.
 
-Offline check: `python3 -m pytest tests/test_bihar_cache_manifests.py`.
+Offline check (needs PyYAML: `pip install -r tests/requirements.txt`; skipped otherwise): `python3 -m pytest tests/test_bihar_cache_manifests.py`.

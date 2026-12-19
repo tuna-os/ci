@@ -1,6 +1,10 @@
 """Offline checks for runners/bihar/cache manifests (ci#13). No cluster."""
 import pathlib, re, unittest
-import yaml
+
+try:
+    import yaml
+except ImportError:  # PyYAML is not stdlib; see tests/requirements.txt
+    raise unittest.SkipTest("PyYAML missing: pip install -r tests/requirements.txt")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "runners" / "bihar"
 CACHE = ROOT / "cache"
@@ -108,10 +112,30 @@ class T(unittest.TestCase):
 
     def test_cronjobs_hardened(self):
         jobs = list(cronjob_specs())
-        self.assertEqual(len(jobs), 5)
+        self.assertEqual(len(jobs), 9)
         for j in jobs:
             self.assertIs(j["spec"]["jobTemplate"]["spec"]["template"]["spec"]
                           ["automountServiceAccountToken"], False)
+
+    def test_prune_pods_split_and_isolated(self):
+        for j in cronjob_specs():
+            n = j["metadata"]["name"]
+            if not n.startswith("tuna-ci-cache-prune-"):
+                continue
+            spec = j["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            claims = [v["persistentVolumeClaim"]["claimName"] for v in spec["volumes"]
+                      if "persistentVolumeClaim" in v]
+            self.assertEqual(len(claims), 1, n)
+            if "graphroot" in n:
+                self.assertIs(spec.get("hostUsers"), False, n)
+                self.assertNotIn("fsGroup", spec.get("securityContext", {}), n)
+            else:
+                self.assertTrue(claims[0].startswith("tuna-ci-toolcache-"), n)
+
+    def test_graphroot_prune_is_safe(self):
+        text = (CACHE / "prune-cronjob.yaml").read_text()
+        self.assertNotIn("buildah rm", text)
+        self.assertNotIn("|| echo 0", text)
 
     def test_prune_jobs_use_own_slot_claims(self):
         for j in cronjob_specs():
