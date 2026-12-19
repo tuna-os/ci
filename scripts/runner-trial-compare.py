@@ -4,7 +4,8 @@
 Read-only. Per arm: median job wall time, median queue-to-assign
 (started_at - created_at) and estimated pool cost (each job's wall
 time rounded up to whole minutes x --rate). Prints markdown rows
-for docs/measurement.md. Never edits any repo.
+for docs/measurement.md (disk headroom is filled in by hand from the
+`df -h` step). Never edits any repo.
 
 Usage:
   scripts/runner-trial-compare.py --repo tuna-os/tunaOS \
@@ -59,7 +60,20 @@ def gh_jobs(repo, run_id):
                        capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"gh api failed for run {run_id}: {r.stderr.strip()}")
-    return json.loads(r.stdout)
+    return parse_pages(r.stdout)
+
+
+def parse_pages(raw):
+    """`gh api --paginate` prints one JSON object per page, back to
+    back; merge their `jobs` lists into one payload."""
+    dec, i, jobs = json.JSONDecoder(), 0, []
+    raw = raw.strip()
+    while i < len(raw):
+        obj, i = dec.raw_decode(raw, i)
+        jobs.extend(obj.get("jobs", []))
+        while i < len(raw) and raw[i].isspace():
+            i += 1
+    return {"jobs": jobs}
 
 
 def load_dir(d):
@@ -70,16 +84,16 @@ def load_dir(d):
 
 
 def render(arms, rates, name_filter=""):
-    lines = ["| arm | runs | jobs | median wall | median queue-to-assign | job-minutes | est. pool cost |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| arm | runs | jobs | median wall | median queue-to-assign | disk headroom (`df -h`) | job-minutes | est. pool cost |",
+             "|---|---|---|---|---|---|---|---|"]
     for arm, payloads in arms.items():
         stats = [x for p in payloads for x in job_stats(p, name_filter)]
         s = summarize(stats, rates.get(arm, 0.0))
         if s is None:
-            lines.append(f"| {arm} | {len(payloads)} | 0 | n/a | n/a | 0 | $0.00 |")
+            lines.append(f"| {arm} | {len(payloads)} | 0 | n/a | n/a | pending | 0 | $0.00 |")
         else:
             lines.append(f"| {arm} | {len(payloads)} | {s['jobs']} | {fmt(s['wall'])} | "
-                         f"{fmt(s['queue'])} | {s['minutes']} | ${s['cost']:.2f} |")
+                         f"{fmt(s['queue'])} | pending | {s['minutes']} | ${s['cost']:.2f} |")
     return "\n".join(lines)
 
 

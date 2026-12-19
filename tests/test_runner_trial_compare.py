@@ -39,8 +39,21 @@ class Compare(unittest.TestCase):
             with contextlib.redirect_stdout(buf):
                 rt.main(["--dir", d, "--rate", "tuna-8core=0.022", "--job", "build"])
         out = buf.getvalue()
-        self.assertIn("| standard | 2 | 2 | 44m40s | 0m20s | 90 | $0.00 |", out)
-        self.assertIn("| tuna-8core | 1 | 1 | 20m00s | 1m00s | 20 | $0.44 |", out)
+        self.assertIn("| standard | 2 | 2 | 44m40s | 0m20s | pending | 90 | $0.00 |", out)
+        self.assertIn("| tuna-8core | 1 | 1 | 20m00s | 1m00s | pending | 20 | $0.44 |", out)
+
+    def test_paginated_output(self):
+        raw = json.dumps({"jobs": STD[0]["jobs"]}) + json.dumps(STD[1])
+        merged = rt.parse_pages(raw)
+        self.assertEqual(len(merged["jobs"]), 3)
+        self.assertEqual(len(rt.job_stats(merged)), 3)
+
+    def test_header_matches_measurement_doc(self):
+        doc = (_p.parent.parent / "docs" / "measurement.md").read_text()
+        header = rt.render({}, {}).splitlines()[0]
+        cols = [c.strip() for c in header.strip("|").split("|")]
+        self.assertEqual(len(cols), 8)
+        self.assertIn("| arm | runs | jobs | median wall | median queue-to-assign | disk headroom", doc)
 
 
 if __name__ == "__main__":
