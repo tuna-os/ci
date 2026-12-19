@@ -90,6 +90,8 @@ and the 2026-12-17 concurrency correction.
   runner plan (summary; full plan in hanthor/dotfiles#498).
 - [docs/measurement.md](docs/measurement.md) — baseline + phase-0
   instrumentation spec.
+- [docs/sharding-candidates.md](docs/sharding-candidates.md) — wall-clock
+  sharding scan (#25), measure-first gate, per-repo amendments.
 - [docs/pricing.md](docs/pricing.md) — Hetzner/OVH/AWS vs owned
   hardware pricing summary (2026-12-17); full report with sources:
   [docs/pricing-full-2026-12-17.md](docs/pricing-full-2026-12-17.md).
