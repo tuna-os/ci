@@ -36,11 +36,13 @@ def fetch(repo, name):
         return ""
 
 def triggers(txt):
-    m = re.search(r"^on:\s*\n((?:^[ \t]+.*\n?)+)", txt, re.M)
-    if m:
-        return m.group(1)
-    m = re.search(r"^on:\s*(.+)$", txt, re.M)
-    return m.group(1) if m else ""
+    lines = txt.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(?:on|'on'|\"on\"):\s*(.*)$", line)
+        if m:
+            rest = re.sub(r"(?:^|\s)#.*$", "", m.group(1)).strip()
+            return rest if rest else "\n".join(_block(lines, i))
+    return ""
 
 PUBLISH_RE = re.compile(
     r"docker\s+push|push:\s*true|gh\s+release|softprops/action-gh-release"

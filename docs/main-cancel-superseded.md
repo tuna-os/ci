@@ -21,11 +21,19 @@ result in `docs/measurement.md`. Issue #28 stays open until all four
 are merged and measured.
 
 Before filing each issue, run
-`scripts/workflow-audit.py --repos spindle,tuna-mail,hive,gtk --main-cancel`
+`scripts/workflow-audit.py --repos spindle,tuna-mail,hive,gtk-office-suite --main-cancel`
 (or `--dir CHECKOUT` offline on a local checkout) to confirm the workflow
 file names and the publishes status. `publishes_hint` is a keyword
 heuristic only; confirm it by hand. Run it again after each per-repo PR
 merges to verify the change landed before the 7-day measurement starts.
+
+## Filing
+
+`python3 scripts/file-main-cancel.py` prints the issues (dry run, no
+network). `python3 scripts/file-main-cancel.py --apply` (optional
+`--repos a,b`) files them, skipping repos that already have an open
+issue with the same title. Needs a `gh` login that can open issues in
+tuna-os repos.
 
 ## Common acceptance criteria (copy into each issue)
 
@@ -56,7 +64,8 @@ merges to verify the change landed before the 7-day measurement starts.
   `.github/workflows/` (currently main-exempt).
 - Stated superseded cost 89/76 job-min (unverified).
 - Change: remove the main exemption; use
-  `cancel-in-progress: true` with the group above.
+  `cancel-in-progress: true` with group
+  `${{ github.workflow }}-${{ github.ref }}`.
 - Publishes? **Unsure**: build-android may upload APK artifacts or
   releases. Check first; if it publishes, keep
   `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`
