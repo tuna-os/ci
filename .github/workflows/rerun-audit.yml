@@ -1,0 +1,49 @@
+name: Rerun audit
+# Issue #33: weekly report-only measurement of reruns
+# (run_attempt>1) and dispatch-as-retry across org repos.
+#
+# Auth: the default GITHUB_TOKEN can read Actions data of public
+# org repos. A read-only ORG_AUDIT_TOKEN secret is optional and
+# only needed for private repos.
+on:
+  schedule:
+    - cron: "41 13 * * 1"  # Mondays 13:41 UTC
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Look-back window in days"
+        default: "7"
+        required: false
+permissions: {}
+concurrency:
+  group: rerun-audit
+  cancel-in-progress: false
+jobs:
+  rerun-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run rerun audit (report only)
+        env:
+          GH_TOKEN: ${{ secrets.ORG_AUDIT_TOKEN || github.token }}
+          DAYS: ${{ inputs.days || '7' }}
+        run: |
+          set -o pipefail
+          python3 -I scripts/rerun-audit.py --days "$DAYS" | tee rerun-audit.txt
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f rerun-audit.txt ]; then
+            cat rerun-audit.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rerun-audit
+          path: rerun-audit.txt
+          retention-days: 90
+          if-no-files-found: ignore
