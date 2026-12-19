@@ -1,4 +1,4 @@
-import importlib.util, pathlib, unittest
+import importlib.util, json, pathlib, unittest
 from unittest import mock
 
 _root = pathlib.Path(__file__).resolve().parent.parent
@@ -52,8 +52,10 @@ class Apply(unittest.TestCase):
 
         def run(cmd, **kw):
             calls.append(cmd)
-            out = "1\n" if "tuna-os/spindle" in cmd and cmd[1:3] == ["issue", "list"] else "0\n"
-            return mock.Mock(returncode=0, stdout=out)
+            out = "[]"
+            if "tuna-os/spindle" in cmd and cmd[1:3] == ["issue", "list"]:
+                out = json.dumps([{"title": next(i["title"] for i in fr.build_issues(DOC) if i["repo"] == "spindle")}])
+            return mock.Mock(returncode=0, stdout=out, stderr="")
 
         with mock.patch.object(fr.subprocess, "run", side_effect=run):
             fr.apply(fr.build_issues(DOC))
@@ -62,6 +64,24 @@ class Apply(unittest.TestCase):
         self.assertFalse(any("tuna-os/spindle" in c for c in creates))
         for c in calls:
             self.assertIsInstance(c, list)
+
+    def test_partial_title_match_not_skipped(self):
+        def run(cmd, **kw):
+            out = json.dumps([{"title": "other: " + fr.build_issues(DOC)[0]["title"]}])
+            return mock.Mock(returncode=0, stdout=out if cmd[1:3] == ["issue", "list"] else "url", stderr="")
+
+        with mock.patch.object(fr.subprocess, "run", side_effect=run) as r:
+            self.assertEqual(fr.apply(fr.build_issues(DOC)), 0)
+        self.assertEqual(sum(c.args[0][1:3] == ["issue", "create"] for c in r.call_args_list), 4)
+
+    def test_failures_exit_nonzero(self):
+        def run(cmd, **kw):
+            if cmd[1:3] == ["issue", "list"]:
+                return mock.Mock(returncode=0, stdout="[]", stderr="")
+            return mock.Mock(returncode=1, stdout="", stderr="boom")
+
+        with mock.patch.object(fr.subprocess, "run", side_effect=run):
+            self.assertEqual(fr.main(["--apply"]), 1)
 
     def test_dry_run_no_subprocess(self):
         with mock.patch.object(fr.subprocess, "run") as r:

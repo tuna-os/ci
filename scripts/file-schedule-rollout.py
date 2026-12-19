@@ -7,6 +7,7 @@ the title, else `gh issue create`. Needs a gh login that can open
 issues in tuna-os repos. Standard library only.
 """
 import argparse
+import json
 import pathlib
 import re
 import subprocess
@@ -65,24 +66,38 @@ def build_issues(text, extra=()):
 
 
 def apply(issues):
+    """File each issue; return the number of failures."""
+    failed = 0
     for i in issues:
         repo = f"tuna-os/{i['repo']}"
         r = subprocess.run(
             ["gh", "issue", "list", "--repo", repo, "--state", "open",
-             "--search", f"{i['title']} in:title", "--json", "number",
-             "--jq", "length"],
+             "--search", f"{i['title']} in:title", "--limit", "100",
+             "--json", "title"],
             capture_output=True, text=True)
         if r.returncode != 0:
-            print(f"{repo}: list failed, skipping: {getattr(r, 'stderr', '')}", file=sys.stderr)
+            print(f"{repo}: list failed: {r.stderr.strip()}", file=sys.stderr)
+            failed += 1
             continue
-        if int(r.stdout.strip() or 0) > 0:
+        try:
+            titles = [x.get("title") for x in json.loads(r.stdout or "[]")]
+        except (ValueError, AttributeError):
+            print(f"{repo}: unparseable list output", file=sys.stderr)
+            failed += 1
+            continue
+        if i["title"] in titles:
             print(f"{repo}: open issue exists, skipping")
             continue
         c = subprocess.run(
             ["gh", "issue", "create", "--repo", repo, "--title", i["title"],
              "--body-file", "-"],
             input=i["body"], capture_output=True, text=True)
-        print(f"{repo}: {'created ' + c.stdout.strip() if c.returncode == 0 else 'create failed'}")
+        if c.returncode != 0:
+            print(f"{repo}: create failed: {c.stderr.strip()}", file=sys.stderr)
+            failed += 1
+        else:
+            print(f"{repo}: created {c.stdout.strip()}")
+    return failed
 
 
 def main(argv=None):
@@ -93,7 +108,7 @@ def main(argv=None):
     extra = [r.strip() for r in a.repos.split(",") if r.strip()]
     issues = build_issues(DOC.read_text(), extra)
     if a.apply:
-        apply(issues)
+        return 1 if apply(issues) else 0
     else:
         for i in issues:
             print(f"=== tuna-os/{i['repo']}\nTitle: {i['title']}\n\n{i['body']}")
