@@ -4,7 +4,8 @@ Policy: [schedule-policy.md](schedule-policy.md). Workflow files live
 in other repos and are not editable from this repo; file each body
 below in its repo as a Hive-ready issue. Figures are quoted from #29
 and are **unverified** here. Before filing, run
-`scripts/schedule-audit.py --repos <owner/repo>` to get the exact
+`scripts/schedule-audit.py --repos <repo>` (bare name, e.g.
+`--repos tuna-desktop,spindle`; the script prepends `tuna-os/`) to get the exact
 workflow files, crons and current gate/concurrency state.
 
 ## Order (per repo, one PR per step)
@@ -30,10 +31,10 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 
 **Title:** ci(schedule): skip scheduled ci when HEAD SHA already passed
 
-- Today: scheduled ci duplicates same-day push/PR runs, 533-570
-  runs/day with 8/11 failing (unverified).
+- Today: scheduled ci duplicates same-day push/PR runs; #29
+  reports "scheduled ci 533-570 failure 8/11" (unverified).
 - Change: gate job from schedule-policy.md; stagger cron.
-- Acceptance: common criteria above.
+- Acceptance: paste the common criteria block above into the filed issue.
 
 ## 2. tuna-os/gtk-office-suite (gtk)
 
@@ -42,7 +43,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 - Today: daily stack ~450 job-min/day (unverified).
 - Change: gate; stagger each daily workflow to a distinct hour in
   02-12 UTC; concurrency group per policy.
-- Acceptance: common criteria above.
+- Acceptance: paste the common criteria block above into the filed issue.
 
 ## 3. tuna-os/spindle
 
@@ -50,7 +51,7 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
 
 - Today: compliance ~143 job-min/day (unverified).
 - Change: gate; stagger; concurrency group per policy.
-- Acceptance: common criteria above.
+- Acceptance: paste the common criteria block above into the filed issue.
 
 ## 4. tuna-os/hive
 
@@ -61,7 +62,8 @@ Steps 1 and 2 drop no coverage; batch 1-3 in one PR per repo.
   would add latent load if delivery improves.
 - Change: group `${{ github.workflow }}-${{ github.ref }}`,
   `cancel-in-progress: false`; cron `0 */6 * * *`; gate.
-- Acceptance: common criteria above. Cadence change is the approved
+- Acceptance: paste the common criteria block above into the filed
+  issue. Cadence change is the approved
   decision (c) in schedule-policy.md; a faster cadence needs its own
   justification.
 
