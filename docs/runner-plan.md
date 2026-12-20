@@ -10,6 +10,8 @@ by decision in this repo.
 
 Build farm architecture decision:
 [decisions/0001-build-farm.md](decisions/0001-build-farm.md).
+ARC revive-vs-rebuild decision:
+[decisions/0002-arc-revive-vs-rebuild.md](decisions/0002-arc-revive-vs-rebuild.md).
 
 ## Why
 
