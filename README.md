@@ -101,6 +101,8 @@ and the 2026-12-17 concurrency correction.
   options (ARC/Konflux/Buildkite/Zuul/Prow/Woodpecker), Podman
   testing-farm research, recommendation: Actions front door +
   ARC trusted lane + narrow Konflux.
+- [docs/decisions/0003-konflux-admission-cap.md](docs/decisions/0003-konflux-admission-cap.md)
+  — Konflux timeouts: admission cap first, checklist weighed, open items.
 - [docs/job-fanout.md](docs/job-fanout.md) — jobs-vs-runs strategy:
   every matrix job costs a concurrency slot + setup; consolidate, cap,
   gate before fan-out.

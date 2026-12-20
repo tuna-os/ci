@@ -571,6 +571,20 @@ runner + $300 pool check in org settings/billing).
 | tuna-8core (8c/32GB/300GB, $0.022/min) | | | | | | | |
 | tuna-8core-arm64 ($0.014/min, only if image builds arm64) | | | | | | | |
 
+## Konflux admission-cap baseline (2026-12-19, issue #67)
+
+Decision: [decisions/0003-konflux-admission-cap.md](decisions/0003-konflux-admission-cap.md).
+Source: #67 body and maintainer comments (2026-12-20). The cap is not
+yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
+
+| point | finished | succeeded share | timeout share | median / p90 duration | concurrent running |
+|---|---|---|---|---|---|
+| baseline 2026-12-19 15:31 EST (UTC day) | 117 | 58/117 = 50% | 26/117 = 22% | not recorded | 39 (cap target ~16) |
+| 2026-12-19 23:39Z, last hour | 66 | not recorded | 10/66 = 15.2% | not recorded (pod queue p50/p90 7.0/30.9 min) | 57 |
+| 2026-12-20 00:09Z, last hour | 68 | not recorded | 9/68 = 13.2% | not recorded (pod queue p50/p90 1.1/41.0 min) | 30 |
+| 2026-12-20 00:39Z, cap not on pac-tuna-os, lighter load | 60 | not recorded | 1/60 = 1.7% | not recorded (pod queue p50/p90 1.4/7.9 min) | 17 |
+| follow-up, 1h+ after cluster#15 live | | | | | |
+
 ## Weekly run
 
 `.github/workflows/ci-measure.yml` runs `scripts/measure.py` weekly
