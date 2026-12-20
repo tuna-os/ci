@@ -149,8 +149,20 @@ Narrower first pass: dispatch the `CI measure` workflow with
 `repos=installer,tunaOS,tuna-desktop,tunaos-packages`. The report
 includes per-bucket `queued` jobs and `peak_queued` next to running
 peak. The run stops itself at the 50-minute budget and reports partial.
-The gate stays open until that run's results are recorded here; no
-result is claimed yet.
+Result of that run (50686178430, `since=until=2026-12-19`,
+`max_runs_per_day=0`), installer only: **1,000 runs sampled, which is
+GitHub's 1,000-run cap on one runs-list query, so the result is
+truncated**; 3,062 jobs; queue wait p50 13.6 min, p90 55.7 min, max
+119.1 min; exec total 5,603 runner-min. This does not reproduce the
+13-19 h oldest waits from the surveys, most likely because of the cap.
+The rest of that run's summary was not captured, so no other figures
+are claimed. The gate stays open.
+
+`scripts/measure.py` now splits a capped day into 24 hourly
+`created=` queries, de-duplicates by run id, and lists any day or hour
+that still hits the cap in a per-repo `truncated_days` field (summary
+JSON and markdown). Next step: re-dispatch `CI measure` with the same
+inputs and record the result here.
 
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|

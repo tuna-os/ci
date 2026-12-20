@@ -12,6 +12,55 @@ def j(s, e, repo="a", wf="ci", day="10"):
             "completed_at": f"2026-12-{day}T10:{e:02d}:00Z"}
 
 
+class FakeGh:
+    def __init__(self, per_query):
+        self.per_query, self.calls = per_query, []
+
+    def __call__(self, path):
+        self.calls.append(path)
+        return [{"workflow_runs": self.per_query(path)}]
+
+
+def _runs(ids):
+    return [{"id": i} for i in ids]
+
+
+class ListDayRuns(unittest.TestCase):
+    def test_under_cap_one_query(self):
+        g = FakeGh(lambda p: _runs(range(5)))
+        runs, trunc = m.list_day_runs(g, "o", "r", "2026-12-19")
+        self.assertEqual(len(g.calls), 1)
+        self.assertEqual((len(runs), trunc), (5, []))
+
+    def test_at_cap_splits_hourly_and_dedupes(self):
+        def q(p):
+            if "T" not in p.split("created=")[1]:
+                return _runs(range(1000))
+            return _runs([1, 2])  # same ids every hour
+        g = FakeGh(q)
+        runs, trunc = m.list_day_runs(g, "o", "r", "2026-12-19")
+        self.assertEqual(len(g.calls), 25)
+        self.assertIn("created=2026-12-19T00:00:00Z..2026-12-19T00:59:59Z", g.calls[1])
+        self.assertEqual(sorted(r["id"] for r in runs), [1, 2])
+        self.assertEqual(trunc, [])
+
+    def test_capped_hour_reported(self):
+        def q(p):
+            c = p.split("created=")[1]
+            if "T05:" in c:
+                return _runs(range(1000))
+            if "T" not in c:
+                return _runs(range(1000))
+            return []
+        runs, trunc = m.list_day_runs(FakeGh(q), "o", "r", "2026-12-19")
+        self.assertEqual(trunc, ["2026-12-19T05"])
+        self.assertEqual(len(runs), 1000)
+
+    def test_markdown_shows_truncated(self):
+        md = m.markdown({"repos": {"r": {"truncated_days": ["2026-12-19T05"]}}})
+        self.assertIn("2026-12-19T05", md)
+
+
 class RunnerMinutes(unittest.TestCase):
     def test_by_repo_workflow_day(self):
         jobs = [j(0, 10), j(5, 8), j(0, 30, wf="rel"), j(0, 6, day="11"),

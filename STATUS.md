@@ -34,7 +34,9 @@ status across docs.
   runners cannot absorb it, so flood-size cuts matter more).
   Throttling is still unproven: per-job sample (ci-measure run
   50613738369) shows max wait 61 min and misses the burst; needs a
-  fully sampled burst and Support ticket #5167528.
+  fully sampled burst and Support ticket #5167528. The narrow
+  2026-12-19 run (50686178430) hit the 1,000-run API cap for installer;
+  hourly slicing and `truncated_days` were added to measure.py.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
