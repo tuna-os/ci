@@ -55,7 +55,7 @@ which cannot see queue wait.
 
 Only 3 of 8 repos were covered; the one-day window is not the 7 days
 required before phase-1 runner changes. Still open on #1: widen the repo
-list, schedule the weekly run (needs a workflow file), post the weekly
+list, post the weekly
 summary, cross-check against the org Insights CSV.
 
 Since this baseline `measure.py` also emits, per run:
@@ -388,3 +388,13 @@ runner + $300 pool check in org settings/billing).
 | standard (4c/16GB/14GB) | | | | | | | $0 (free) |
 | tuna-8core (8c/32GB/300GB, $0.022/min) | | | | | | | |
 | tuna-8core-arm64 ($0.014/min, only if image builds arm64) | | | | | | | |
+
+## Weekly run
+
+`.github/workflows/ci-measure.yml` runs `scripts/measure.py` weekly
+(Mondays 14:17 UTC, or manually with a `days` input) with the default
+token and read-only permissions. The weekly summary is that run's
+step summary (wait p50/p90 and runner-minutes by repo and workflow, peak
+concurrency vs the 180 cap) and its `ci-measure` artifact
+(`measure-summary.json`, 90 days). Repos the token cannot read give exit
+code 2, reported as a warning, not a failure.

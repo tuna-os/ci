@@ -28,11 +28,14 @@ wait in this org is a stuck/phantom artifact, not queue signal
 import argparse, json, statistics, subprocess, sys
 from datetime import datetime, timedelta, timezone
 
+READ_ERRORS = []  # paths gh could not read (partial results)
+
 def gh(path):
     r = subprocess.run(["gh", "api", "--paginate", path],
                        capture_output=True, text=True)
     if r.returncode:
         print(f"gh api {path}: {r.stderr.strip()}", file=sys.stderr)
+        READ_ERRORS.append(path)
         return []
     # --paginate concatenates JSON objects; parse stream
     out, dec, i = [], json.JSONDecoder(), 0
@@ -103,12 +106,33 @@ def concurrency_series(jobs, interval_min=60, cap=180):
         b = be
     return series
 
+def markdown(summary):
+    """Short markdown report: wait and runner-minutes by repo/workflow, peak vs cap."""
+    lines = [f"## CI measurement ({summary.get('window_days')} days)", "",
+             "| repo | workflow | jobs | wait p50 (min) | wait p90 (min) | runner-min |",
+             "|---|---|---|---|---|---|"]
+    for repo, r in summary.get("repos", {}).items():
+        waits = r.get("workflow_wait_min", {})
+        rm = r.get("runner_minutes", {})
+        for wf in sorted(set(waits) | set(rm)):
+            w = waits.get(wf, {})
+            tot = round(sum(rm.get(wf, {}).values()))
+            lines.append(f"| {repo} | {wf} | {w.get('jobs', 0)} | {w.get('p50')} "
+                         f"| {w.get('p90')} | {tot} |")
+    c = summary.get("concurrency", {})
+    lines += ["", f"Peak concurrency: **{c.get('peak', 0)}** of cap {c.get('cap')} "
+              f"({c.get('intervals_over_cap', 0)} intervals over cap). "
+              "Sampled jobs only: a lower bound."]
+    return "\n".join(lines) + "\n"
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", default="tuna-os")
     ap.add_argument("--repos", default="tunaOS,tuna-desktop,tunaos-packages,tuna-mail,escape-hatch,spindle,gtk-office-suite,ci")
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--markdown", default=None,
+                    help="also write a markdown report to this path")
     ap.add_argument("--interval-min", type=int, default=60,
                     help="concurrency series bucket size")
     ap.add_argument("--cap", type=int, default=180,
@@ -123,6 +147,7 @@ def main():
     for repo in a.repos.split(","):
         waits, execs, njobs, nruns, phantom = [], [], 0, 0, 0
         rjobs = []
+        wf_waits = {}
         # slice by day to stay under 1,000-run cap per query
         for d in range(a.days):
             day = (since + timedelta(days=d)).date().isoformat()
@@ -143,6 +168,7 @@ def main():
                                 phantom += 1
                                 continue
                             waits.append(wait_min)
+                            wf_waits.setdefault(run.get("name") or "?", []).append(wait_min)
                             execs.append((e - s).total_seconds() / 60)
                             njobs += 1
                             rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
@@ -155,6 +181,8 @@ def main():
             "exec_min": {"p50": pct(execs, 50), "p90": pct(execs, 90),
                          "total": round(sum(execs))},
             "runner_minutes": runner_minutes(rjobs).get(repo, {}),
+            "workflow_wait_min": {w: {"jobs": len(v), "p50": pct(v, 50), "p90": pct(v, 90)}
+                                  for w, v in sorted(wf_waits.items())},
         }
         alljobs += rjobs
         print(repo, summary["repos"][repo], file=sys.stderr)
@@ -168,7 +196,14 @@ def main():
     text = json.dumps(summary, indent=2)
     if a.out:
         open(a.out, "w").write(text + "\n")
+    if a.markdown:
+        open(a.markdown, "w").write(markdown(summary))
     print(text)
+    if READ_ERRORS:
+        print(f"measure: {len(READ_ERRORS)} reads failed; results are partial",
+              file=sys.stderr)
+        return 2
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

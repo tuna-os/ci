@@ -49,5 +49,30 @@ class Concurrency(unittest.TestCase):
         self.assertEqual(m.concurrency_series([], 10, 180), [])
 
 
+class Markdown(unittest.TestCase):
+    def test_report(self):
+        summary = {"window_days": 7, "repos": {"a": {
+            "runner_minutes": {"ci": {"2026-12-10": 13.0}},
+            "workflow_wait_min": {"ci": {"jobs": 2, "p50": 0.5, "p90": 1.5}}}},
+            "concurrency": {"peak": 5, "cap": 180, "intervals_over_cap": 0}}
+        md = m.markdown(summary)
+        self.assertIn("| a | ci | 2 | 0.5 | 1.5 | 13 |", md)
+        self.assertIn("Peak concurrency: **5** of cap 180", md)
+
+
+class PartialRead(unittest.TestCase):
+    def test_failed_read_exit_code_2(self):
+        import sys
+        from unittest import mock
+        argv = ["measure.py", "--repos", "x", "--days", "1"]
+        fail = mock.Mock(returncode=1, stderr="403", stdout="")
+        m.READ_ERRORS.clear()
+        with mock.patch.object(sys, "argv", argv), \
+                mock.patch.object(m.subprocess, "run", return_value=fail), \
+                mock.patch("builtins.print"):
+            self.assertEqual(m.main(), 2)
+        m.READ_ERRORS.clear()
+
+
 if __name__ == "__main__":
     unittest.main()
