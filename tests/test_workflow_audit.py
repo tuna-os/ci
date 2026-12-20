@@ -88,6 +88,27 @@ class MainCancel(unittest.TestCase):
                 wa.main(["--dir", d, "--main-cancel"])
             self.assertIn("ci.yml: main_cancel=yes", buf.getvalue())
 
+    def test_max_parallel_and_merge_group(self):
+        t = wf(on="on:\n  pull_request:\n  merge_group:\n").replace(
+            "    runs-on", "    strategy:\n      max-parallel: 2\n    runs-on")
+        r = wa.classify_main_cancel(t)
+        self.assertEqual(r["max_parallel"], ["2"])
+        self.assertTrue(r["merge_group"])
+        r = wa.classify_main_cancel(wf())
+        self.assertEqual(r["max_parallel"], [])
+        self.assertFalse(r["merge_group"])
+
+    def test_dir_mode_serialization_fields(self):
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "a.yml").write_text(
+                wf(on="on:\n  merge_group:\n").replace(
+                    "    runs-on", "    strategy:\n      max-parallel: 3\n    runs-on"))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                wa.main(["--dir", d])
+            self.assertIn("max_parallel=['3']", buf.getvalue())
+            self.assertIn("merge_group=True", buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

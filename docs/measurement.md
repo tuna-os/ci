@@ -67,6 +67,69 @@ Since this baseline `measure.py` also emits, per run:
 
 Tests: `python3 -m pytest tests/test_measure.py`.
 
+## Hosted-pool collapse 2026-12-19 (issue #2)
+
+Source: maintainer evidence in issue #2 (comment 7867060290),
+30-min queue-watch surveys, 63 repos, API job counts (hosted-runners
+settings page unverified overnight; cap 180 from 2026-12-17
+screenshot). "Real waiting" excludes Dec-7 zero-job phantom runs.
+Run-level figures are from the surveys; per-job (#1) confirmation
+is still pending.
+
+| Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
+|---|---|---|---|---|
+| 12-18 04:52 | 136 | 11 | 16 | - |
+| 12-18 21:52 | 105 | 0 | 0 | - |
+| 12-18 22:52 | 8 | 17 | 62 | 0.6h |
+| 12-19 01:52 | 23 | 511 | 1,044 | 13.8h |
+| 12-19 07:23 | 57 | 331 | 797 | 19.3h |
+
+Reading: running jobs went 105 -> 8 in one hour with demand present,
+before the 01:00-01:52 arrival flood (432 of 511 peak runs, mostly
+pull_request). Running never exceeded 57 overnight against a 180 cap
+and a 136 demonstrated peak. Partial ramp (23 -> 57) fits a throttle
+ramp better than a cap change. This is consistent with GitHub-side
+throttling but **not proven**; the 2026-12-18 "bump sufficient"
+verdict is superseded.
+
+### Serialization audit, top-8 repos
+
+Offline/CI-checkable with
+`scripts/workflow-audit.py --repos <repo> --main-cancel` (per
+workflow: concurrency groups, cancel-in-progress, `max_parallel`,
+`merge_group`) or `--dir CHECKOUT` offline. Live columns need `gh`
+and are **pending** (not collected here).
+
+| Repo | Concurrency groups | max-parallel | merge_group | Overnight evidence (2026-12-19 survey) |
+|---|---|---|---|---|
+| tuna-desktop | pending live audit | pending | pending | ci uses per-PR group + cancel on PRs |
+| installer | pending | pending | pending | top waiting repo (50 runs); e2e/recipe-compliance per-ref groups |
+| tunaOS | pending | org search: image/installer grids | pending | protected image builds; not dominant |
+| tuna-mail | pending | pending | pending | not sampled |
+| spindle | pending | pending | pending | CI/Matrix compliance per-ref groups |
+| escape-hatch | pending | org search: windows/iso | pending | not dominant |
+| gtk-office-suite | pending | pending | pending | gtk CI per-ref groups |
+| tunaos-packages | pending | org search: publish-* | pending | Lint per-ref groups |
+
+Org-wide at peak: 494 distinct (repo, workflow, branch) keys among
+511 waiting runs (13 duplicate groups, largest 5), zero
+waiting/action_required runs, 20/20 sampled queued jobs wanted plain
+`ubuntu-24.04`/`ubuntu-latest`/`ubuntu-26.04`. Concurrency groups,
+approvals, max-parallel and labels do not explain the collapse.
+
+### Recommendation: hosted load to move
+
+Not yet quantifiable from per-job data. Direction: (1) trusted
+push/schedule work to self-hosted (bihar, max 4 ephemeral runners;
+see docs/self-hosted-drain-plan.md) leaves hosted for fork PRs;
+(2) cancel-in-progress on PR groups (already common) and the #28
+main-cancel work cut flood size; (3) the test of the hypothesis:
+repeat the burst after reducing hosted jobs-in-flight and see whether
+running jobs track demand again. Sizing needs the #1 per-job
+job-minute data; until then no "X jobs must move" figure is claimed.
+Support ticket #5167528 update (fair-use check) is for the
+maintainer to submit.
+
 ## timeout-minutes coverage baseline (2026-12-18, issue #30)
 
 Source: tuna-os/ci#30 (explicit `timeout-minutes` / total jobs).

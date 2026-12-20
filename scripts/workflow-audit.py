@@ -166,6 +166,9 @@ def classify_main_cancel(text):
         "main_cancel": main_cancel,
         "group_has_event_name": any("event_name" in g for g in groups),
         "double_run": has_push and has_pr and unrestricted,
+        "max_parallel": [_unq(m) for m in
+                         re.findall(r"(?m)^\s*max-parallel:[ \t]*(.+)$", text)],
+        "merge_group": bool(re.search(r"\bmerge_group\b", trig)),
         "publishes_hint": bool(PUBLISH_RE.search(text)),
     }
 
@@ -175,6 +178,7 @@ def main_cancel_row(name, text):
     return (f"  {name}: main_cancel={r['main_cancel']} "
             f"group_has_event_name={r['group_has_event_name']} "
             f"double_run={r['double_run']} "
+            f"max_parallel={r['max_parallel']} merge_group={r['merge_group']} "
             f"publishes_hint={r['publishes_hint']} (hint, confirm by hand) "
             f"groups={r['groups'] or '-'} cancel={r['cancel'] or '-'}")
 
