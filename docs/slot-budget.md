@@ -3,6 +3,8 @@
 Decision record, 2026-12-20. Source: tuna-os/ci#26 (James direction,
 2026-12-18) and the maintainer ruling on it. Figures in the table are
 **unverified**: quoted from existing docs, not re-measured.
+The table is filled from the `slot-budget` workflow's artifact
+(`workflow_dispatch` or the weekly Monday run).
 
 ## Principle
 
