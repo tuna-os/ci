@@ -31,6 +31,8 @@ pays setup 3 times, not 30.
 
 ## Audit first (per workflow)
 
+Current audit table, ranked list and cap policy: [fanout-audit.md](fanout-audit.md).
+
 For top workflows (phase-0 data, [measurement.md](measurement.md)):
 
 - jobs/run (median, p90) and matrix dimensions driving it
