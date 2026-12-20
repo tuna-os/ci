@@ -17,7 +17,7 @@ DIR/<repo>/jobs-<run_id>-<attempt>.json (list of job objects).
 Exit non-zero only with --check when deterministic-red reruns > --max.
 Needs `gh` (read-only) for live mode. Stdlib only.
 """
-import argparse, collections, datetime as dt, json, pathlib, subprocess, sys
+import argparse, collections, datetime as dt, json, pathlib, subprocess, sys, time
 
 DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
                  "escape-hatch,gtk-office-suite,tunaos-packages")
@@ -77,9 +77,11 @@ def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
     return out
 
 
-def audit_repo(runs, get_jobs):
+def audit_repo(runs, get_jobs, skipped=None):
     """runs: parsed run dicts; get_jobs(run, attempt) -> job dicts.
-    Returns {workflow: stats}."""
+    A run whose jobs cannot be fetched (FetchError) is skipped and its
+    id appended to `skipped` (if given). Returns {workflow: stats}."""
+    skipped = skipped if skipped is not None else []
     wf = collections.defaultdict(lambda: {
         "runs": 0, "reruns": 0, "deterministic-red": 0, "flake-recovered": 0,
         "other": 0, "det_min": 0.0, "flake_min": 0.0,
@@ -92,8 +94,12 @@ def audit_repo(runs, get_jobs):
         if n <= 1:
             continue
         s = wf[r.get("name", "?")]
+        try:
+            cl = classify_rerun(get_jobs(r, n - 1), get_jobs(r, n))
+        except FetchError:
+            skipped.append(r["id"])
+            continue
         s["reruns"] += 1
-        cl = classify_rerun(get_jobs(r, n - 1), get_jobs(r, n))
         cats = {c for c, _ in cl.values()}
         for name, (c, m) in cl.items():
             if c == "deterministic-red":
@@ -105,9 +111,14 @@ def audit_repo(runs, get_jobs):
           "flake-recovered" if "flake-recovered" in cats else "other"] += 1
     for r, _ in find_dispatch_retries(runs):
         s = wf[r.get("name", "?")]
+        try:
+            mins = sum(job_minutes(j) for j in get_jobs(r, r.get("run_attempt", 1)))
+        except FetchError:
+            skipped.append(r["id"])
+            continue
         s["retries"] += 1
         s["retry_failed"] += r.get("conclusion") in BAD
-        s["retry_min"] += sum(job_minutes(j) for j in get_jobs(r, r.get("run_attempt", 1)))
+        s["retry_min"] += mins
     return dict(wf)
 
 
@@ -145,10 +156,22 @@ class FetchError(Exception):
 RUNS_CAP = 1000  # the runs-list API returns at most 1000 results per query
 
 
+RETRY_DELAYS = (2, 5, 10)  # backoff before retries 1..3
+
+
+def transient(stderr):
+    e = stderr.lower()
+    return "http 5" in e or "timeout" in e or "timed out" in e
+
+
 def gh(path):
-    r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
-    if r.returncode:
-        raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")
+    for delay in (*RETRY_DELAYS, None):
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        if not r.returncode:
+            break
+        if delay is None or not transient(r.stderr):
+            raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")
+        time.sleep(delay)
     try:
         return json.loads(r.stdout)
     except ValueError as e:
@@ -156,20 +179,27 @@ def gh(path):
 
 
 def live_runs(repo, days):
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%d")
-    out, page = [], 1
-    while True:
-        d = gh(f"repos/tuna-os/{repo}/actions/runs?status=completed"
-               f"&created=%3E%3D{since}&per_page=100&page={page}")
-        rs = d.get("workflow_runs", [])
-        out += rs
-        if len(rs) < 100:
-            return out
-        if len(out) >= RUNS_CAP:
-            print(f"WARNING: {repo}: hit the {RUNS_CAP}-run API cap; window "
-                  "truncated, use a smaller --days", file=sys.stderr)
-            return out
-        page += 1
+    """One query per UTC day (the API caps each query at RUNS_CAP)."""
+    today = dt.datetime.now(dt.timezone.utc).date()
+    seen = {}
+    for i in range(days + 1):
+        day = (today - dt.timedelta(days=i)).isoformat()
+        got, page = 0, 1
+        while True:
+            d = gh(f"repos/tuna-os/{repo}/actions/runs?status=completed"
+                   f"&created={day}&per_page=100&page={page}")
+            rs = d.get("workflow_runs", [])
+            for r in rs:
+                seen.setdefault(r["id"], r)
+            got += len(rs)
+            if len(rs) < 100:
+                break
+            if got >= RUNS_CAP:
+                print(f"WARNING: {repo}: {day} hit the {RUNS_CAP}-run API cap; "
+                      "slice truncated", file=sys.stderr)
+                break
+            page += 1
+    return list(seen.values())
 
 
 def live_jobs(repo):
@@ -215,7 +245,11 @@ def main(argv=None, source=None):
                 runs, get = dir_source(pathlib.Path(a.json_dir), repo)
             else:
                 runs, get = live_runs(repo, a.days), live_jobs(repo)
-            stats = audit_repo(runs, get)
+            skipped = []
+            stats = audit_repo(runs, get, skipped)
+            if skipped:
+                print(f"WARNING: {repo}: skipped {len(skipped)} runs after "
+                      "fetch errors", file=sys.stderr)
         except FetchError as e:
             errors.append(repo)
             print(f"ERROR: {repo}: {e}", file=sys.stderr)
