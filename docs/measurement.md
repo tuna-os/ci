@@ -280,20 +280,49 @@ deterministic-red reruns: 4.
 | 2026-12-19 | gtk-office-suite / Render parity | 1 | 1 (10.0) | 0 | - |
 | 2026-12-19 | tunaos-packages / Package Factory | 0 | 0 | 0 | 1 (100%, 2.5) |
 | 2026-12-19 | installer | no reruns or dispatch retries | | | |
-| 2026-12-19 | tuna-desktop | not measured (HTTP 502), re-run pending | | | |
-| 2026-12-19 | tunaOS | not measured (HTTP 502), re-run pending | | | |
+| 2026-12-20 | tuna-desktop / ci (909 runs; 1 run skipped after fetch errors) | 28 | 12 (464.9) | 10 (204.1); other 6 | 2 (100% failed, 1147.6) |
+| 2026-12-20 | installer / Publish Flatpak | 0 | 0 | 0 | 1 (0%, 13.6) |
+| 2026-12-20 | installer / Recipe compliance | 1 | 0 | 1 (0.1) | - |
+| 2026-12-20 | tunaOS / Attest SBOMs | 1 | 0 | 0; other 1 | - |
+| 2026-12-20 | tunaOS / Build Albacore | 1 | 0 | 1 (10.0) | - |
+| 2026-12-20 | tunaOS / Build Bonito | 2 | 0 | 2 (14.6) | - |
+| 2026-12-20 | tunaOS / Build Flounder | 1 | 0 | 1 (10.7) | - |
+| 2026-12-20 | tunaOS / Build Grouper | 1 | 0 | 1 (10.2) | - |
+| 2026-12-20 | tunaOS / Build Marlin | 1 | 0 | 1 (1.3) | - |
+| 2026-12-20 | tunaOS / Build Sailfin | 6 | 6 (84.6) | 0 (13.7) | - |
+| 2026-12-20 | tunaOS / Build Skipjack | 7 | 7 (488.3) | 0 (0.6) | - |
+| 2026-12-20 | tunaOS / Build Yellowfin | 8 | 8 (464.7) | 0 | - |
+| 2026-12-20 | tunaOS / Image installer | 0 | 0 | 0 | 1 (100% failed, 0.1) |
+| 2026-12-20 | tunaOS / Live Overlay Artifacts (328 runs) | 0 | 0 | 0 | 236 (76% failed, 1556.9) |
+| 2026-12-20 | tunaOS / PR | 1 | 1 (13.6) | 0 | - |
+| 2026-12-20 | tunaOS / Ratchet (518 runs) | 0 | 0 | 0 | 18 (100% failed, 2.1) |
 
 Flake candidates (tuna-mail): Quality - Lint 2x, Quality - Unit tests 2x.
+Flake candidates (tuna-desktop): ci / ci-gate 10x, ci / colour-native
+3x, ci / journey 2x, ci / gtk-shell-shard (3) 2x.
+
+2026-12-20 rows are from `rerun-audit` run 50565464170 (days=7).
+tunaOS: 4579 runs, 34 reruns, 3 runs skipped after fetch errors;
+the 2026-12-18 slice was truncated by the cap. installer: window
+truncated on 2026-12-19 (1000-run cap). Remaining tunaOS workflows
+after Ratchet were cut off in the copy this row was made from; see the
+rerun-audit artifact of run 50565464170.
 Window truncated (1000-run cap): installer, escape-hatch,
 gtk-office-suite, tunaos-packages. The script now retries transient
 HTTP 5xx, queries one UTC day at a time and skips runs whose jobs
 cannot be fetched (warning), so the cap and single 502s no longer
 cut a report short.
 
-The 2026-12-20 re-run (run 50558484607) was cancelled at the job
-timeout with no report, so the timeout was raised to 45 minutes and
-output is now unbuffered. The tuna-desktop and tunaOS rows stay
-'re-run pending'.
+Run 50558484607 was cancelled at the 15-minute timeout; after #69
+(45-minute timeout, unbuffered output) run 50565464170 succeeded and
+supplies the tuna-desktop, tunaOS and installer rows. This is the
+'before' baseline. The 'after' rows come from the weekly scheduled
+runs at least 7 days after the consumer-repo changes land.
+
+Note on dispatch-retries: tunaOS Live Overlay Artifacts and Ratchet
+may be dispatched by other workflows by design. In that case these
+counts are not human retries, and the tunaOS follow-up issue checks
+this before any change.
 
 ## Scheduled-run load baseline (2026-12-18, issue #29)
 
