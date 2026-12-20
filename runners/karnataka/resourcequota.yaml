@@ -1,0 +1,21 @@
+# Caps all ARC runner pods on karnataka at 26c/64Gi of requests
+# (docs/self-hosted-drain-plan.md sizing table) so James's work, Hives
+# and Konflux keep headroom. Namespace must match the ARC release
+# namespace for the karnataka scale sets. Apply this first.
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: tuna-ci-quota, namespace: tuna-ci-karnataka}
+spec:
+  hard:
+    requests.cpu: "26"
+    requests.memory: 64Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata: {name: tuna-ci-defaults, namespace: tuna-ci-karnataka}
+spec:
+  limits:
+    - type: Container
+      defaultRequest: {cpu: "2", memory: 4Gi}
+      default: {cpu: "4", memory: 8Gi}
+      max: {cpu: "8", memory: 16Gi}

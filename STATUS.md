@@ -91,6 +91,9 @@ Architecture decision (2026-12-20, issue #7):
 
 ## karnataka
 
+- Manifests for reviving the scale sets are staged in
+  [runners/karnataka/](runners/karnataka/README.md), waiting on the
+  disk gate (#93).
 - `/var` at **96%** (37 GB free), scratch
   `/var/lib/tuna-ci-scratch` **83%** (160 GB free, 2026-12-17);
   ARC listeners **Pending under DiskPressure**. Gentle cleanup

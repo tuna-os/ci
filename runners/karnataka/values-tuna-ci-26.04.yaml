@@ -1,0 +1,42 @@
+# gha-runner-scale-set values: karnataka light lane `tuna-ci-26.04`
+# (existing scale set; revive, not rebuild: docs/decisions/0002-arc-revive-vs-rebuild.md).
+# Sizing: docs/self-hosted-drain-plan.md. Operator runbook: README.md.
+# Trusted-tier work only; fork-PR code never runs here. Do not apply
+# before the disk gate in README.md clears.
+githubConfigUrl: https://github.com/tuna-os
+# Existing GitHub App secret, by name only. No secret values in this repo.
+githubConfigSecret: tuna-ci-github
+runnerGroup: tuna-desktop-karnataka
+runnerScaleSetName: tuna-ci-26.04
+minRunners: 0
+maxRunners: 4
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller
+containerMode:
+  type: kubernetes
+  kubernetesModeWorkVolumeClaim:
+    accessModes: [ReadWriteOnce]
+    # Must resolve to /var/lib/tuna-ci-scratch on karnataka, never root.
+    storageClassName: tuna-ci-scratch
+    resources:
+      requests:
+        storage: 20Gi
+template:
+  spec:
+    restartPolicy: Never
+    automountServiceAccountToken: true # kubernetes mode needs it for job pods
+    enableServiceLinks: false
+    containers:
+      - name: runner
+        # Resolved via the GHCR registry API 2026-12-17 (STATUS.md).
+        # Bump deliberately; never float on :latest.
+        image: ghcr.io/actions/actions-runner@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
+        imagePullPolicy: IfNotPresent
+        command: ["/home/runner/run.sh"]
+        securityContext:
+          privileged: false
+          allowPrivilegeEscalation: false
+        resources:
+          requests: {cpu: "2", memory: 4Gi}
+          limits: {cpu: "4", memory: 8Gi}
