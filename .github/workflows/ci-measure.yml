@@ -39,11 +39,29 @@ jobs:
             exit 0
           fi
           exit "$rc"
+      - name: Serialization audit (report only, issue #2)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## Serialization audit (top-8 repos)"
+            echo '```'
+            rc=0
+            python3 -I -u scripts/workflow-audit.py --main-cancel || rc=$?
+            echo '```'
+          } > serialization-audit.md 2>&1
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::ci-measure: serialization audit exited non-zero; results partial"
+          fi
+          exit 0
       - name: Publish summary
         if: always()
         run: |
           if [ -f measure-summary.md ]; then
             cat measure-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f serialization-audit.md ]; then
+            cat serialization-audit.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Append to ci-measure-data branch
         if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != ''
@@ -61,7 +79,7 @@ jobs:
           else
             git checkout --orphan ci-measure-data
             git rm -rf -q . || true
-            git clean -fdxq -e measure-summary.json -e measure-summary.md -e measure-line.jsonl
+            git clean -fdxq -e measure-summary.json -e measure-summary.md -e measure-line.jsonl -e serialization-audit.md
           fi
           mkdir -p summaries
           if [ -e "summaries/$day.json" ]; then
@@ -77,6 +95,8 @@ jobs:
         if: always()
         with:
           name: ci-measure
-          path: measure-summary.json
+          path: |
+            measure-summary.json
+            serialization-audit.md
           retention-days: 90
           if-no-files-found: ignore

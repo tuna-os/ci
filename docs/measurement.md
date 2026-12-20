@@ -163,6 +163,10 @@ and are **pending** (not collected here).
 | gtk-office-suite | pending | pending | pending | gtk CI per-ref groups |
 | tunaos-packages | pending | org search: publish-* | pending | Lint per-ref groups |
 
+The live columns come from the serialization-audit section of the
+ci-measure run summary/artifact (`serialization-audit.md`) and get
+filled from the next run.
+
 Org-wide at peak: 494 distinct (repo, workflow, branch) keys among
 511 waiting runs (13 duplicate groups, largest 5), zero
 waiting/action_required runs, 20/20 sampled queued jobs wanted plain
