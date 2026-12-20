@@ -27,6 +27,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
         with:
           go-version: stable
@@ -38,6 +40,10 @@ jobs:
             echo "::warning::BUZZSAW_REF variable unset; skipping snapshot"
             exit 0
           fi
+          case "$BUZZSAW_REF" in
+            *[!0-9a-f]*) echo "::error::BUZZSAW_REF must be a full 40-char commit SHA"; exit 1 ;;
+          esac
+          [ "${#BUZZSAW_REF}" -eq 40 ] || { echo "::error::BUZZSAW_REF must be a full 40-char commit SHA"; exit 1; }
           git clone --quiet https://github.com/hivecommons/buzzsaw "$RUNNER_TEMP/buzzsaw"
           git -C "$RUNNER_TEMP/buzzsaw" checkout --quiet "$BUZZSAW_REF"
           (cd "$RUNNER_TEMP/buzzsaw" && go build -o "$RUNNER_TEMP/bin/buzzsaw" ./cmd/buzzsaw)

@@ -29,5 +29,33 @@ class Snapshot(unittest.TestCase):
         self.assertNotEqual(run("--bogus").returncode, 0)
 
 
+class BuildRefPin(unittest.TestCase):
+    """The build step must refuse anything but a full 40-hex commit SHA."""
+
+    def step(self):
+        wf = (S.parent.parent / ".github/workflows/buzzsaw-snapshot.yml").read_text()
+        body = wf.split("name: Build buzzsaw at pinned ref", 1)[1].split("run: |\n", 1)[1]
+        body = body.split("\n      - ", 1)[0]
+        return "\n".join(l[10:] for l in body.splitlines())
+
+    def run_ref(self, ref):
+        # Stub git so an accepted ref never touches the network.
+        script = "git() { echo STUB-GIT; exit 0; }\n" + self.step()
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                              env={**ENV, "BUZZSAW_REF": ref, "RUNNER_TEMP": "/tmp"})
+
+    def test_rejects_unpinned_refs(self):
+        for ref in ("main", "v1.0.0", "abc1234", "A" * 40, "a" * 39, "a" * 41):
+            r = self.run_ref(ref)
+            self.assertEqual(r.returncode, 1, ref)
+            self.assertIn("40-char", r.stdout)
+
+    def test_accepts_full_sha_and_skips_unset(self):
+        self.assertIn("STUB-GIT", self.run_ref("a" * 40).stdout)
+        r = self.run_ref("")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("unset", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
