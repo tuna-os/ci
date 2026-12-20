@@ -656,8 +656,8 @@ code 2, reported as a warning, not a failure.
 
 ## Repo tests job (#62)
 
-`.github/workflows/repo-tests.yml` runs `pytest tests` and offline
-`kubeconform -ignore-missing-schemas` over `runners/bihar` manifests
+`.github/workflows/repo-tests.yml` runs `pytest tests` and
+`kubeconform -ignore-missing-schemas` (schemas are fetched, so it needs network) over `runners/bihar` manifests
 (Helm `values*.yaml` excluded, they have no `kind`). Triggers on paths
 (`tests/**`, `scripts/**`, `runners/bihar/**`) only; superseded PR runs
 are cancelled.
