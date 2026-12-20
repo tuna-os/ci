@@ -52,20 +52,77 @@ def pct(vals, p):
     k = min(len(vals) - 1, int(round(p / 100 * (len(vals) - 1))))
     return round(vals[k], 1)
 
+def runner_minutes(jobs):
+    """{repo: {workflow: {day: minutes}}} from job records (day = start date, UTC)."""
+    out = {}
+    for j in jobs:
+        s, e = parse(j["started_at"]), parse(j["completed_at"])
+        day = s.astimezone(timezone.utc).date().isoformat()
+        d = out.setdefault(j["repo"], {}).setdefault(j["workflow"], {})
+        d[day] = round(d.get(day, 0) + (e - s).total_seconds() / 60, 1)
+    return out
+
+def concurrency_series(jobs, interval_min=60, cap=180):
+    """Active-job concurrency per interval: peak, time-weighted mean, headroom vs cap.
+
+    Intervals are aligned to interval_min since the epoch; jobs are half-open
+    [start, end) so back-to-back jobs do not overlap. Empty intervals between
+    the first and last job are included with zeros.
+    """
+    iv = timedelta(minutes=interval_min)
+    ev = []
+    for j in jobs:
+        s, e = parse(j["started_at"]), parse(j["completed_at"])
+        if e > s:
+            ev += [(s, 1), (e, -1)]
+    if not ev:
+        return []
+    ev.sort(key=lambda x: (x[0], x[1]))  # ends (-1) before starts at same instant
+    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+    def floor(t):
+        return epoch + ((t - epoch) // iv) * iv
+    t0, t1 = floor(ev[0][0]), ev[-1][0]
+    series, level, i, b = [], 0, 0, t0
+    while b < t1:
+        be = b + iv
+        while i < len(ev) and ev[i][0] <= b:  # events at the boundary belong here
+            level += ev[i][1]
+            i += 1
+        peak, area, cur = level, 0.0, b
+        while i < len(ev) and ev[i][0] < be:
+            t, d = ev[i]
+            area += level * (t - cur).total_seconds()
+            cur = t
+            level += d
+            peak = max(peak, level)
+            i += 1
+        area += level * (be - cur).total_seconds()
+        series.append({"start": b.isoformat(), "peak": peak,
+                       "mean": round(area / iv.total_seconds(), 2),
+                       "headroom": cap - peak, "over_cap": peak > cap})
+        b = be
+    return series
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", default="tuna-os")
     ap.add_argument("--repos", default="tunaOS,tuna-desktop,tunaos-packages,tuna-mail,escape-hatch,spindle,gtk-office-suite,ci")
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--interval-min", type=int, default=60,
+                    help="concurrency series bucket size")
+    ap.add_argument("--cap", type=int, default=180,
+                    help="org concurrent-job limit to compare against")
     ap.add_argument("--phantom-hours", type=float, default=24,
                     help="exclude waits above this from percentiles (phantom noise)")
     a = ap.parse_args()
     since = datetime.now(timezone.utc) - timedelta(days=a.days-1)
     summary = {"generated_at": datetime.now(timezone.utc).isoformat(),
                "org": a.org, "window_days": a.days, "note": "job fan-out capped 40 runs/day/repo; wait=started-created, exec=completed-started, minutes", "repos": {}}
+    alljobs = []
     for repo in a.repos.split(","):
         waits, execs, njobs, nruns, phantom = [], [], 0, 0, 0
+        rjobs = []
         # slice by day to stay under 1,000-run cap per query
         for d in range(a.days):
             day = (since + timedelta(days=d)).date().isoformat()
@@ -88,14 +145,26 @@ def main():
                             waits.append(wait_min)
                             execs.append((e - s).total_seconds() / 60)
                             njobs += 1
+                            rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
+                                          "started_at": job["started_at"],
+                                          "completed_at": job["completed_at"]})
         summary["repos"][repo] = {
             "runs_sampled": nruns, "jobs": njobs, "phantom_excluded": phantom,
             "queue_wait_min": {"p50": pct(waits, 50), "p90": pct(waits, 90),
                                "max": round(max(waits), 1) if waits else None},
             "exec_min": {"p50": pct(execs, 50), "p90": pct(execs, 90),
                          "total": round(sum(execs))},
+            "runner_minutes": runner_minutes(rjobs).get(repo, {}),
         }
+        alljobs += rjobs
         print(repo, summary["repos"][repo], file=sys.stderr)
+    series = concurrency_series(alljobs, a.interval_min, a.cap)
+    summary["concurrency"] = {
+        "cap": a.cap, "interval_min": a.interval_min,
+        "peak": max((x["peak"] for x in series), default=0),
+        "intervals_over_cap": sum(x["over_cap"] for x in series),
+        "note": "sampled jobs only (40 runs/day/repo cap): a lower bound",
+        "series": series}
     text = json.dumps(summary, indent=2)
     if a.out:
         open(a.out, "w").write(text + "\n")

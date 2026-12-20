@@ -1,0 +1,53 @@
+import importlib.util, pathlib, unittest
+
+_p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "measure.py"
+_s = importlib.util.spec_from_file_location("measure", _p)
+m = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(m)
+
+
+def j(s, e, repo="a", wf="ci", day="10"):
+    return {"repo": repo, "workflow": wf,
+            "started_at": f"2026-12-{day}T10:{s:02d}:00Z",
+            "completed_at": f"2026-12-{day}T10:{e:02d}:00Z"}
+
+
+class RunnerMinutes(unittest.TestCase):
+    def test_by_repo_workflow_day(self):
+        jobs = [j(0, 10), j(5, 8), j(0, 30, wf="rel"), j(0, 6, day="11"),
+                j(0, 4, repo="b")]
+        r = m.runner_minutes(jobs)
+        self.assertEqual(r["a"]["ci"], {"2026-12-10": 13.0, "2026-12-11": 6.0})
+        self.assertEqual(r["a"]["rel"], {"2026-12-10": 30.0})
+        self.assertEqual(r["b"]["ci"], {"2026-12-10": 4.0})
+
+
+class Concurrency(unittest.TestCase):
+    def test_peak_mean_per_interval(self):
+        # 10-min buckets: [0,10) has job A full + B from 5 -> peak 2, mean 1.5
+        jobs = [j(0, 20), j(5, 10)]
+        s = m.concurrency_series(jobs, interval_min=10, cap=180)
+        self.assertEqual(s[0]["peak"], 2)
+        self.assertEqual(s[0]["mean"], 1.5)
+        self.assertEqual(s[1]["peak"], 1)
+        self.assertEqual(s[1]["mean"], 1.0)
+        self.assertEqual(s[0]["start"], "2026-12-10T10:00:00+00:00")
+
+    def test_touching_not_overlapping(self):
+        s = m.concurrency_series([j(0, 10), j(10, 20)], 20, 180)
+        self.assertEqual(s[0]["peak"], 1)
+
+    def test_cap_flag_and_headroom(self):
+        jobs = [j(0, 10), j(0, 10), j(0, 10)]
+        s = m.concurrency_series(jobs, 10, cap=2)
+        self.assertTrue(s[0]["over_cap"])
+        self.assertEqual(s[0]["headroom"], -1)
+        s = m.concurrency_series(jobs, 10, cap=3)
+        self.assertFalse(s[0]["over_cap"])
+
+    def test_empty(self):
+        self.assertEqual(m.concurrency_series([], 10, 180), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

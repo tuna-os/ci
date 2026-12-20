@@ -36,6 +36,34 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
   within runs). 300-cap biases busy repos recent.
 
+## Per-job baseline (issue #1, phase 0)
+
+Source: `scripts/measure.py`, [data/summaries/2026-12-17.json](../data/summaries/2026-12-17.json)
+(1-day window, completed runs only, job fan-out capped at 40 runs/day/repo,
+so a sample, not a census). Wait = job `started_at - created_at`; exec =
+`completed_at - started_at`. These replace the run-level estimates above,
+which cannot see queue wait.
+
+| repo | runs sampled | jobs | wait p50 / p90 / max (min) | exec p50 / p90 (min) | exec total (min) |
+|---|---|---|---|---|---|
+| spindle | 97 | 116 | 0.1 / 9.2 / 19.4 | 0.1 / 12.7 | 384 |
+| tunaOS | 617 | 304 | 0.0 / 0.1 / 0.3 | 0.0 / 6.2 | 557 |
+| ci | 2 | 2 | 0.2 / 1.5 / 1.5 | 0.1 / 0.1 | 0 |
+
+Only 3 of 8 repos were covered; the one-day window is not the 7 days
+required before phase-1 runner changes. Still open on #1: widen the repo
+list, schedule the weekly run (needs a workflow file), post the weekly
+summary, cross-check against the org Insights CSV.
+
+Since this baseline `measure.py` also emits, per run:
+- `runner_minutes` per repo, workflow and UTC day (per repo in the summary);
+- `concurrency`: per `--interval-min` bucket (default 60) the peak and
+  time-weighted mean of concurrent sampled jobs, headroom against `--cap`
+  (default 180) and `intervals_over_cap`. Because of the sampling cap this
+  is a lower bound on true concurrency.
+
+Tests: `python3 -m pytest tests/test_measure.py`.
+
 ## timeout-minutes coverage baseline (2026-12-18, issue #30)
 
 Source: tuna-os/ci#30 (explicit `timeout-minutes` / total jobs).
