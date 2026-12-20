@@ -136,14 +136,21 @@ overnight waits from the surveys, so the sample misses the burst and
 the measurement gate (per-job confirmation of the collapse) is **not
 yet met**. Gap: overnight burst windows must be fully sampled.
 
-To sample the burst, dispatch the `CI measure` workflow with:
-`since=2026-12-18`, `until=2026-12-19`, `max_runs_per_day=0`,
-`repos=tunaOS,tuna-desktop,tunaos-packages,tuna-mail,escape-hatch,spindle,gtk-office-suite,ci,installer`
-(the 8 top repos plus installer). The report then includes per-bucket
-`queued` jobs and `peak_queued` next to running peak, so running jobs
-held below the cap while queued jobs pile up show directly. The gate
-stays open until that run's results are recorded here; no result is
-claimed yet.
+ci-measure run 50654228298 (2026-12-20) was cancelled with no result
+(likely the uncapped job fan-out hitting the 60-minute job timeout; not
+confirmed), so the measurement gate is still open.
+`scripts/measure.py` now has `--budget-minutes` (default 50): at the
+budget it stops fanning out, writes its outputs, marks the summary
+`partial` (`partial_reason: "time budget"`) and exits 2, instead of
+being cancelled without output.
+
+Narrower first pass: dispatch the `CI measure` workflow with
+`since=2026-12-19`, `until=2026-12-19`, `max_runs_per_day=0`,
+`repos=installer,tunaOS,tuna-desktop,tunaos-packages`. The report
+includes per-bucket `queued` jobs and `peak_queued` next to running
+peak. The run stops itself at the 50-minute budget and reports partial.
+The gate stays open until that run's results are recorded here; no
+result is claimed yet.
 
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|

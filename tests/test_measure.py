@@ -180,3 +180,33 @@ class Queued(unittest.TestCase):
         md = m.markdown({"repos": {}, "concurrency": {"peak": 1, "cap": 180,
                                                       "peak_queued": 7}})
         self.assertIn("Peak queued: **7**", md)
+
+
+class Budget(unittest.TestCase):
+    def test_spent_not_spent_unlimited(self):
+        self.assertTrue(m.budget_spent(0, 1, now=61))
+        self.assertFalse(m.budget_spent(0, 1, now=59))
+        self.assertFalse(m.budget_spent(0, 0, now=10**9))
+
+    def test_exhausted_budget_partial_exit_2_outputs_written(self):
+        import sys, json, tempfile, os
+        from unittest import mock
+        d = tempfile.mkdtemp()
+        out, md, jl = (os.path.join(d, n) for n in ("o.json", "r.md", "l.jsonl"))
+        argv = ["measure.py", "--repos", "x", "--days", "1", "--budget-minutes", "0.0001",
+                "--out", out, "--markdown", md, "--jsonl", jl]
+        runs = json.dumps({"workflow_runs": [{"id": 1, "name": "w"}, {"id": 2, "name": "w"}]})
+        ok = mock.Mock(returncode=0, stderr="", stdout=runs)
+        m.READ_ERRORS.clear()
+        with mock.patch.object(sys, "argv", argv), \
+                mock.patch.object(m.subprocess, "run", return_value=ok) as run, \
+                mock.patch.object(m, "budget_spent", return_value=True), \
+                mock.patch("builtins.print"):
+            self.assertEqual(m.main(), 2)
+        self.assertEqual(run.call_count, 1)  # run listing only, no jobs fetch
+        r = json.load(open(out))
+        self.assertTrue(r["partial"])
+        self.assertEqual(r["partial_reason"], "time budget")
+        self.assertEqual(r["repos"]["x"]["runs_skipped"], 2)
+        self.assertTrue(os.path.getsize(md) and os.path.getsize(jl))
+        m.READ_ERRORS.clear()
