@@ -247,14 +247,14 @@ def main(argv=None, source=None):
                 runs, get = dir_source(pathlib.Path(a.json_dir), repo)
             else:
                 runs, get = live_runs(repo, a.days), live_jobs(repo)
+            print(f"INFO: {repo}: {len(runs)} runs, "
+                  f"{sum(1 for r in runs if r.get('run_attempt', 1) > 1)} "
+                  "reruns", file=sys.stderr, flush=True)
             skipped = []
             stats = audit_repo(runs, get, skipped)
             if skipped:
                 print(f"WARNING: {repo}: skipped {len(skipped)} runs after "
                       "fetch errors", file=sys.stderr, flush=True)
-            print(f"INFO: {repo}: {len(runs)} runs, "
-                  f"{sum(1 for r in runs if r.get('run_attempt', 1) > 1)} "
-                  "reruns", file=sys.stderr, flush=True)
         except FetchError as e:
             errors.append(repo)
             print(f"ERROR: {repo}: {e}", file=sys.stderr, flush=True)

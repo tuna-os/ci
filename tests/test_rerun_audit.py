@@ -118,6 +118,22 @@ class Audit(unittest.TestCase):
         self.assertIn("WARNING: x: skipped 1 runs after fetch errors", err.getvalue())
         self.assertIn("1 reruns", out.getvalue())
 
+    def test_info_line_printed_before_job_fetch(self):
+        seen = []
+
+        def src(repo, days):
+            def get(r, attempt):
+                seen.append(err.getvalue())
+                return [job("t", "failure")]
+            return [run(1, "2026-12-10T10:00:00Z", attempt=2),
+                    run(2, "2026-12-10T10:00:00Z")], get
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            ra.main(["--repos", "x"], source=src)
+        self.assertTrue(seen)
+        self.assertIn("INFO: x: 2 runs, 1 reruns", seen[0])
+
     def test_gh_failure_raises(self):
         from unittest import mock
         fail = mock.Mock(returncode=1, stdout="", stderr="no auth")
