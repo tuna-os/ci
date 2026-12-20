@@ -1,0 +1,15 @@
+# Install on the bihar node as /etc/rancher/k3s/registries.yaml, then
+# `systemctl restart k3s` (ci#14, docs/local-cache-bihar.md §2). containerd
+# tries the endpoint first and falls back to the upstream registry.
+# zot is reached via its ClusterIP-fronted NodePort on localhost because
+# containerd runs on the host and cannot resolve cluster DNS.
+mirrors:
+  ghcr.io:
+    endpoint: ["http://127.0.0.1:30500"]
+    rewrite: {"^(.*)": "ghcr.io/$1"}
+  quay.io:
+    endpoint: ["http://127.0.0.1:30500"]
+    rewrite: {"^(.*)": "quay.io/$1"}
+  docker.io:
+    endpoint: ["http://127.0.0.1:30500"]
+    rewrite: {"^(.*)": "docker.io/$1"}
