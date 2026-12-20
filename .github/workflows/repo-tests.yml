@@ -1,0 +1,41 @@
+name: Repo tests
+# Issue #62: run the repo pytest suites and a kubeconform
+# over runners/bihar manifests (schemas are fetched, so
+# kubeconform needs network access). One light job, path-triggered.
+on:
+  pull_request:
+    paths:
+      - 'tests/**'
+      - 'scripts/**'
+      - 'runners/bihar/**'
+      - '.github/workflows/repo-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - 'scripts/**'
+      - 'runners/bihar/**'
+      - '.github/workflows/repo-tests.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  pytest-kubeconform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned pytest and PyYAML
+        run: python3 -m pip install -r tests/requirements.txt
+      - name: pytest
+        run: python3 -m pytest tests -q
+      - name: kubeconform (-ignore-missing-schemas)
+        # Helm values and the k3s registries config have no kind; only k8s manifests are checked.
+        run: |
+          go install github.com/yannh/kubeconform/cmd/kubeconform@v0.6.7
+          find runners/bihar -name '*.yaml' ! -name 'values*.yaml' ! -name 'k3s-registries.yaml' -print0 \
+            | xargs -0 "$(go env GOPATH)/bin/kubeconform" -ignore-missing-schemas -summary

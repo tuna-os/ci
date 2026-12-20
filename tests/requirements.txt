@@ -1,2 +1,4 @@
-# Only for tests/test_bihar_cache_manifests.py (skipped without it)
-PyYAML
+# CI deps for tests/ (pinned exactly; installed by .github/workflows/repo-tests.yml).
+# PyYAML is needed by tests/test_bihar_cache_manifests.py (skipped without it).
+pytest==8.4.2
+PyYAML==6.0.3
