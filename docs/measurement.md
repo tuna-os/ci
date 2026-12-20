@@ -57,9 +57,43 @@ which cannot see queue wait.
 | ci | 2 | 2 | 0.2 / 1.5 / 1.5 | 0.1 / 0.1 | 0 |
 
 Only 3 of 8 repos were covered; the one-day window is not the 7 days
-required before phase-1 runner changes. Still open on #1: widen the repo
-list, post the weekly
-summary, cross-check against the org Insights CSV.
+required before phase-1 runner changes.
+
+### 7-day per-job baseline (2026-12-20)
+
+Source: `ci-measure.yml` workflow_dispatch run
+[50603802717](https://github.com/tuna-os/ci/actions/runs/50603802717) on
+main (success), artifact `ci-measure` (`measure-summary.json`,
+generated_at 2026-12-20T08:48:40Z, window_days 7, job fan-out capped at
+40 runs/day/repo, so a sample).
+
+| repo | runs sampled | jobs | phantom excluded | wait p50 / p90 / max (min) | exec p50 / p90 (min) | exec total (runner-min) |
+|---|---|---|---|---|---|---|
+| tunaOS | 4387 | 2013 | 0 | 0.0 / 0.3 / 61.0 | 0.0 / 11.5 | 6745 |
+
+Top tunaOS runner-minutes by workflow, 2026-12-14..20 (summed from the
+per-day values):
+
+- Build Icefish: 2320.6
+- Build Bonito: 1155.4
+- Attest SBOMs: 605.0
+- Build Marlin: 333.7
+- Live Overlay Artifacts: 149.5
+- Build Flounder: 146.4
+- Test: 53.1
+- Post-Build LUKS E2E: 49.5
+- Randomized Tests: 48.8
+
+The rows for the other repos and the peak concurrency vs the 180 cap are
+in that run's artifact (90-day retention) and have not been copied here
+yet.
+
+Current state on #1. Done: 1-day baseline (2026-12-17); weekly
+`ci-measure.yml` schedule plus the first 7-day run (50603802717). Still
+open: copy the other repos' 7-day rows and the concurrency peak into this
+doc from the next scheduled Monday run; cross-check against the org
+Insights Actions Performance Metrics CSV export; the artifact keeps data
+for 90 days only and is not an append-only store yet.
 
 Since this baseline `measure.py` also emits, per run:
 - `runner_minutes` per repo, workflow and UTC day (per repo in the summary);
