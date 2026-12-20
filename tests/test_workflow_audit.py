@@ -1,3 +1,4 @@
+from unittest import mock
 import contextlib, importlib.util, io, pathlib, tempfile, unittest
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "workflow-audit.py"
@@ -108,6 +109,21 @@ class MainCancel(unittest.TestCase):
                 wa.main(["--dir", d])
             self.assertIn("max_parallel=['3']", buf.getvalue())
             self.assertIn("merge_group=True", buf.getvalue())
+
+    def test_unreadable_repo_is_error_row(self):
+        buf = io.StringIO()
+        with mock.patch.object(wa, "gh_lines", lambda path: None), \
+                contextlib.redirect_stdout(buf):
+            wa.main(["--repos", "r1", "--main-cancel"])
+        self.assertIn("r1: ERROR", buf.getvalue())
+
+    def test_fetch_failure_is_error_row(self):
+        buf = io.StringIO()
+        with mock.patch.object(wa, "gh_lines", lambda path: ["a.yml"]), \
+                mock.patch.object(wa, "fetch", lambda repo, name: ""), \
+                contextlib.redirect_stdout(buf):
+            wa.main(["--repos", "r1", "--main-cancel"])
+        self.assertIn("a.yml: ERROR", buf.getvalue())
 
 
 if __name__ == "__main__":
