@@ -76,3 +76,51 @@ class PartialRead(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Window(unittest.TestCase):
+    NOW = m.datetime(2026, 12, 20, 12, tzinfo=m.timezone.utc)
+
+    def test_since_until_inclusive(self):
+        self.assertEqual(m.window_days("2026-12-18", "2026-12-19", 7, self.NOW),
+                         ["2026-12-18", "2026-12-19"])
+
+    def test_since_only_runs_to_today(self):
+        self.assertEqual(m.window_days("2026-12-19", None, 7, self.NOW),
+                         ["2026-12-19", "2026-12-20"])
+
+    def test_default_days(self):
+        d = m.window_days(None, None, 3, self.NOW)
+        self.assertEqual(d, ["2026-12-18", "2026-12-19", "2026-12-20"])
+
+    def test_reversed_raises(self):
+        with self.assertRaises(ValueError):
+            m.window_days("2026-12-20", "2026-12-19", 7, self.NOW)
+
+
+class Fanout(unittest.TestCase):
+    def test_default_40(self):
+        todo, skip = m.fanout_runs(list(range(50)), 40)
+        self.assertEqual((len(todo), len(skip)), (40, 10))
+
+    def test_zero_is_no_cap(self):
+        todo, skip = m.fanout_runs(list(range(500)), 0)
+        self.assertEqual((len(todo), len(skip)), (500, 0))
+
+
+class Queued(unittest.TestCase):
+    def test_queued_series(self):
+        def q(c, s, e):
+            return {"repo": "a", "workflow": "ci",
+                    "created_at": f"2026-12-10T10:{c:02d}:00Z",
+                    "started_at": f"2026-12-10T10:{s:02d}:00Z",
+                    "completed_at": f"2026-12-10T10:{e:02d}:00Z"}
+        # job A waits 2..15 (queued in buckets 0 and 1); job B waits 0..1 (bucket 0)
+        series = m.concurrency_series([q(2, 15, 25), q(0, 1, 5)], 10, 180)
+        self.assertEqual([x["queued"] for x in series], [2, 1, 0])
+        self.assertEqual(series[0]["peak"], 1)
+
+    def test_markdown_peak_queued(self):
+        md = m.markdown({"repos": {}, "concurrency": {"peak": 1, "cap": 180,
+                                                      "peak_queued": 7}})
+        self.assertIn("Peak queued: **7**", md)

@@ -121,6 +121,15 @@ overnight waits from the surveys, so the sample misses the burst and
 the measurement gate (per-job confirmation of the collapse) is **not
 yet met**. Gap: overnight burst windows must be fully sampled.
 
+To sample the burst, dispatch the `CI measure` workflow with:
+`since=2026-12-18`, `until=2026-12-19`, `max_runs_per_day=0`,
+`repos=tunaOS,tuna-desktop,tunaos-packages,tuna-mail,escape-hatch,spindle,gtk-office-suite,ci,installer`
+(the 8 top repos plus installer). The report then includes per-bucket
+`queued` jobs and `peak_queued` next to running peak, so running jobs
+held below the cap while queued jobs pile up show directly. The gate
+stays open until that run's results are recorded here; no result is
+claimed yet.
+
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|
 | 12-18 04:52 | 136 | 11 | 16 | - |
