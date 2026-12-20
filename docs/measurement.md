@@ -144,6 +144,12 @@ from #25 (2026-12-18), not re-measured. Fill after each lane changes:
 | tuna-mail Build-Android | | | | | |
 | escape-hatch e2e nightly | | | | | |
 
+## Slot budget (issue #26)
+
+Principle, GUI-lane exception, funding sources and the slot-budget
+table: [slot-budget.md](slot-budget.md). No after-numbers exist yet;
+fill them with `scripts/slot-budget.py --org tuna-os --days 7`.
+
 ## Wait-polling and evidence-payload baseline (issue #32)
 
 Source: tuna-os/ci#32 (issue text; figures **unverified**, not

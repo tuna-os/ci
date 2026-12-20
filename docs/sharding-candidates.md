@@ -87,6 +87,8 @@ Paste as a comment on tuna-desktop#2057:
 - Current median: 42 / 22 / 16 min (ci wall 76 min). Expected wall (from #25, unverified): critical path ~42 -> ~20 min.
 - GUI lane with session state: Yes (marlin-vm, desktop-proofs hold compositor/display session state).
 - Priority: PR / merge-queue critical path.
+- Slot-budget trial (#26): internal-parallel: pending: CPU profile; larger-runner: pending: CPU profile; self-hosted: pending: CPU profile.
+- GUI/session lanes (marlin-vm, desktop-proofs) are eligible for the separate-runner exception, subject to the headroom rule in [slot-budget.md](slot-budget.md).
 - First measurement: record the long job's CPU profile (e.g. sample
   `top -b -d 5` or `/proc/stat` in a step alongside the job and upload the
   log) over 5+ runs. Baseline wall/runner-min:
@@ -113,6 +115,7 @@ Paste as a comment on spindle#1194:
 - Current median: 30 / 20 min (whole wall). Expected wall (from #25, unverified): ~12-15 / ~8 min.
 - GUI lane with session state: No (Rust; try cargo nextest / `cargo test` parallelism first).
 - Priority: PR critical path.
+- Slot-budget trial (#26): internal-parallel: pending: CPU profile; larger-runner: pending: CPU profile; self-hosted: pending: CPU profile.
 - First measurement: record the long job's CPU profile (e.g. sample
   `top -b -d 5` or `/proc/stat` in a step alongside the job and upload the
   log) over 5+ runs. Baseline wall/runner-min:
@@ -139,6 +142,8 @@ Paste as a comment on gtk-office-suite#3121:
 - Current median: 23 min cells, 32 min wall. Expected wall (from #25, unverified): ~14 min wall.
 - GUI lane with session state: Partly (per-document work; check whether each document needs its own display).
 - Priority: scheduled/daily stack plus PRs.
+- Slot-budget trial (#26): internal-parallel: pending: CPU profile; larger-runner: pending: CPU profile; self-hosted: pending: CPU profile.
+- Partly GUI/session: eligible for the separate-runner exception only for the display-bound part, subject to the headroom rule in [slot-budget.md](slot-budget.md).
 - First measurement: record the long job's CPU profile (e.g. sample
   `top -b -d 5` or `/proc/stat` in a step alongside the job and upload the
   log) over 5+ runs. Baseline wall/runner-min:
@@ -165,6 +170,7 @@ Paste as a comment on tuna-mail#99:
 - Current median: 30 min wall, legs 17/13/12 min. Expected wall (from #25, unverified): ~18 min wall.
 - GUI lane with session state: No (try `gradle --parallel` / build cache first).
 - Priority: PR critical path.
+- Slot-budget trial (#26): internal-parallel: pending: CPU profile; larger-runner: pending: CPU profile; self-hosted: pending: CPU profile.
 - First measurement: record the long job's CPU profile (e.g. sample
   `top -b -d 5` or `/proc/stat` in a step alongside the job and upload the
   log) over 5+ runs. Baseline wall/runner-min:
@@ -191,6 +197,7 @@ Paste as a comment on escape-hatch#301:
 - Current median: 40 min job, 48 min wall. Expected wall (from #25, unverified): ~15 min (after ci#18 scope).
 - GUI lane with session state: Unknown; check.
 - Priority: nightly, lowest priority.
+- Slot-budget trial (#26): internal-parallel: pending: CPU profile; larger-runner: pending: CPU profile; self-hosted: pending: CPU profile.
 - First measurement: record the long job's CPU profile (e.g. sample
   `top -b -d 5` or `/proc/stat` in a step alongside the job and upload the
   log) over 5+ runs. Baseline wall/runner-min:
