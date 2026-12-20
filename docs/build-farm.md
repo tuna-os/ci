@@ -184,9 +184,7 @@ incompatible with 1 maintainer + agents), not Woodpecker
   decision with data. Gate: James's faster/resilient/efficient
   verdict recorded in this repo.
 
-Open decisions for James: core cap for CI vs his work/Hives/
-Konflux on karnataka; Buildkite trial yes/no; whether release
-signing must be SLSA L3 (Konflux) or L2-ish attestations suffice.
+Decisions: [decisions/0001-build-farm.md](decisions/0001-build-farm.md).
 Multi-arch is not a priority (arm64 eventually, James 2026-12-17)
 — don't let it drive the farm choice. James is a CNCF maintainer
 (tuna-os is a side project) and asked whether free compute /

@@ -8,6 +8,9 @@ Full plan with baseline data: **hanthor/dotfiles#498**
 coordination summary; update the full plan there or migrate it here
 by decision in this repo.
 
+Build farm architecture decision:
+[decisions/0001-build-farm.md](decisions/0001-build-farm.md).
+
 ## Why
 
 - Hosted pool was **60 concurrent jobs and saturated** (60/60 on
