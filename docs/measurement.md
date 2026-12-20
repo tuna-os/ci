@@ -36,6 +36,9 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
   within runs). 300-cap biases busy repos recent.
 
+Sequenced self-hosted drain plan and its 2026-12-19 overnight baseline:
+[self-hosted-drain-plan.md](self-hosted-drain-plan.md).
+
 ## Per-job baseline (issue #1, phase 0)
 
 Source: `scripts/measure.py`, [data/summaries/2026-12-17.json](../data/summaries/2026-12-17.json)
