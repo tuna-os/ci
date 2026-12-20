@@ -94,7 +94,7 @@ Current state on #1. Done: 1-day baseline (2026-12-17); weekly
 open: copy the other repos' 7-day rows and the concurrency peak into this
 doc from the next scheduled Monday run; cross-check against the org
 Insights Actions Performance Metrics CSV export; the artifact keeps data
-for 90 days only and is not an append-only store yet.
+for 90 days only (see the data branch below for the durable copy).
 
 Since this baseline `measure.py` also emits, per run:
 - `runner_minutes` per repo, workflow and UTC day (per repo in the summary);
@@ -102,6 +102,21 @@ Since this baseline `measure.py` also emits, per run:
   time-weighted mean of concurrent sampled jobs, headroom against `--cap`
   (default 180) and `intervals_over_cap`. Because of the sampling cap this
   is a lower bound on true concurrency.
+
+Append-only store: on pushes from `main`, `ci-measure.yml` commits each run
+to the orphan branch `ci-measure-data` (never `main`), as github-actions[bot]
+with `github.token` only. Layout:
+- `summaries/<UTC date>.json`: the full `measure-summary.json`; the step fails
+  rather than overwrite an existing date.
+- `history.jsonl`: one compact line per run (`generated_at`, `window_days`,
+  per-repo summary fields without `runner_minutes`, concurrency
+  `peak`/`cap`/`intervals_over_cap`), written via `measure.py --jsonl`
+  (append mode only).
+Each summary and line carries `partial` and `read_errors`; a run where any
+GitHub read failed (exit 2) is not pushed, so an unreadable repo is never
+stored as a zero-activity week and the same-day rerun is not blocked.
+Dispatches from other refs stay report-only. The Insights CSV cross-check is
+still open: it needs an org-admin UI export.
 
 Tests: `python3 -m pytest tests/test_measure.py`.
 
