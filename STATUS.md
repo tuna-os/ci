@@ -29,6 +29,9 @@ status across docs.
 
 ## Self-hosted: bihar live, runner group fixed
 
+Architecture decision (2026-12-20, issue #7):
+[docs/decisions/0001-build-farm.md](docs/decisions/0001-build-farm.md).
+
 - Bihar ARC scale set **`tuna-ci-bihar` is live**: max 4 ephemeral
   dind runners, smoke job passed, ~1.7 TB free. Separate clusters
   per host (bihar/karnataka not merged); ARC on both is the
