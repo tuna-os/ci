@@ -1,0 +1,36 @@
+# Fork-refusing job-started hook + job-pod template for the karnataka scale
+# sets (drain plan step 6: "fork-refusing hook on every scale set").
+# Mounted at /opt/tuna-ci in the runner container and wired by
+# ACTIONS_RUNNER_HOOK_JOB_STARTED / ACTIONS_RUNNER_CONTAINER_HOOK_TEMPLATE in
+# the values files. Defense in depth: the workflow-level `runs-on` check
+# stays the primary boundary. Adjust the repo allowlist to the runner group's
+# selected repos before apply. Apply with resourcequota.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: tuna-ci-hooks, namespace: tuna-ci-karnataka}
+data:
+  job-started.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
+    deny() { echo "::error::tuna-ci-karnataka refused this job: $*" >&2; exit 1; }
+    case "${GITHUB_REPOSITORY:-}" in
+      tuna-os/tuna-desktop|tuna-os/gtk-office-suite|tuna-os/remora|tuna-os/hive-lite|tuna-os/installer|tuna-os/spindle|tuna-os/ci) ;;
+      *) deny "repository '${GITHUB_REPOSITORY:-}' not in karnataka group" ;;
+    esac
+    case "${GITHUB_EVENT_NAME:-}" in
+      push|workflow_dispatch|schedule) ;;
+      pull_request)
+        head=$(jq -r '.pull_request.head.repo.full_name // empty' "$GITHUB_EVENT_PATH")
+        [[ "$head" == "$GITHUB_REPOSITORY" ]] || deny "fork pull request" ;;
+      *) deny "event '${GITHUB_EVENT_NAME:-}' not allowed" ;;
+    esac
+    echo "tuna-ci-karnataka admitted ${GITHUB_EVENT_NAME} from ${GITHUB_REPOSITORY}"
+  # Explicit requests/limits for the per-job workflow pod (kubernetes mode
+  # creates one next to every runner pod). Counted by the namespace quota.
+  job-pod-template.yaml: |
+    spec:
+      containers:
+        - name: $job
+          resources:
+            requests: {cpu: "2", memory: 4Gi}
+            limits: {cpu: "4", memory: 8Gi}

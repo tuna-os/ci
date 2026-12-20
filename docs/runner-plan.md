@@ -56,7 +56,8 @@ ARC revive-vs-rebuild decision:
   self-hosted capacity. Optional; hosted may remain right for forks.
 - **Phase 4 — karnataka as second host + bihar relocation.**
   After bihar relocation/link re-measurement and karnataka disk
-  reclaim; add scale sets, re-balance. Separate clusters per
+  reclaim; add scale sets, re-balance (karnataka manifests staged:
+  [runners/karnataka/](../runners/karnataka/README.md)). Separate clusters per
   host (James, 2026-12-17), ARC on both.
 
 Each phase has a measurement gate: queue wait, runner-minutes, and
