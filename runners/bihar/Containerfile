@@ -25,11 +25,15 @@ RUN sed -i 's/^Components: main$/Components: main universe/' /etc/apt/sources.li
 # Pinned single-binary tools the tunaOS pipeline otherwise installs per job
 # (setup-yq, setup-just, install-oras.sh, cosign-installer, download-syft).
 RUN set -eux; cd /tmp; \
-    curl -fsSLo /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"; \
-    curl -fsSL "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C /usr/local/bin just; \
-    curl -fsSL "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin oras; \
-    curl -fsSLo /usr/local/bin/cosign "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"; \
-    curl -fsSL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/syft_${SYFT_VERSION#v}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin syft; \
+    dl() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30 "$@"; }; \
+    dl -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"; \
+    dl -o just.tgz "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz"; \
+    tar -xzf just.tgz -C /usr/local/bin just; rm -f just.tgz; \
+    dl -o oras.tgz "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz"; \
+    tar -xzf oras.tgz -C /usr/local/bin oras; rm -f oras.tgz; \
+    dl -o /usr/local/bin/cosign "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"; \
+    dl -o syft.tgz "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/syft_${SYFT_VERSION#v}_linux_amd64.tar.gz"; \
+    tar -xzf syft.tgz -C /usr/local/bin syft; rm -f syft.tgz; \
     chmod +x /usr/local/bin/yq /usr/local/bin/cosign; \
     podman --version; buildah --version; skopeo --version; jq --version; \
     yq --version; just --version; oras version; cosign version; syft version
@@ -46,7 +50,8 @@ RUN printf 'root:1:65535\nrunner:1:1000\nrunner:1002:64534\n' | tee /etc/subuid 
  && printf '[containers]\ncgroups = "disabled"\n[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' > /etc/containers/containers.conf \
  && touch /etc/containers/nodocker
 WORKDIR /home/runner
-RUN curl -fsSL "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" | tar -xz \
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30 -o /tmp/actions-runner.tgz "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" \
+ && tar -xzf /tmp/actions-runner.tgz && rm -f /tmp/actions-runner.tgz \
  && ./bin/installdependencies.sh && rm -rf /var/lib/apt/lists/* \
  && chown -R runner:runner /home/runner
 COPY registries.conf.d/mirror.conf /etc/containers/registries.conf.d/mirror.conf

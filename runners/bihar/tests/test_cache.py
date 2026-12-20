@@ -84,6 +84,15 @@ class Cache(unittest.TestCase):
         self.assertNotIn("blocked", t)
         self.assertIn("registries.conf.d/mirror.conf", open(p("Containerfile")).read())
 
+    def test_containerfile_downloads_retry_and_no_pipes(self):
+        t = open(p("Containerfile")).read()
+        self.assertNotRegex(t, r"curl[^\n]*\|\s*tar")
+        for line in t.splitlines():
+            if "curl -" in line and "github.com" in line:
+                self.assertIn("--retry 5 --retry-all-errors", line)
+        self.assertIn("dl()", t)
+        self.assertIn("--connect-timeout 30", t)
+
     def test_warm_bases_pinned_by_digest(self):
         cm = next(d for d in docs(p("cache/warm.yaml")) if d["kind"] == "ConfigMap")
         lines = [l for l in cm["data"]["pinned-bases.txt"].splitlines() if l and not l.startswith("#")]
