@@ -1,0 +1,64 @@
+name: Slot budget
+# Issue #26: report-only measurement of job counts and peak concurrent
+# jobs against the hosted cap. Fills the table in docs/slot-budget.md.
+#
+# Auth: default github.token only, no secrets. Repos it cannot read are
+# reported as ERROR lines (partial results, exit 2) plus a run warning.
+on:
+  schedule:
+    - cron: "23 14 * * 1"  # Mondays 14:23 UTC
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Look-back window in days"
+        default: "7"
+        required: false
+      cap:
+        description: "Concurrency cap to compare peak against"
+        default: "180"
+        required: false
+permissions: {}
+concurrency:
+  group: slot-budget
+  cancel-in-progress: false
+jobs:
+  slot-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Run slot budget (report only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '7' }}
+          CAP: ${{ inputs.cap || '180' }}
+        run: |
+          set -o pipefail
+          rc=0
+          python3 -I -u scripts/slot-budget.py --org tuna-os --days "$DAYS" --cap "$CAP" 2>&1 | tee slot-budget.md || rc=$?
+          rc_json=0
+          python3 -I -u scripts/slot-budget.py --org tuna-os --days "$DAYS" --cap "$CAP" --json > slot-budget.json || rc_json=$?
+          if [ "$rc" -eq 2 ] || [ "$rc_json" -eq 2 ]; then
+            echo "::warning::slot-budget: some repos could not be read with the default token; results are partial"
+            [ "$rc" -le 2 ] && [ "$rc_json" -le 2 ] && exit 0
+          fi
+          [ "$rc" -ne 0 ] && exit "$rc"
+          exit "$rc_json"
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f slot-budget.md ]; then
+            cat slot-budget.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: slot-budget
+          path: |
+            slot-budget.md
+            slot-budget.json
+          retention-days: 90
+          if-no-files-found: ignore

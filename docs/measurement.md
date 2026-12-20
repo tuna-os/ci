@@ -177,6 +177,8 @@ from #25 (2026-12-18), not re-measured. Fill after each lane changes:
 Principle, GUI-lane exception, funding sources and the slot-budget
 table: [slot-budget.md](slot-budget.md). No after-numbers exist yet;
 fill them with `scripts/slot-budget.py --org tuna-os --days 7`.
+The table is filled from the `slot-budget` workflow's artifact
+(`workflow_dispatch` or the weekly run).
 
 ## Wait-polling and evidence-payload baseline (issue #32)
 
