@@ -39,6 +39,9 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
 Sequenced self-hosted drain plan and its 2026-12-19 overnight baseline:
 [self-hosted-drain-plan.md](self-hosted-drain-plan.md).
 
+Runner-min per merged PR baseline and weekly buzzsaw snapshot:
+[buzzsaw-snapshot.md](buzzsaw-snapshot.md).
+
 ## Per-job baseline (issue #1, phase 0)
 
 Source: `scripts/measure.py`, [data/summaries/2026-12-17.json](../data/summaries/2026-12-17.json)
