@@ -38,6 +38,18 @@ Append one row per weekly snapshot (compare against the baseline above).
 | 2026-12-18 (baseline) | tuna-desktop | 187 | 52 | 322 | 2.27 |
 | 2026-12-18 (baseline) | tunaOS | 240 | 149 | 583 | 1.69 |
 | 2026-12-18 (baseline) | gtk-office-suite | 232 | 162 | 440 | 1.75 |
+| 2026-12-20 (window 12-13→12-20, dispatched run 50612384154) | gtk-office-suite | 264 | 126 | 485 | 1.97 |
 
-Out of scope here: unstick dry-run review with hive-lite, queue decision
-(revisit after #2067/#2068 land and heads/PR is re-measured).
+- The tuna-desktop and tunaOS rows from that run are in its 90-day
+  `buzzsaw-snapshot` artifact and are not copied yet.
+- gtk-office-suite `diagnose` failed on a transient GitHub 500 in that run,
+  so the script now retries each failed command once
+  (`BUZZSAW_RETRY_DELAY`, default 60s; first attempt's stderr kept in
+  `<repo>.<cmd>.err.1`).
+
+## Remaining for #54
+
+- Accumulate 3–4 weekly Monday rows and compare them against the baseline.
+- Review the unstick dry-run once with hive-lite (tuna-os/hive-lite#141).
+- Revisit the queue decision after #2067/#2068 land and heads/PR is
+  re-measured.

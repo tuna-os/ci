@@ -16,6 +16,11 @@ buzzsaw-snapshot). Needs `buzzsaw` on PATH (or BUZZSAW_BIN) and GH_TOKEN.
   --dry-run   print the commands, run nothing, write nothing
   --help      show this help
 
+A command that exits non-zero is retried once after BUZZSAW_RETRY_DELAY
+seconds (default 60) to ride out transient GitHub 5xx errors. The first
+attempt's stderr is kept in <repo>.<cmd>.err.1; only a failed retry counts
+as a failure (exit 2).
+
 Default repos: tuna-os/tuna-desktop tuna-os/tunaOS tuna-os/gtk-office-suite
 Exit 2: some repos failed (partial results). See docs/buzzsaw-snapshot.md.
 USAGE
@@ -41,6 +46,8 @@ case "$days" in ''|*[!0-9]*) echo "--days must be a positive integer" >&2; exit 
 [ -n "$end" ] || end=$(date -u +%F)
 start=$(date -u -d "$end - $days days" +%F) || { echo "bad --end date" >&2; exit 64; }
 bin="${BUZZSAW_BIN:-buzzsaw}"
+delay="${BUZZSAW_RETRY_DELAY:-60}"
+case "$delay" in ''|*[!0-9]*) echo "BUZZSAW_RETRY_DELAY must be a non-negative integer" >&2; exit 64 ;; esac
 
 rc=0
 for repo in $repos; do
@@ -52,10 +59,16 @@ for repo in $repos; do
       continue
     fi
     mkdir -p "$out/$end"
-    "$bin" "${args[@]}" > "$out/$end/$slug.$cmd.txt" 2> "$out/$end/$slug.$cmd.err" || {
-      echo "::warning::buzzsaw $cmd failed for $repo" >&2
-      rc=2
-    }
+    o="$out/$end/$slug.$cmd"
+    if ! "$bin" "${args[@]}" > "$o.txt" 2> "$o.err"; then
+      mv "$o.err" "$o.err.1"
+      echo "::warning::buzzsaw $cmd failed for $repo; retrying once in ${delay}s" >&2
+      sleep "$delay"
+      "$bin" "${args[@]}" > "$o.txt" 2> "$o.err" || {
+        echo "::warning::buzzsaw $cmd failed for $repo after retry" >&2
+        rc=2
+      }
+    fi
   done
 done
 exit "$rc"
