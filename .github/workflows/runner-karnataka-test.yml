@@ -16,4 +16,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: pip install pyyaml pytest && python3 -m pytest runners/karnataka/tests
+        with:
+          persist-credentials: false
+      - run: pip install -r runners/karnataka/tests/requirements.txt && python3 -m pytest runners/karnataka/tests
