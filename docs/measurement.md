@@ -168,6 +168,17 @@ Re-measure with `scripts/wait-audit.py`. **After-measurement: pending
 rollout** (>=7 days; job-min/day, jobs/run, peak concurrent slots,
 wall critical path, failure rate). No after-numbers yet.
 
+## bihar ARC Android experiment (issue #12)
+
+Protocol, switch, collection commands, rollback and stop conditions:
+[bihar-android-experiment.md](bihar-android-experiment.md). No runs
+measured yet; the hosted baseline is not in this repo, so it is blank.
+
+| Arm | n | Median wall | Median queue | Failure rate | Upload share | Date |
+|---|---|---|---|---|---|---|
+| hosted | | | | | | |
+| bihar | | | | | | |
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
