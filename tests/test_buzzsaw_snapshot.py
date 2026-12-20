@@ -1,4 +1,4 @@
-import pathlib, subprocess, unittest
+import pathlib, subprocess, tempfile, unittest
 
 S = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "buzzsaw-snapshot.sh"
 ENV = {"PATH": "/usr/bin:/bin"}
@@ -27,6 +27,45 @@ class Snapshot(unittest.TestCase):
     def test_bad_args(self):
         self.assertNotEqual(run("--days", "x").returncode, 0)
         self.assertNotEqual(run("--bogus").returncode, 0)
+
+
+class Retry(unittest.TestCase):
+    """A failed buzzsaw command is retried once; only a failed retry is rc=2."""
+
+    def go(self, stub_body, delay="0"):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            stub = d / "stub"
+            stub.write_text("#!/bin/bash\n" + stub_body.replace("@D", str(d)))
+            stub.chmod(0o755)
+            r = subprocess.run(
+                ["bash", str(S), "--repos", "o/r", "--end", "2026-12-18",
+                 "--out-dir", str(d / "out")],
+                capture_output=True, text=True,
+                env={**ENV, "BUZZSAW_BIN": str(stub), "BUZZSAW_RETRY_DELAY": delay})
+            out = d / "out" / "2026-12-18"
+            return r, sorted(p.name for p in out.iterdir()) if out.exists() else [], out
+
+    def test_fail_once_then_succeed(self):
+        r, files, out = self.go(
+            'n=@D/$1.n; c=$(cat $n 2>/dev/null || echo 0); echo $((c+1)) > $n\n'
+            '[ "$c" -ge 1 ] && { echo ok; exit 0; }\necho boom >&2; exit 1\n')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("o_r.measure.err.1", files)
+        self.assertIn("o_r.diagnose.err.1", files)
+
+    def test_always_fails_exits_2(self):
+        r, files, _ = self.go("echo boom >&2; exit 1\n")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("o_r.measure.err.1", files)
+
+    def test_success_has_no_retry_file(self):
+        r, files, _ = self.go("echo ok\n")
+        self.assertEqual(r.returncode, 0)
+        self.assertFalse([f for f in files if f.endswith(".err.1")])
+
+    def test_bad_delay_exits_64(self):
+        self.assertEqual(self.go("echo ok\n", delay="abc")[0].returncode, 64)
 
 
 class BuildRefPin(unittest.TestCase):
