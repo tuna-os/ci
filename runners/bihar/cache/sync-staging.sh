@@ -33,8 +33,11 @@ alert() {
 
 shopt -s nullglob
 for rec in "$RECORDS_DIR"/pending/*.json; do
-  repo=$(jq -er .repo "$rec"); digest=$(jq -er .digest "$rec"); tag=$(jq -er .tag "$rec")
-  identity=$(jq -er .identity "$rec"); issuer=$(jq -er .issuer "$rec")
+  # Malformed records must alert and not abort the run (set -e is off inside `if !`).
+  if ! { repo=$(jq -er .repo "$rec") && digest=$(jq -er .digest "$rec") && tag=$(jq -er .tag "$rec") &&
+         identity=$(jq -er .identity "$rec") && issuer=$(jq -er .issuer "$rec"); }; then
+    alert "malformed record $rec"; fails=$((fails+1)); continue
+  fi
   [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { alert "bad digest in $rec"; fails=$((fails+1)); continue; }
   src="$STAGING_HOST/staging/$repo@$digest"
   dst="ghcr.io/$repo@$digest"
@@ -55,7 +58,7 @@ for rec in "$RECORDS_DIR"/pending/*.json; do
     # copy them explicitly when present so the GHCR verify below works either way.
     ( for suf in sig att; do
       t="sha256-${digest#sha256:}.$suf"
-      if skopeo inspect --raw --src-cert-dir /etc/staging-ca --creds "$STAGING_USER:$STAGING_PASS" "docker://$STAGING_HOST/staging/$repo:$t" >/dev/null 2>&1; then
+      if skopeo inspect --raw --cert-dir /etc/staging-ca --creds "$STAGING_USER:$STAGING_PASS" "docker://$STAGING_HOST/staging/$repo:$t" >/dev/null 2>&1; then
         skopeo copy --all --retry-times 3 --src-creds "$STAGING_USER:$STAGING_PASS" \
           --src-cert-dir /etc/staging-ca --dest-creds "$GHCR_USER:$GHCR_TOKEN" \
           "docker://$STAGING_HOST/staging/$repo:$t" "docker://ghcr.io/$repo:$t" || exit 1
@@ -78,9 +81,12 @@ done
 
 now=$(date +%s)
 for rec in "$RECORDS_DIR"/pending/*.json; do
-  age=$(( (now - $(jq -er .recorded_at "$rec")) / 3600 ))
+  if ! recorded_at=$(jq -er .recorded_at "$rec") || [[ ! $recorded_at =~ ^[0-9]+$ ]]; then
+    alert "malformed record $rec (recorded_at)"; fails=$((fails+1)); continue
+  fi
+  age=$(( (now - recorded_at) / 3600 ))
   if (( age >= MAX_AGE_HOURS )); then
-    alert "staging age ${age}h >= ${MAX_AGE_HOURS}h, unpublished: $(jq -r '.repo+"@"+.digest' "$rec")"
+    alert "staging age ${age}h >= ${MAX_AGE_HOURS}h, unpublished: $(basename "$rec")"
     fails=$((fails+1))
   fi
 done

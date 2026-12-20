@@ -17,7 +17,9 @@ data:
   config.json: |
     {
       "distSpecVersion": "1.1.0",
-      "storage": {"rootDirectory": "/var/lib/registry", "gc": true, "gcDelay": "1h"},
+      "storage": {"rootDirectory": "/var/lib/registry", "gc": true, "gcDelay": "1h",
+        "retention": {"policies": [{"repositories": ["**"], "deleteReferrers": false,
+          "deleteUntagged": false, "keepTags": [{"patterns": [".*"]}]}]}},
       "http": {
         "address": "0.0.0.0", "port": "5000",
         "accessControl": {
@@ -131,7 +133,7 @@ spec:
             - {name: auth, mountPath: /auth, readOnly: true}
             - {name: tls, mountPath: /tls, readOnly: true}
             - {name: data, mountPath: /var/lib/registry}
-          readinessProbe: {httpGet: {path: /v2/, port: 5000, scheme: HTTPS}}
+          readinessProbe: {httpGet: {path: /readyz, port: 5000, scheme: HTTPS}}
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits: {memory: 2Gi}
@@ -166,7 +168,7 @@ spec:
   selector: {app: zot-staging}
   ports: [{port: 5000, targetPort: 5000}]
 ---
-# Staging reachable only from runner + sync namespaces.
+# Staging reachable only from the runner namespace (runners + staging-sync both run there).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: zot-staging-ingress, namespace: tuna-ci-cache}
@@ -175,7 +177,6 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: {matchLabels: {app: staging-sync}}
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: tuna-ci-bihar}
       ports: [{port: 5000}]

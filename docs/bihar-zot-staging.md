@@ -28,9 +28,11 @@ now keep a direct push.
 ## Before applying (not in git)
 
 - Secrets: `zot-staging-htpasswd` (users `build` push-only, `sync`
-  read-only), `zot-staging-tls` (cert-manager internal CA; the sync job
-  trusts it via `tls.crt`), `staging-sync-creds`, `ghcr-sync-token`,
-  `sync-alert`.
+  read-only), `zot-staging-tls` (cert-manager internal CA), and in
+  `tuna-ci-bihar` (where the sync CronJob and `staging-records` PVC live, so
+  runner pods can mount the records): `zot-staging-ca` (key `ca.crt`, the CA
+  from `zot-staging-tls`; the leaf `tls.crt` is not a trust anchor),
+  `staging-sync-creds`, `ghcr-sync-token`, `sync-alert`.
 - Pin the sync job image by digest; check the mirror's `docker.io`
   rewrite and the zot sync schema against the zot version deployed.
 - Runner image must be rebuilt (it now carries `mirror.conf`). The mirror
