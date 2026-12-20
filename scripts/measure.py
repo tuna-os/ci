@@ -108,8 +108,19 @@ def concurrency_series(jobs, interval_min=60, cap=180):
 
 def markdown(summary):
     """Short markdown report: wait and runner-minutes by repo/workflow, peak vs cap."""
+    def mm(d, keys):
+        return " / ".join(str((d or {}).get(k)) for k in keys)
     lines = [f"## CI measurement ({summary.get('window_days')} days)", "",
-             "| repo | workflow | jobs | wait p50 (min) | wait p90 (min) | runner-min |",
+             "| repo | runs sampled | jobs | phantom excluded | wait p50/p90/max (min) "
+             "| exec p50/p90 (min) | exec total (runner-min) |",
+             "|---|---|---|---|---|---|---|"]
+    for repo, r in summary.get("repos", {}).items():
+        lines.append(f"| {repo} | {r.get('runs_sampled', 0)} | {r.get('jobs', 0)} "
+                     f"| {r.get('phantom_excluded', 0)} "
+                     f"| {mm(r.get('queue_wait_min'), ('p50', 'p90', 'max'))} "
+                     f"| {mm(r.get('exec_min'), ('p50', 'p90'))} "
+                     f"| {(r.get('exec_min') or {}).get('total', 0)} |")
+    lines += ["", "| repo | workflow | jobs | wait p50 (min) | wait p90 (min) | runner-min |",
              "|---|---|---|---|---|---|"]
     for repo, r in summary.get("repos", {}).items():
         waits = r.get("workflow_wait_min", {})
@@ -125,6 +136,17 @@ def markdown(summary):
               "Sampled jobs only: a lower bound."]
     return "\n".join(lines) + "\n"
 
+def append_jsonl(path, summary):
+    """Append one compact line per run (append mode only, never truncates)."""
+    c = summary.get("concurrency", {})
+    rec = {"generated_at": summary.get("generated_at"),
+           "window_days": summary.get("window_days"),
+           "repos": {k: {f: v[f] for f in v if f not in ("runner_minutes", "workflow_wait_min")}
+                     for k, v in summary.get("repos", {}).items()},
+           "concurrency": {k: c.get(k) for k in ("peak", "cap", "intervals_over_cap")}}
+    with open(path, "a") as f:
+        f.write(json.dumps(rec, separators=(",", ":")) + "\n")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", default="tuna-os")
@@ -133,6 +155,8 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--markdown", default=None,
                     help="also write a markdown report to this path")
+    ap.add_argument("--jsonl", default=None,
+                    help="append one compact JSON line for this run to this path")
     ap.add_argument("--interval-min", type=int, default=60,
                     help="concurrency series bucket size")
     ap.add_argument("--cap", type=int, default=180,
@@ -198,6 +222,8 @@ def main():
         open(a.out, "w").write(text + "\n")
     if a.markdown:
         open(a.markdown, "w").write(markdown(summary))
+    if a.jsonl:
+        append_jsonl(a.jsonl, summary)
     print(text)
     if READ_ERRORS:
         print(f"measure: {len(READ_ERRORS)} reads failed; results are partial",
