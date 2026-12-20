@@ -31,8 +31,8 @@ jobs:
       - name: pytest
         run: python3 -m pytest tests -q
       - name: kubeconform (offline)
-        # Helm values files have no kind; only real manifests are checked.
+        # Helm values and the k3s registries config have no kind; only k8s manifests are checked.
         run: |
           go install github.com/yannh/kubeconform/cmd/kubeconform@v0.6.7
-          find runners/bihar -name '*.yaml' ! -name 'values*.yaml' -print0 \
+          find runners/bihar -name '*.yaml' ! -name 'values*.yaml' ! -name 'k3s-registries.yaml' -print0 \
             | xargs -0 "$(go env GOPATH)/bin/kubeconform" -ignore-missing-schemas -summary
