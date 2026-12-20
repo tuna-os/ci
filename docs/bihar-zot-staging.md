@@ -41,6 +41,11 @@ now keep a direct push.
 - Build jobs must write the record file; that workflow change lives with
   the build repos and is not in this slice.
 
+## Apply, rollback, measure
+
+Step-by-step apply order, per-step prerequisites and rollback, and the
+measurement protocol: [runners/bihar/cache/README.md](../runners/bihar/cache/README.md#zot-mirror--staging-ci14).
+
 ## Not in this slice (needs the cluster)
 
 Acceptance measurements: repeated base pull served locally (zot logs),

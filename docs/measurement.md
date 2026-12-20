@@ -309,6 +309,21 @@ Manifests: `runners/bihar/cache/`. Protocol: its README. Not yet applied.
 | all | warm pull time share (<10% target) | | |
 | all | 4-way concurrent-writer validation | | |
 
+## ci#14 bihar zot mirror + staging (pending)
+
+Manifests: `runners/bihar/cache/` (`zot.yaml`, `warm.yaml`, `sync.yaml`).
+Apply and protocol: [runners/bihar/cache/README.md](../runners/bihar/cache/README.md#zot-mirror--staging-ci14).
+Not yet applied; no numbers recorded.
+
+| Metric | Baseline (before) | After | Source |
+|---|---|---|---|
+| Repeated base pull served locally | not yet applied | not yet applied | zot-mirror access log |
+| Bytes/job (network rx/tx), n>=8 per lane | not yet applied | not yet applied | pod/node network counters |
+| Push step wall: staging vs direct GHCR, n>=8 | not yet applied | not yet applied | build job logs |
+| Async sync duration and bytes (changed layers only) | n/a | not yet applied | staging-sync job logs |
+| Layer size zstd vs gzip | not yet applied | not yet applied | `skopeo inspect --raw` |
+| Link-failed jobs per month (target 0) | not yet applied | not yet applied | run logs |
+
 ## Larger-runner trial (#9)
 
 Protocol, budget cap and decision rule:
