@@ -134,20 +134,52 @@ def concurrency_series(jobs, interval_min=60, cap=180):
         b = be
     return series
 
+RUN_CAP = 1000  # GitHub returns at most 1,000 results per runs-list query
+
+
+def list_day_runs(gh_fn, org, repo, day, cap=RUN_CAP):
+    """Completed runs created on `day`; split by hour when the day hits the cap.
+
+    Returns (runs, truncated) where truncated lists the days/hours that
+    still returned `cap` results, so a capped sample is never complete.
+    """
+    def query(created):
+        runs = []
+        for page in gh_fn(f"repos/{org}/{repo}/actions/runs"
+                          f"?status=completed&created={created}&per_page=100"):
+            runs += page.get("workflow_runs", [])
+        return runs
+    runs = query(day)
+    if len(runs) < cap:
+        return runs, []
+    seen, merged, truncated = set(), [], []
+    for h in range(24):
+        hour = f"{day}T{h:02d}:00:00Z..{day}T{h:02d}:59:59Z"
+        hruns = query(hour)
+        if len(hruns) >= cap:
+            truncated.append(f"{day}T{h:02d}")
+        for r in hruns:
+            if r["id"] not in seen:
+                seen.add(r["id"])
+                merged.append(r)
+    return merged, truncated
+
+
 def markdown(summary):
     """Short markdown report: wait and runner-minutes by repo/workflow, peak vs cap."""
     def mm(d, keys):
         return " / ".join(str((d or {}).get(k)) for k in keys)
     lines = [f"## CI measurement ({summary.get('window_days')} days)", "",
              "| repo | runs sampled | jobs | phantom excluded | wait p50/p90/max (min) "
-             "| exec p50/p90 (min) | exec total (runner-min) |",
-             "|---|---|---|---|---|---|---|"]
+             "| exec p50/p90 (min) | exec total (runner-min) | truncated days |",
+             "|---|---|---|---|---|---|---|---|"]
     for repo, r in summary.get("repos", {}).items():
         lines.append(f"| {repo} | {r.get('runs_sampled', 0)} | {r.get('jobs', 0)} "
                      f"| {r.get('phantom_excluded', 0)} "
                      f"| {mm(r.get('queue_wait_min'), ('p50', 'p90', 'max'))} "
                      f"| {mm(r.get('exec_min'), ('p50', 'p90'))} "
-                     f"| {(r.get('exec_min') or {}).get('total', 0)} |")
+                     f"| {(r.get('exec_min') or {}).get('total', 0)} "
+                     f"| {', '.join(r.get('truncated_days', [])) or '-'} |")
     lines += ["", "| repo | workflow | jobs | wait p50 (min) | wait p90 (min) | runner-min |",
              "|---|---|---|---|---|---|"]
     for repo, r in summary.get("repos", {}).items():
@@ -232,12 +264,11 @@ def main():
         fanned, skipped = 0, 0
         rjobs = []
         wf_waits = {}
-        # slice by day to stay under 1,000-run cap per query
+        truncated_days = []
+        # slice by day (hourly when capped) to stay under 1,000-run cap per query
         for day in days:
-            runs = []
-            for page in gh(f"repos/{a.org}/{repo}/actions/runs"
-                           f"?status=completed&created={day}&per_page=100"):
-                runs += page.get("workflow_runs", [])
+            runs, trunc = list_day_runs(gh, a.org, repo, day)
+            truncated_days += trunc
             nruns += len(runs)
             todo, skip = fanout_runs(runs, a.max_runs_per_day)
             skipped += len(skip)
@@ -272,7 +303,8 @@ def main():
                   f"elapsed={(time.monotonic() - t0) / 60:.1f}min", file=sys.stderr)
         summary["repos"][repo] = {
             "runs_sampled": nruns, "runs_fanned_out": fanned,
-            "runs_skipped": skipped, "jobs": njobs, "phantom_excluded": phantom,
+            "runs_skipped": skipped, "truncated_days": truncated_days,
+            "jobs": njobs, "phantom_excluded": phantom,
             "queue_wait_min": {"p50": pct(waits, 50), "p90": pct(waits, 90),
                                "max": round(max(waits), 1) if waits else None},
             "exec_min": {"p50": pct(execs, 50), "p90": pct(execs, 90),
