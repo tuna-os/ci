@@ -1,4 +1,4 @@
-# Status — 2026-12-17
+# Status — 2026-12-19
 
 Single dated source of current state for this repo. README and docs
 link here; dated research docs keep their original figures as
@@ -21,9 +21,12 @@ status across docs.
   6.9 h (protected image installer). Running jobs crossed the old
   ceiling the same afternoon: **71 jobs ~13:55 EST, then 113 API
   jobs across 45 active runs at 15:22 EST — first count over
-  100**, using the 180 headroom. The hard-60-ceiling /
-  fair-use-throttling hypothesis is refuted; issue #2 closed
-  2026-12-17 with evidence, scaling toward 180 tracked in #8/#1.
+  100**, using the 180 headroom. The 2026-12-17 "hard-60-ceiling /
+  fair-use-throttling refuted" verdict was **superseded**: issue #2
+  was **reopened 2026-12-19** after an overnight collapse (running
+  jobs <=57 while 675-1,044 jobs queued, after 136 proven 2026-12-18).
+  Throttling/starvation is again the leading, unproven hypothesis;
+  characterization in [docs/measurement.md](docs/measurement.md#hosted-pool-collapse-2026-12-19-issue-2).
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
