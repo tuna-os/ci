@@ -12,8 +12,16 @@ is self-hosted if its labels contain 'self-hosted' or its
 runner_group_name is set and not 'GitHub Actions'.
 
 Usage: scripts/slot-budget.py [--org tuna-os] [--repos a,b] [--days 7]
-                              [--cap 180] [--json]
+                              [--cap 180] [--json] [--max-runs-per-repo N]
+                              [--out-md FILE] [--out-json FILE]
+                              [--dump-jobs FILE]
        scripts/slot-budget.py --jobs-file jobs.jsonl [--json]
+One live invocation fetches once and can write all three outputs.
+--dump-jobs appends each record to FILE as it is fetched (flushed per
+repo) so a cut-short run still leaves data; re-read it with --jobs-file.
+Fetch problems (including --max-runs-per-repo truncation) are written to
+the dump as {"error": "..."} lines and shown in the report as partial.
+Progress goes to stderr.
 Offline input: one JSON object per line with repo, workflow, run_id,
 started_at, completed_at, optional labels (list) and runner_group_name.
 A run with no hosted jobs may be given as a line with only repo,
@@ -27,6 +35,7 @@ DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
                  "escape-hatch,gtk-office-suite,tunaos-packages")
 HOSTED_GROUP = "GitHub Actions"
 RETRY_DELAYS = (2, 5, 10)
+RATE_DELAYS = (10, 30, 60)  # rate-limit (403/429) backoff, <= ~60s
 
 
 class FetchError(Exception):
@@ -139,7 +148,10 @@ def table(title, rows):
 
 def render(a):
     o = a["org"]
-    return "\n\n".join([
+    note = []
+    if a.get("errors"):
+        note = ["**PARTIAL RESULTS:**\n\n" + "\n".join(f"- {e}" for e in a["errors"])]
+    return "\n\n".join(note + [
         "### Org-wide hosted concurrency\n\n"
         f"- cap: {o['cap']}\n- peak concurrent hosted jobs: {o['peak']} "
         f"(at {o['peak_at']})\n- p95 concurrency (time-weighted): {o['p95']}\n"
@@ -149,14 +161,18 @@ def render(a):
 
 
 def gh(path):
-    for delay in (*RETRY_DELAYS, None):
+    transient, limited = list(RETRY_DELAYS), list(RATE_DELAYS)
+    while True:
         r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
         if not r.returncode:
             break
         e = r.stderr.lower()
-        if delay is None or not ("http 5" in e or "timeout" in e or "timed out" in e):
+        if "rate limit" in e and limited:
+            time.sleep(limited.pop(0))
+        elif ("http 5" in e or "timeout" in e or "timed out" in e) and transient:
+            time.sleep(transient.pop(0))
+        else:
             raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")
-        time.sleep(delay)
     try:
         return json.loads(r.stdout)
     except ValueError as e:
@@ -175,7 +191,8 @@ def paged(path, key):
         page += 1
 
 
-def live_jobs(org, repo, days, errors):
+def live_jobs(org, repo, days, errors, max_runs=0, progress=None):
+    progress = progress or (lambda m: None)
     today = dt.datetime.now(dt.timezone.utc).date()
     runs = {}
     for i in range(days + 1):  # one query per UTC day (API caps each query)
@@ -186,7 +203,13 @@ def live_jobs(org, repo, days, errors):
                 runs.setdefault(r["id"], r)
         except FetchError as e:
             errors.append(str(e))
-    for r in runs.values():
+    total = len(runs)
+    if max_runs and total > max_runs:
+        errors.append(f"{repo}: truncated to {max_runs} of {total} runs (partial)")
+    progress(f"{repo}: {min(total, max_runs) if max_runs else total} runs to fetch")
+    for n, r in enumerate(list(runs.values())[:max_runs or None], 1):
+        if n % 100 == 0:
+            progress(f"{repo}: {n} runs done")
         base = {"repo": repo, "workflow": r.get("name", "?"), "run_id": r["id"]}
         try:
             js = paged(f"repos/{org}/{repo}/actions/runs/{r['id']}/jobs", "jobs")
@@ -209,16 +232,52 @@ def main(argv=None):
     ap.add_argument("--cap", type=int, default=180)
     ap.add_argument("--jobs-file", help="offline JSONL input (see module doc)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--out-md", help="write the markdown report to FILE")
+    ap.add_argument("--out-json", help="write the JSON report to FILE")
+    ap.add_argument("--dump-jobs", help="append fetched records to FILE as JSONL")
+    ap.add_argument("--max-runs-per-repo", type=int, default=0,
+                    help="fetch jobs for at most N runs per repo (0 = all)")
     args = ap.parse_args(argv)
     errors, jobs = [], []
     if args.jobs_file:
         with open(args.jobs_file) as f:
-            jobs = [json.loads(line) for line in f if line.strip()]
+            for line in f:
+                if line.strip():
+                    rec = json.loads(line)
+                    if "error" in rec:
+                        errors.append(rec["error"])
+                    else:
+                        jobs.append(rec)
     else:
-        for repo in filter(None, args.repos.split(",")):
-            jobs += live_jobs(args.org, repo, args.days, errors)
+        def progress(m):
+            print(m, file=sys.stderr, flush=True)
+        dump = open(args.dump_jobs, "a") if args.dump_jobs else None
+        try:
+            for repo in filter(None, args.repos.split(",")):
+                n_err = len(errors)
+                for rec in live_jobs(args.org, repo, args.days, errors,
+                                     args.max_runs_per_repo, progress):
+                    jobs.append(rec)
+                    if dump:
+                        dump.write(json.dumps(rec) + "\n")
+                if dump:
+                    for e in errors[n_err:]:
+                        dump.write(json.dumps({"error": e}) + "\n")
+                    dump.flush()
+        finally:
+            if dump:
+                dump.close()
     a = aggregate(jobs, args.cap)
-    print(json.dumps(a, indent=2) if args.json else render(a))
+    a["errors"] = errors
+    md, js = render(a), json.dumps(a, indent=2)
+    if args.out_md:
+        with open(args.out_md, "w") as f:
+            f.write(md + "\n")
+    if args.out_json:
+        with open(args.out_json, "w") as f:
+            f.write(js + "\n")
+    if not (args.out_md or args.out_json):
+        print(js if args.json else md)
     for e in errors:
         print(f"ERROR: {e}", file=sys.stderr)
     return 2 if errors else 0

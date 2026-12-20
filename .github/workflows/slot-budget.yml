@@ -24,7 +24,7 @@ concurrency:
 jobs:
   slot-budget:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       actions: read
       contents: read
@@ -36,20 +36,21 @@ jobs:
           DAYS: ${{ inputs.days || '7' }}
           CAP: ${{ inputs.cap || '180' }}
         run: |
-          set -o pipefail
           rc=0
-          python3 -I -u scripts/slot-budget.py --org tuna-os --days "$DAYS" --cap "$CAP" 2>&1 | tee slot-budget.md || rc=$?
-          rc_json=0
-          python3 -I -u scripts/slot-budget.py --org tuna-os --days "$DAYS" --cap "$CAP" --json > slot-budget.json || rc_json=$?
-          if [ "$rc" -eq 2 ] || [ "$rc_json" -eq 2 ]; then
-            echo "::warning::slot-budget: some repos could not be read with the default token; results are partial"
-            [ "$rc" -le 2 ] && [ "$rc_json" -le 2 ] && exit 0
+          python3 -I -u scripts/slot-budget.py --org tuna-os --days "$DAYS" --cap "$CAP" \
+            --out-md slot-budget.md --out-json slot-budget.json \
+            --dump-jobs slot-budget-jobs.jsonl || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::slot-budget: some reads failed or were truncated; results are partial"
+            exit 0
           fi
-          [ "$rc" -ne 0 ] && exit "$rc"
-          exit "$rc_json"
+          exit "$rc"
       - name: Publish summary
         if: always()
         run: |
+          if [ ! -f slot-budget.md ] && [ -s slot-budget-jobs.jsonl ]; then
+            python3 -I scripts/slot-budget.py --jobs-file slot-budget-jobs.jsonl > slot-budget.md || true
+          fi
           if [ -f slot-budget.md ]; then
             cat slot-budget.md >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -60,5 +61,6 @@ jobs:
           path: |
             slot-budget.md
             slot-budget.json
+            slot-budget-jobs.jsonl
           retention-days: 90
           if-no-files-found: ignore
