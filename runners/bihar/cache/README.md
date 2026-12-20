@@ -50,3 +50,69 @@ Record in [docs/measurement.md](../../../docs/measurement.md):
 - yellowfin kde vs the hosted 48m05s baseline.
 
 Offline check (needs PyYAML: `pip install -r tests/requirements.txt`; skipped otherwise): `python3 -m pytest tests/test_bihar_cache_manifests.py`.
+
+## zot mirror + staging (ci#14)
+
+Manifests: `zot.yaml`, `warm.yaml`, `sync.yaml`, `sync-staging.sh`,
+`../k3s-registries.yaml`, `../registries.conf.d/mirror.conf`. Design and
+"staging is not published" rules: [docs/bihar-zot-staging.md](../../../docs/bihar-zot-staging.md).
+Nothing is applied yet; a person runs these steps on the cluster.
+
+### Apply order
+
+Each step lists its prerequisites and its rollback. Do them in order and
+check each before the next.
+
+1. **zot mirror + staging** (`kubectl apply -f zot.yaml`, namespace `tuna-ci-cache`).
+   - Prereqs: secrets `zot-staging-htpasswd` (users `build`, `sync`) and
+     `zot-staging-tls` in `tuna-ci-cache`; check the docker.io rewrite and the
+     zot sync schema against the deployed zot version.
+   - Check: `kubectl -n tuna-ci-cache rollout status deploy/zot-mirror deploy/zot-staging`.
+   - Rollback: `kubectl delete -f zot.yaml`. This also deletes the data PVCs
+     (cache only; staging data not yet synced is lost, so first confirm
+     `pending/` in the records PVC is empty).
+2. **k3s registries.yaml** (node-level; needs step 1 serving on NodePort 30500).
+   - Install `../k3s-registries.yaml` as `/etc/rancher/k3s/registries.yaml`,
+     then `systemctl restart k3s` (brief API/pod disruption on the single node;
+     do it when no jobs run: slots at maxRunners 0).
+   - Rollback: remove `/etc/rancher/k3s/registries.yaml`, `systemctl restart k3s`.
+     containerd also falls back to upstream when the endpoint is down.
+3. **Runner image with `mirror.conf`.**
+   - Prereq: rebuild and publish `ci-runner-bihar` (workflow `runner-bihar-image.yml`
+     on main) so the image carries `registries.conf.d/mirror.conf`; roll the
+     scale sets onto the new stamp/digest.
+   - Rollback: roll back to the previous image digest. `mirror.conf` already
+     falls back to upstream, so a down zot never fails a pull.
+4. **Warming CronJob** (`kubectl apply -f warm.yaml`, `tuna-ci-cache`).
+   - Prereq: steps 1 and 3 done; review the digest-pinned base list.
+   - Rollback: `kubectl delete -f warm.yaml` (cached layers stay until zot GC).
+5. **Staging sync** (`kubectl apply -f sync.yaml`, namespace `tuna-ci-bihar`).
+   - Prereqs: secrets in `tuna-ci-bihar`: `zot-staging-ca` (key `ca.crt`),
+     `staging-sync-creds`, `ghcr-sync-token`, `sync-alert`; replace
+     `REPLACE_WITH_DIGEST` in `sync.yaml` (sync image) with the published
+     `ci-runner-bihar` digest; build jobs must write the record file
+     (build-repo change, separate).
+   - Rollback: `kubectl delete -f sync.yaml`. Delete the `staging-records` PVC
+     only when no `pending/*.json` remain. Release workflows that need GHCR
+     keep a direct push, so rollback loses no published image.
+
+### Measurement protocol (acceptance, not yet run)
+
+Record results in [docs/measurement.md](../../../docs/measurement.md)
+("ci#14 bihar zot mirror + staging"). Baselines are taken before step 2.
+
+- **Repeated base pull served locally:** pull the same base twice from a
+  runner (`podman pull ghcr.io/...@sha256:...`, `podman rmi` between). Expect
+  zot-mirror access log lines for the second pull served from cache, e.g.
+  `kubectl -n tuna-ci-cache logs deploy/zot-mirror | grep <digest>`, and no
+  upstream fetch for it.
+- **Bytes/job before/after:** per-job pod network receive/transmit
+  (node/cAdvisor counters or `/proc/net/dev` in the job-started/finished hooks),
+  n>=8 jobs per lane, same workflow before and after steps 1-3.
+- **Push wall time:** the build job's push step wall with staging versus a
+  direct GHCR push of the same image, n>=8 each; also record the later async
+  sync duration from the sync job log.
+- **zstd vs gzip:** push the same image with each compression, compare total
+  layer bytes (`skopeo inspect --raw`) and the changed-layers-only sync bytes.
+- **Link-failed jobs per month:** count jobs failing at the link/push step on
+  bihar per calendar month (target zero), from run logs; compare to the month before.
