@@ -304,6 +304,45 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 (per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
 slots, wall critical path, failure rate). No after-numbers yet.
 
+### spindle#1216 compliance schedule, before/after (issue #91)
+
+Change under test: [tuna-os/spindle#1228](https://github.com/tuna-os/spindle/pull/1228)
+gated the nightly compliance run on a prior successful scheduled run of
+the same SHA and moved its cron to 09:41 UTC, out of the 02-08 UTC
+window. Tracking: [tuna-os/spindle#1216](https://github.com/tuna-os/spindle/issues/1216).
+Blank cells are pending, needs 7 days after spindle#1228 merged; no
+figures are estimated.
+
+| Metric | Before | After | Date range | Source command |
+|---|---|---|---|---|
+| job-min/day | 143 (from #29 above) | pending, needs 7 days after spindle#1228 merged | before: see #29; after: TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
+| jobs/run | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
+| peak concurrent slots | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
+| wall critical path | | pending, needs 7 days after spindle#1228 merged | TBD | `gh run list` query below (no repo script computes this yet) |
+| failure rate | | pending, needs 7 days after spindle#1228 merged | TBD | `gh run list` query below (no repo script computes this yet) |
+
+Collection. The first three rows come from `scripts/slot-budget.py`; its
+`--days N` counts back from now and it has no start/end flag, so each
+window must be captured while it is current:
+
+1. Before window: if the merge is still ahead, run
+   `scripts/slot-budget.py --repos spindle --days 7 --dump-jobs before-spindle.jsonl`
+   now, then read it later with `--jobs-file before-spindle.jsonl --json`.
+   If the merge is already past, the before window can no longer be
+   queried with `--days`; use the `gh run list` query below (it takes a
+   date range) or file an issue for a `--since/--until` flag on
+   `slot-budget.py`. Do not estimate it.
+2. After window: 7 days after the merge, run
+   `scripts/slot-budget.py --repos spindle --days 7 --dump-jobs after-spindle.jsonl`
+   (or `--json`). Compare the compliance workflow's rows only.
+3. Wall critical path and failure rate, per window (`gh` read-only):
+   `gh run list -R tuna-os/spindle --workflow <compliance workflow file> --event schedule --created 'YYYY-MM-DD..YYYY-MM-DD' --limit 100 --json databaseId,conclusion,createdAt,updatedAt`.
+   Failure rate = runs with `conclusion` of `failure` / completed runs.
+   Wall critical path = `updatedAt - createdAt` per run (report median
+   and max); `updatedAt` is an approximation of completion.
+
+Record the dates, the merge SHA and the exact commands used here.
+
 ## Wall-clock sharding candidates (issue #25)
 
 Scan, measure-first gate and per-repo amendment blocks:
