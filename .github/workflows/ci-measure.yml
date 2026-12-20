@@ -11,6 +11,18 @@ on:
         description: "Look-back window in days"
         default: "7"
         required: false
+      since:
+        description: "First UTC date YYYY-MM-DD, inclusive (overrides days)"
+        required: false
+      until:
+        description: "Last UTC date YYYY-MM-DD, inclusive"
+        required: false
+      max_runs_per_day:
+        description: "Runs fanned out per repo per day; 0 = no cap (default 40)"
+        required: false
+      repos:
+        description: "Comma-separated repo list (default top repos)"
+        required: false
 permissions: {}
 concurrency:
   group: ci-measure
@@ -28,9 +40,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
+          SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
+          MAX_RUNS: ${{ inputs.max_runs_per_day }}
+          REPOS: ${{ inputs.repos }}
         run: |
           rc=0
-          python3 -I -u scripts/measure.py --days "$DAYS" --out measure-summary.json --markdown measure-summary.md >/dev/null || rc=$?
+          args=(--days "$DAYS")
+          [ -n "$SINCE" ] && args+=(--since "$SINCE")
+          [ -n "$UNTIL" ] && args+=(--until "$UNTIL")
+          [ -n "$MAX_RUNS" ] && args+=(--max-runs-per-day "$MAX_RUNS")
+          [ -n "$REPOS" ] && args+=(--repos "$REPOS")
+          python3 -I -u scripts/measure.py "${args[@]}" --out measure-summary.json --markdown measure-summary.md >/dev/null || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "::warning::ci-measure: some repos could not be read with the default token; results are partial"
             exit 0

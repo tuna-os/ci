@@ -65,8 +65,33 @@ def runner_minutes(jobs):
         d[day] = round(d.get(day, 0) + (e - s).total_seconds() / 60, 1)
     return out
 
+def window_days(since=None, until=None, days=7, now=None):
+    """UTC dates (YYYY-MM-DD) to sample. since/until are inclusive and override days."""
+    now = now or datetime.now(timezone.utc)
+    if since or until:
+        end = (datetime.strptime(until, "%Y-%m-%d").date() if until
+               else now.date())
+        start = (datetime.strptime(since, "%Y-%m-%d").date() if since
+                 else end - timedelta(days=days - 1))
+        if start > end:
+            raise ValueError(f"--since {start} is after --until {end}")
+        return [(start + timedelta(days=i)).isoformat()
+                for i in range((end - start).days + 1)]
+    first = now - timedelta(days=days - 1)
+    return [(first + timedelta(days=i)).date().isoformat() for i in range(days)]
+
+def fanout_runs(runs, max_runs):
+    """Split runs into (fanned_out, skipped) under the per-day cap (0 = no cap)."""
+    if max_runs and max_runs > 0:
+        return runs[:max_runs], runs[max_runs:]
+    return runs, []
+
 def concurrency_series(jobs, interval_min=60, cap=180):
     """Active-job concurrency per interval: peak, time-weighted mean, headroom vs cap.
+
+    Also `queued`: jobs waiting in the bucket (created_at <= bucket end and
+    started_at > bucket start; needs created_at on the job record), and
+    the buckets run from the earliest created_at when present.
 
     Intervals are aligned to interval_min since the epoch; jobs are half-open
     [start, end) so back-to-back jobs do not overlap. Empty intervals between
@@ -84,7 +109,9 @@ def concurrency_series(jobs, interval_min=60, cap=180):
     epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
     def floor(t):
         return epoch + ((t - epoch) // iv) * iv
-    t0, t1 = floor(ev[0][0]), ev[-1][0]
+    waits = [(parse(j["created_at"]), parse(j["started_at"])) for j in jobs
+             if j.get("created_at") and j.get("started_at")]
+    t0, t1 = floor(min([ev[0][0]] + [c for c, _ in waits])), ev[-1][0]
     series, level, i, b = [], 0, 0, t0
     while b < t1:
         be = b + iv
@@ -100,7 +127,8 @@ def concurrency_series(jobs, interval_min=60, cap=180):
             peak = max(peak, level)
             i += 1
         area += level * (be - cur).total_seconds()
-        series.append({"start": b.isoformat(), "peak": peak,
+        queued = sum(1 for c, st in waits if c <= be and st > b)
+        series.append({"start": b.isoformat(), "peak": peak, "queued": queued,
                        "mean": round(area / iv.total_seconds(), 2),
                        "headroom": cap - peak, "over_cap": peak > cap})
         b = be
@@ -122,6 +150,7 @@ def markdown(summary):
     c = summary.get("concurrency", {})
     lines += ["", f"Peak concurrency: **{c.get('peak', 0)}** of cap {c.get('cap')} "
               f"({c.get('intervals_over_cap', 0)} intervals over cap). "
+              f"Peak queued: **{c.get('peak_queued', 0)}** jobs in one interval. "
               "Sampled jobs only: a lower bound."]
     return "\n".join(lines) + "\n"
 
@@ -130,6 +159,12 @@ def main():
     ap.add_argument("--org", default="tuna-os")
     ap.add_argument("--repos", default="tunaOS,tuna-desktop,tunaos-packages,tuna-mail,escape-hatch,spindle,gtk-office-suite,ci")
     ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--since", default=None, metavar="YYYY-MM-DD",
+                    help="first UTC date, inclusive (overrides --days)")
+    ap.add_argument("--until", default=None, metavar="YYYY-MM-DD",
+                    help="last UTC date, inclusive (default today when --since set)")
+    ap.add_argument("--max-runs-per-day", type=int, default=40,
+                    help="job fan-out cap per repo per day; 0 = no cap")
     ap.add_argument("--out", default=None)
     ap.add_argument("--markdown", default=None,
                     help="also write a markdown report to this path")
@@ -140,23 +175,35 @@ def main():
     ap.add_argument("--phantom-hours", type=float, default=24,
                     help="exclude waits above this from percentiles (phantom noise)")
     a = ap.parse_args()
-    since = datetime.now(timezone.utc) - timedelta(days=a.days-1)
+    try:
+        days = window_days(a.since, a.until, a.days)
+    except ValueError as err:
+        ap.error(str(err))
+    cap_txt = (f"{a.max_runs_per_day} runs/day/repo" if a.max_runs_per_day > 0
+               else "no cap")
+    window = f"{days[0]}..{days[-1]} UTC"
     summary = {"generated_at": datetime.now(timezone.utc).isoformat(),
-               "org": a.org, "window_days": a.days, "note": "job fan-out capped 40 runs/day/repo; wait=started-created, exec=completed-started, minutes", "repos": {}}
+               "org": a.org, "window_days": len(days), "window": window,
+               "max_runs_per_day": a.max_runs_per_day,
+               "note": f"window {window}; job fan-out cap: {cap_txt}; wait=started-created, exec=completed-started, minutes",
+               "repos": {}}
     alljobs = []
     for repo in a.repos.split(","):
         waits, execs, njobs, nruns, phantom = [], [], 0, 0, 0
+        fanned, skipped = 0, 0
         rjobs = []
         wf_waits = {}
         # slice by day to stay under 1,000-run cap per query
-        for d in range(a.days):
-            day = (since + timedelta(days=d)).date().isoformat()
+        for day in days:
             runs = []
             for page in gh(f"repos/{a.org}/{repo}/actions/runs"
                            f"?status=completed&created={day}&per_page=100"):
                 runs += page.get("workflow_runs", [])
             nruns += len(runs)
-            for run in runs[:40]:  # cap job fan-out per day, noted in output
+            todo, skip = fanout_runs(runs, a.max_runs_per_day)
+            fanned += len(todo)
+            skipped += len(skip)
+            for run in todo:  # cap job fan-out per day, noted in output
                 for page in gh(f"repos/{a.org}/{repo}/actions/runs/{run['id']}/jobs?per_page=100"):
                     for job in page.get("jobs", []):
                         c, s, e = (parse(job.get("created_at")),
@@ -172,10 +219,12 @@ def main():
                             execs.append((e - s).total_seconds() / 60)
                             njobs += 1
                             rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
+                                          "created_at": job["created_at"],
                                           "started_at": job["started_at"],
                                           "completed_at": job["completed_at"]})
         summary["repos"][repo] = {
-            "runs_sampled": nruns, "jobs": njobs, "phantom_excluded": phantom,
+            "runs_sampled": nruns, "runs_fanned_out": fanned,
+            "runs_skipped": skipped, "jobs": njobs, "phantom_excluded": phantom,
             "queue_wait_min": {"p50": pct(waits, 50), "p90": pct(waits, 90),
                                "max": round(max(waits), 1) if waits else None},
             "exec_min": {"p50": pct(execs, 50), "p90": pct(execs, 90),
@@ -191,7 +240,8 @@ def main():
         "cap": a.cap, "interval_min": a.interval_min,
         "peak": max((x["peak"] for x in series), default=0),
         "intervals_over_cap": sum(x["over_cap"] for x in series),
-        "note": "sampled jobs only (40 runs/day/repo cap): a lower bound",
+        "peak_queued": max((x["queued"] for x in series), default=0),
+        "note": f"sampled jobs only (fan-out cap: {cap_txt}): a lower bound",
         "series": series}
     text = json.dumps(summary, indent=2)
     if a.out:
