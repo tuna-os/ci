@@ -1,7 +1,8 @@
 # Rerun policy and dispatch-as-retry (issue #33)
 
-Figures below are quoted from #33 and are **unverified estimates**:
-tuna-desktop attempt>1 on 9 of 188 runs, 5 of 9 reruns still failed
+The #33 figures were unverified estimates, now replaced by measured
+numbers from `rerun-audit` runs 50550545464 and 50565464170. The
+original estimates: tuna-desktop attempt>1 on 9 of 188 runs, 5 of 9 reruns still failed
 (deterministic); tuna-mail 6 of 7 reruns green (true flake); others
 0-2 of 300; escape-hatch E2E 42 dispatches in 35h, 21 failed (ci#18);
 direct tuna-desktop waste 200-400 job-min/day. Workflow files are in
@@ -42,7 +43,13 @@ in its repo. Measure with `scripts/rerun-audit.py`
   200-400 job-min/day.
 - Change: add classify-then-rerun-once (tunaOS model); skip rerun when
   the same job failed on the same SHA; add the quarantine list.
+- Measured 2026-12-20 (run 50565464170): 28 reruns of ci, 12
+  deterministic-red (464.9 min), 10 flake-recovered (204.1 min); 2
+  dispatch-retries, both failed (1147.6 min); flake candidates
+  ci-gate 10x, colour-native 3x, journey 2x, gtk-shell-shard (3) 2x.
 - Acceptance: common criteria above.
+
+Filed as a follow-up of ci#33.
 
 ## 2. tuna-os/tuna-mail
 
@@ -56,6 +63,8 @@ in its repo. Measure with `scripts/rerun-audit.py`
   with a tracking issue each and an expiry.
 - Acceptance: common criteria above.
 
+Filed as a follow-up of ci#33.
+
 ## 3. tuna-os/escape-hatch
 
 **Title:** ci(e2e): stop using workflow_dispatch as retry for the E2E workflow
@@ -68,3 +77,21 @@ in its repo. Measure with `scripts/rerun-audit.py`
   last run is a deterministic red; flaky E2E jobs go in the
   quarantine list (required gates stay required).
 - Acceptance: common criteria above.
+
+Filed as a follow-up of ci#33.
+
+## 4. tuna-os/tunaOS
+
+**Title:** ci(rerun): stop rerunning deterministic reds in image builds; check Live Overlay dispatches
+
+- Measured 2026-12-20 (run 50565464170): Build Sailfin, Skipjack and
+  Yellowfin had 21 deterministic-red reruns (~1038 min: 84.6 + 488.3 +
+  464.7). Live Overlay Artifacts had 236 dispatch-retries, 76% failed,
+  1556.9 min.
+- Change: apply the existing `rerun-infra-failures` classifier to the
+  `Build *` workflows, so no rerun after a non-infra failure on the
+  same SHA. Check whether the Live Overlay dispatches are intentional
+  fan-out or retries, and dedupe them per SHA if they are retries.
+- Acceptance: common criteria above.
+
+Filed as a follow-up of ci#33.
