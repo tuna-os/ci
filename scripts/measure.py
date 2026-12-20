@@ -25,7 +25,7 @@ phantom_excluded and kept out of wait percentiles, since a >24h
 wait in this org is a stuck/phantom artifact, not queue signal
 (12-19h image-build baseline stays included).
 """
-import argparse, json, statistics, subprocess, sys
+import argparse, json, statistics, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 
 READ_ERRORS = []  # paths gh could not read (partial results)
@@ -178,6 +178,14 @@ def append_jsonl(path, summary):
     with open(path, "a") as f:
         f.write(json.dumps(rec, separators=(",", ":")) + "\n")
 
+def budget_spent(start, budget_min, now=None):
+    """True when the monotonic time budget (minutes) is used up; 0 = unlimited."""
+    if not budget_min or budget_min <= 0:
+        return False
+    now = time.monotonic() if now is None else now
+    return (now - start) / 60 >= budget_min
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", default="tuna-os")
@@ -200,7 +208,12 @@ def main():
                     help="org concurrent-job limit to compare against")
     ap.add_argument("--phantom-hours", type=float, default=24,
                     help="exclude waits above this from percentiles (phantom noise)")
+    ap.add_argument("--budget-minutes", type=float, default=50,
+                    help="stop job fan-out after this many minutes and report "
+                         "partial (exit 2); 0 = no budget")
     a = ap.parse_args()
+    t0 = time.monotonic()
+    out_of_time = False
     try:
         days = window_days(a.since, a.until, a.days)
     except ValueError as err:
@@ -227,9 +240,16 @@ def main():
                 runs += page.get("workflow_runs", [])
             nruns += len(runs)
             todo, skip = fanout_runs(runs, a.max_runs_per_day)
-            fanned += len(todo)
             skipped += len(skip)
-            for run in todo:  # cap job fan-out per day, noted in output
+            day_fanned = 0
+            for i, run in enumerate(todo):  # cap job fan-out per day, noted in output
+                if not out_of_time and budget_spent(t0, a.budget_minutes):
+                    out_of_time = True
+                if out_of_time:
+                    skipped += len(todo) - i
+                    break
+                fanned += 1
+                day_fanned += 1
                 for page in gh(f"repos/{a.org}/{repo}/actions/runs/{run['id']}/jobs?per_page=100"):
                     for job in page.get("jobs", []):
                         c, s, e = (parse(job.get("created_at")),
@@ -248,6 +268,8 @@ def main():
                                           "created_at": job["created_at"],
                                           "started_at": job["started_at"],
                                           "completed_at": job["completed_at"]})
+            print(f"{repo} {day}: listed={len(runs)} fanned_out={day_fanned} "
+                  f"elapsed={(time.monotonic() - t0) / 60:.1f}min", file=sys.stderr)
         summary["repos"][repo] = {
             "runs_sampled": nruns, "runs_fanned_out": fanned,
             "runs_skipped": skipped, "jobs": njobs, "phantom_excluded": phantom,
@@ -269,7 +291,9 @@ def main():
         "peak_queued": max((x["queued"] for x in series), default=0),
         "note": f"sampled jobs only (fan-out cap: {cap_txt}): a lower bound",
         "series": series}
-    summary["partial"] = bool(READ_ERRORS)
+    summary["partial"] = bool(READ_ERRORS) or out_of_time
+    if out_of_time:
+        summary["partial_reason"] = "time budget"
     summary["read_errors"] = list(READ_ERRORS)
     text = json.dumps(summary, indent=2)
     if a.out:
@@ -279,9 +303,13 @@ def main():
     if a.jsonl:
         append_jsonl(a.jsonl, summary)
     print(text)
+    if out_of_time:
+        print(f"measure: time budget of {a.budget_minutes} min spent; "
+              "results are partial", file=sys.stderr)
     if READ_ERRORS:
         print(f"measure: {len(READ_ERRORS)} reads failed; results are partial",
               file=sys.stderr)
+    if READ_ERRORS or out_of_time:
         return 2
     return 0
 
