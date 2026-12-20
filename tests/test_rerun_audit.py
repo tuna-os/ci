@@ -46,6 +46,14 @@ class Retries(unittest.TestCase):
         r = run(2, "2026-12-10T11:00:00Z", sha="b2")
         self.assertEqual(ra.find_dispatch_retries([self.F, r]), [])
 
+    def test_several_failed_same_bucket(self):
+        old = run(5, "2026-12-09T01:00:00Z", updated="2026-12-09T01:30:00Z", event="schedule")
+        early = run(6, "2026-12-10T08:00:00Z", updated="2026-12-10T09:00:00Z", event="schedule")
+        late = run(7, "2026-12-10T12:00:00Z", updated="2026-12-10T13:00:00Z", event="schedule")
+        r = run(2, "2026-12-10T14:00:00Z", event="workflow_dispatch")
+        got = ra.find_dispatch_retries([old, early, late, r])
+        self.assertEqual([(a["id"], b["id"]) for a, b in got], [(2, 6)])
+
 
 class Audit(unittest.TestCase):
     def setUp(self):
