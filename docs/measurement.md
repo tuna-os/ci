@@ -111,6 +111,9 @@ with `github.token` only. Layout:
   per-repo summary fields without `runner_minutes`, concurrency
   `peak`/`cap`/`intervals_over_cap`), written via `measure.py --jsonl`
   (append mode only).
+Each summary and line carries `partial` and `read_errors`; a run where any
+GitHub read failed (exit 2) is not pushed, so an unreadable repo is never
+stored as a zero-activity week and the same-day rerun is not blocked.
 Dispatches from other refs stay report-only. The Insights CSV cross-check is
 still open: it needs an org-admin UI export.
 

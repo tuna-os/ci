@@ -26,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run measure (report only)
+        id: measure
         env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
@@ -33,6 +34,7 @@ jobs:
           rc=0
           python3 -I -u scripts/measure.py --days "$DAYS" --out measure-summary.json --markdown measure-summary.md --jsonl measure-line.jsonl >/dev/null || rc=$?
           if [ "$rc" -eq 2 ]; then
+            echo "partial=true" >> "$GITHUB_OUTPUT"
             echo "::warning::ci-measure: some repos could not be read with the default token; results are partial"
             exit 0
           fi
@@ -44,7 +46,7 @@ jobs:
             cat measure-summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Append to ci-measure-data branch
-        if: github.ref == 'refs/heads/main' && hashFiles('measure-summary.json') != ''
+        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != ''
         run: |
           set -euo pipefail
           day=$(date -u +%F)

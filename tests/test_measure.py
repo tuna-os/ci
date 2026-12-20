@@ -96,19 +96,37 @@ class Jsonl(unittest.TestCase):
             self.assertNotIn("series", rec["concurrency"])
             self.assertEqual(rec["concurrency"],
                              {"peak": 5, "cap": 180, "intervals_over_cap": 0})
+            self.assertFalse(rec["partial"])
+            self.assertEqual(rec["read_errors"], 0)
+
+    def test_partial_recorded(self):
+        import json, tempfile, os
+        s = dict(REPO_SUMMARY, partial=True, read_errors=["repos/x/a", "repos/x/b"])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.jsonl")
+            m.append_jsonl(path, s)
+            rec = json.loads(open(path).read())
+            self.assertTrue(rec["partial"])
+            self.assertEqual(rec["read_errors"], 2)
 
 
 class PartialRead(unittest.TestCase):
     def test_failed_read_exit_code_2(self):
         import sys
         from unittest import mock
-        argv = ["measure.py", "--repos", "x", "--days", "1"]
+        import json, tempfile, os
+        d = tempfile.mkdtemp()
+        out, jl = os.path.join(d, "o.json"), os.path.join(d, "l.jsonl")
+        argv = ["measure.py", "--repos", "x", "--days", "1", "--out", out, "--jsonl", jl]
         fail = mock.Mock(returncode=1, stderr="403", stdout="")
         m.READ_ERRORS.clear()
         with mock.patch.object(sys, "argv", argv), \
                 mock.patch.object(m.subprocess, "run", return_value=fail), \
                 mock.patch("builtins.print"):
             self.assertEqual(m.main(), 2)
+        self.assertTrue(json.load(open(out))["partial"])
+        self.assertGreater(len(json.load(open(out))["read_errors"]), 0)
+        self.assertTrue(json.loads(open(jl).read())["partial"])
         m.READ_ERRORS.clear()
 
 
