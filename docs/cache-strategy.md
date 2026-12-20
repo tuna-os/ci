@@ -116,9 +116,19 @@ alerts to hanthor. The `actions`, `git_lfs`, `codespaces` and
 budget overrides the SKU budget, the fallback is a $3 product budget
 (still hard-capped); not done without need.
 
-**Expected cost** ($0.07/GB-month beyond 10GB): at most about
-$2.45/mo if every capped repo fills its cap (35GB over included);
-about $0.76/mo at the usage on 2026-12-18.
+**Expected cost** ($0.07/GB-month beyond 10GB). Only the five repos in
+the verified table have raised caps; the tunaos-packages and blueshell
+interim caps below are recommended, **not set** (both stay at 10GB).
+
+- Live caps, if every repo fills its cap: 8 + 5 + 5 + 5 + 5 = 28GB over
+  included, about $1.96/mo.
+- At the usage on 2026-12-18 (excess over 10GB: 6.2 + 2.1 + 1.0 + 0.7 +
+  0.3 = 10.3GB): about $0.72/mo.
+- If the interim caps were also set (+5 tunaos-packages, +2 blueshell):
+  35GB over included, at most about $2.45/mo, and about $0.76/mo at
+  2026-12-18 usage (+0.6GB tunaos-packages; blueshell has no excess).
+  This is the maintainer's original estimate and the ceiling the $3/mo
+  budget was sized against.
 
 **Working-set estimate (condensed, 2026-12-18, post-dedupe):**
 
@@ -128,14 +138,14 @@ about $0.76/mo at the usage on 2026-12-18.
 | dualcut | 12.1GB | per-lane rust caches (~7.9GB main) + PR variants 3.1GB | 15GB |
 | hive | 11.0GB | BuildKit blobs, branch churn, 26% reuse | 15GB |
 | spindle | 10.7GB | per-lane rust on main 7.8GB + PR delta; 66% reuse, cap is pure thrash | 15GB |
-| tunaos-packages | 10.6GB | `alma-cpu-inputs` 31 copies of one 184MB payload | 15GB interim |
+| tunaos-packages | 10.6GB | `alma-cpu-inputs` 31 copies of one 184MB payload | 15GB interim (not set) |
 | gtk-office-suite | 10.3GB | 7 rust lanes (~8.9GB) + BuildKit 1.3GB | 15GB |
-| blueshell | 10.0GB | flatpak hash generations on `ptyxis-port`; 2% reuse | 12GB interim |
+| blueshell | 10.0GB | flatpak hash generations on `ptyxis-port`; 2% reuse | 12GB interim (not set) |
 
 **Pending interim caps:** tunaos-packages 15 -> 10GB after its alma
 key fix (tunaos-packages#1336); blueshell 12 -> 10GB after
-blueshell#318. Neither interim cap is set in the table of verified
-caps above.
+blueshell#318. Neither interim cap is live: both repos remain at the
+10GB included, as in the verified table above.
 
 **Do not raise caps again without maintainer approval (#10).** Sizes
 are decimal GB from the API; GitHub's accounting may differ (GiB), so
