@@ -70,6 +70,7 @@ generated_at 2026-12-20T08:48:40Z, window_days 7, job fan-out capped at
 | repo | runs sampled | jobs | phantom excluded | wait p50 / p90 / max (min) | exec p50 / p90 (min) | exec total (runner-min) |
 |---|---|---|---|---|---|---|
 | tunaOS | 4387 | 2013 | 0 | 0.0 / 0.3 / 61.0 | 0.0 / 11.5 | 6745 |
+| tunaOS (rerun, [50613738369](https://github.com/tuna-os/ci/actions/runs/50613738369), generated_at 2026-12-20T10:31:40Z) | 4445 | 1749 | 0 | 0.0 / 0.4 / 61.0 | - | 6633 |
 
 Top tunaOS runner-minutes by workflow, 2026-12-14..20 (summed from the
 per-day values):
@@ -113,6 +114,13 @@ screenshot). "Real waiting" excludes Dec-7 zero-job phantom runs.
 Run-level figures are from the surveys; per-job (#1) confirmation
 is still pending.
 
+**Per-job cross-check (not reproduced):** the sampled per-job data
+(40 runs/day/repo cap; ci-measure run 50613738369, 2026-12-20) shows
+max wait **61 min** for tunaOS. That does not reproduce the 13-19h
+overnight waits from the surveys, so the sample misses the burst and
+the measurement gate (per-job confirmation of the collapse) is **not
+yet met**. Gap: overnight burst windows must be fully sampled.
+
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|
 | 12-18 04:52 | 136 | 11 | 16 | - |
@@ -131,26 +139,34 @@ verdict is superseded.
 
 ### Serialization audit, top-8 repos
 
-Offline/CI-checkable with
-`scripts/workflow-audit.py --repos <repo> --main-cancel` (per
-workflow: concurrency groups, cancel-in-progress, `max_parallel`,
-`merge_group`) or `--dir CHECKOUT` offline. Live columns need `gh`
-and are **pending** (not collected here).
+Collected offline 2026-12-20: `git clone --depth 1
+https://github.com/tuna-os/<repo> /tmp/audit/<repo>` (public, no
+credentials), then `python3 -I scripts/workflow-audit.py --dir
+/tmp/audit/<repo>`. "Per-ref group" = workflow declares a
+`concurrency:` group; "cancel on PR" = `cancel-in-progress` is `true`
+or a `pull_request` expression. Counts are per workflow file at the
+HEAD below, so they show what *can* serialize, not what did on
+2026-12-19. The same audit taken live on 2026-12-20 is in the
+ci-measure run 50613738369 artifact `serialization-audit.md` (90-day
+retention).
 
-| Repo | Concurrency groups | max-parallel | merge_group | Overnight evidence (2026-12-19 survey) |
-|---|---|---|---|---|
-| tuna-desktop | pending live audit | pending | pending | ci uses per-PR group + cancel on PRs |
-| installer | pending | pending | pending | top waiting repo (50 runs); e2e/recipe-compliance per-ref groups |
-| tunaOS | pending | org search: image/installer grids | pending | protected image builds; not dominant |
-| tuna-mail | pending | pending | pending | not sampled |
-| spindle | pending | pending | pending | CI/Matrix compliance per-ref groups |
-| escape-hatch | pending | org search: windows/iso | pending | not dominant |
-| gtk-office-suite | pending | pending | pending | gtk CI per-ref groups |
-| tunaos-packages | pending | org search: publish-* | pending | Lint per-ref groups |
+| Repo (HEAD) | Workflows | With concurrency group | Cancel on PR | max-parallel | merge_group | Overnight evidence (2026-12-19 survey) |
+|---|---|---|---|---|---|---|
+| tuna-desktop (ae15f3c) | 21 | 21 | 10 | none | 1 | ci uses per-PR group + cancel on PRs |
+| installer (27a46e7) | 32 | 29 | 25 | none | 8 | top waiting repo (50 runs); e2e/recipe-compliance per-ref groups |
+| tunaOS (a319670) | 95 | 64 | 43 | 6 workflows (values 1, 4, 6, 8, 25) | 4 | protected image builds; not dominant |
+| tuna-mail (ef7fd59) | 32 | 18 | 5 | 1 workflow (value 1) | 1 | not sampled |
+| spindle (822e66d) | 15 | 15 | 10 | none | 0 | CI/Matrix compliance per-ref groups |
+| escape-hatch (046e18f) | 61 | 53 | 34 | 2 workflows (values 3, 8) | 2 | not dominant |
+| gtk-office-suite (d4a5a31) | 36 | 35 | 23 | none | 0 | gtk CI per-ref groups |
+| tunaos-packages (acda9ae) | 41 | 36 | 20 | 6 workflows (values 1, 8) | 3 | Lint per-ref groups |
 
-The live columns come from the serialization-audit section of the
-ci-measure run summary/artifact (`serialization-audit.md`) and get
-filled from the next run.
+All eight clones succeeded on 2026-12-20; no row is pending. Counts
+were tallied from the script's per-workflow `groups=`, `cancel=`,
+`max_parallel=` and `merge_group=` fields. A group key containing the
+ref or PR number serializes only reruns of the same ref, not the org;
+`max-parallel` caps jobs within one run. Neither limits org-wide
+starts.
 
 Org-wide at peak: 494 distinct (repo, workflow, branch) keys among
 511 waiting runs (13 duplicate groups, largest 5), zero
@@ -160,16 +176,39 @@ approvals, max-parallel and labels do not explain the collapse.
 
 ### Recommendation: hosted load to move
 
-Not yet quantifiable from per-job data. Direction: (1) trusted
-push/schedule work to self-hosted (bihar, max 4 ephemeral runners;
-see docs/self-hosted-drain-plan.md) leaves hosted for fork PRs;
-(2) cancel-in-progress on PR groups (already common) and the #28
-main-cancel work cut flood size; (3) the test of the hypothesis:
-repeat the burst after reducing hosted jobs-in-flight and see whether
-running jobs track demand again. Sizing needs the #1 per-job
-job-minute data; until then no "X jobs must move" figure is claimed.
-Support ticket #5167528 update (fair-use check) is for the
-maintainer to submit.
+**Estimate, not a measurement.** Inputs: demonstrated peak 136
+concurrent jobs (survey 2026-12-18 04:52 EST), overnight ceiling 57
+(2026-12-19 07:23 EST), 675-1,044 queued jobs (surveys above), bihar
+capacity 4 ephemeral runners (STATUS.md, issue #7), and tunaOS
+runner-minutes from the 7-day baseline (ci-measure run 50603802717).
+
+- To keep demand under the observed ceiling, hosted concurrency must
+  fall from 136 to at most 57: about **79 concurrent jobs (58%) must
+  leave hosted** or never start. The ceiling rose 8 -> 57 through the
+  morning, so it is a moving floor, not a limit.
+- Trusted push/schedule work: tunaOS Build Icefish + Build Bonito +
+  Attest SBOMs = 2320.6 + 1155.4 + 605.0 = 4,081 of 6,745 tunaOS
+  runner-min (61%). If org demand had the same mix (unverified; those
+  minutes include any PR-triggered runs), moving all of it would remove
+  roughly 0.61 x 136 = ~83 concurrent jobs, i.e. about the 79 needed.
+  So the trusted image builds are the one share large enough to close
+  the gap, and only if all of it moves.
+- Bihar cannot take it: 4 runners absorb 4 of 136 jobs (~3%), and
+  against the 1,044 queued jobs at the 01:52 peak (432 of 511 runs
+  created 01:00-01:52, mostly pull_request) it is under 0.4%. Moving
+  work does not fix a flood of that size.
+- Therefore flood-size cuts matter more than moving work:
+  cancel-in-progress on PR groups (43 of 95 tunaOS workflows
+  and 10-34 per other top repo today, table above), #28 main-cancel,
+  and schedule spreading (so crons do not start together). Moving
+  trusted work to self-hosted needs capacity beyond the 4-runner
+  bihar set first (docs/self-hosted-drain-plan.md).
+- Hypothesis test: repeat a burst after cutting hosted jobs in flight
+  to <= 57 and see whether running jobs track demand again. If running
+  stays at about 57 or lower with demand under it, the ceiling is
+  not demand-driven. Throttling remains **unproven** until a fully
+  sampled burst (see above) and Support ticket #5167528 (maintainer
+  to submit/track).
 
 ## timeout-minutes coverage baseline (2026-12-18, issue #30)
 

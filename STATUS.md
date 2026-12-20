@@ -1,4 +1,4 @@
-# Status — 2026-12-19
+# Status — 2026-12-20
 
 Single dated source of current state for this repo. README and docs
 link here; dated research docs keep their original figures as
@@ -27,6 +27,14 @@ status across docs.
   jobs <=57 while 675-1,044 jobs queued, after 136 proven 2026-12-18).
   Throttling/starvation is again the leading, unproven hypothesis;
   characterization in [docs/measurement.md](docs/measurement.md#hosted-pool-collapse-2026-12-19-issue-2).
+  Update 2026-12-20: top-8 serialization audit done offline
+  (docs/measurement.md; no group/max-parallel/merge_group explains
+  the collapse) and hosted-load recommendation sized (estimate: ~79 of
+  136 concurrent jobs must leave hosted or never start; bihar's 4
+  runners cannot absorb it, so flood-size cuts matter more).
+  Throttling is still unproven: per-job sample (ci-measure run
+  50613738369) shows max wait 61 min and misses the burst; needs a
+  fully sampled burst and Support ticket #5167528.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
