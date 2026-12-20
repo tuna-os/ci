@@ -54,7 +54,12 @@ class BuildRefPin(unittest.TestCase):
         self.assertIn("STUB-GIT", self.run_ref("a" * 40).stdout)
         r = self.run_ref("")
         self.assertEqual(r.returncode, 0)
-        self.assertIn("unset", r.stdout)
+        self.assertIn("empty", r.stdout)
+
+    def test_defaults_to_pinned_sha(self):
+        wf = (S.parent.parent / ".github/workflows/buzzsaw-snapshot.yml").read_text()
+        self.assertIn(
+            "BUZZSAW_REF: ${{ vars.BUZZSAW_REF || 'c3a1c62e8396129e301ecc1bdc169d426921ee0c' }}", wf)
 
 
 if __name__ == "__main__":

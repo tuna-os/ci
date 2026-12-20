@@ -6,14 +6,17 @@ KPI. Source evaluation: tuna-os/ci#54 (2026-12-18, read-only).
 
 - Script: `scripts/buzzsaw-snapshot.sh` (`--help`, `--dry-run` print the plan).
 - Workflow: `.github/workflows/buzzsaw-snapshot.yml` (Mondays 14:43 UTC).
-  Needs repo variable `BUZZSAW_REF` (full commit SHA of
-  hivecommons/buzzsaw); skips with a warning if unset. Results go to the
+  Builds hivecommons/buzzsaw at the pinned SHA
+  `c3a1c62e8396129e301ecc1bdc169d426921ee0c`; the repo variable
+  `BUZZSAW_REF` (full 40-hex SHA) overrides it, and an empty value skips
+  with a warning. Results go to the
   step summary and a 90-day artifact; nothing is committed back.
 - Read-only: only `measure` and `diagnose`; never `queue run`, `unstick`
   or `--apply`. The default token cannot read other repos' Actions data, so
   repos it cannot read yield warnings and partial results.
-- The `--repo/--branch/--since/--until` flags are assumed; confirm against
-  `buzzsaw measure --help` at the pinned ref on the first run.
+- The `--repo/--branch/--since/--until` flags were verified against the
+  buzzsaw source at the pinned SHA (`cmd/buzzsaw/common.go`, shared by
+  `measure` and `diagnose`); the token is read from `GH_TOKEN`.
 
 ## Baseline (window 2026-12-11 → 2026-12-18, branch main)
 

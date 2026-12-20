@@ -3,8 +3,8 @@ name: Buzzsaw snapshot
 # Read-only: default github.token (actions/contents read), no secrets, no
 # writes to audited repos, nothing committed back. Repos the token cannot
 # read give a warning and partial results. Never runs queue/unstick/--apply.
-# Needs repo variable BUZZSAW_REF = full commit SHA of hivecommons/buzzsaw;
-# skipped with a warning when unset (keeps the build pinned).
+# Builds hivecommons/buzzsaw at a pinned full commit SHA (default below;
+# repo variable BUZZSAW_REF overrides it). An empty value skips with a warning.
 on:
   schedule:
     - cron: "43 14 * * 1"  # Mondays 14:43 UTC
@@ -34,10 +34,10 @@ jobs:
           go-version: stable
       - name: Build buzzsaw at pinned ref
         env:
-          BUZZSAW_REF: ${{ vars.BUZZSAW_REF }}
+          BUZZSAW_REF: ${{ vars.BUZZSAW_REF || 'c3a1c62e8396129e301ecc1bdc169d426921ee0c' }}
         run: |
           if [ -z "$BUZZSAW_REF" ]; then
-            echo "::warning::BUZZSAW_REF variable unset; skipping snapshot"
+            echo "::warning::BUZZSAW_REF empty; skipping snapshot"
             exit 0
           fi
           case "$BUZZSAW_REF" in
