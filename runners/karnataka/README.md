@@ -9,12 +9,15 @@ runs the steps below.
 
 Only trusted-tier work runs on these scale sets. Fork-PR code never
 runs on karnataka containers; the workflow-level fork check in
-`runs-on` is the real boundary. Runners are ephemeral, in unprivileged
+`runs-on` is the primary boundary and `hooks.yaml` adds a
+fork-refusing `ACTIONS_RUNNER_HOOK_JOB_STARTED` hook on both scale
+sets (adjust its repo allowlist to the runner group's repos). Runners are ephemeral, in unprivileged
 kubernetes container mode, with GitHub App auth.
 
 Files: `values-tuna-ci-24.04.yaml` (max 8), `values-tuna-ci-26.04.yaml`
 (max 4), `resourcequota.yaml` (26 CPU / 64Gi requests + LimitRange),
-`tests/` (`python3 -m pytest runners/karnataka/tests`).
+`hooks.yaml` (fork-refusing job-started hook + job-pod resources),
+`storageclass.yaml`, `tests/` (CI: `runner-karnataka-test.yml`; local: `python3 -m pytest runners/karnataka/tests`).
 
 ## Gate (all must be checked before applying)
 
@@ -39,9 +42,25 @@ Files: `values-tuna-ci-24.04.yaml` (max 8), `values-tuna-ci-26.04.yaml`
   maps to `/var/lib/tuna-ci-scratch`, not root. Adjust names to match
   what exists on the cluster.
 
+## Sizing (what the quota really admits)
+
+In kubernetes mode every job runs in a workflow pod next to the runner
+pod. Both count against the quota: runner 2c/4Gi + job pod 2c/4Gi
+(`hooks.yaml`) = 4c/8Gi per busy slot, so 26c/64Gi admits **6**
+concurrent jobs. `maxRunners` 8+4 is a ceiling; extra runners wait on
+quota. Raising concurrency means raising the quota, a deliberate
+decision with disk and load data. Work volumes: 10Gi claim each,
+capped at 6 PVCs / 60Gi (`requests.storage`), inside the ~160 GB free
+on scratch at 83% (2026-12-17). The scale-set chart creates the
+runner ServiceAccount, Role and RoleBinding that kubernetes mode needs
+for job pods; confirm with `kubectl -n tuna-ci-karnataka get role`.
+
 ## Apply order
 
-1. Quota first: `kubectl apply -f resourcequota.yaml`
+0. Confirm the `tuna-ci-scratch` StorageClass resolves to
+   `/var/lib/tuna-ci-scratch` (`storageclass.yaml` if absent).
+1. Quota and hooks first:
+   `kubectl apply -f resourcequota.yaml -f hooks.yaml`
 2. For each existing scale set (release names as installed):
    `helm upgrade <release> -n tuna-ci-karnataka
    oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set

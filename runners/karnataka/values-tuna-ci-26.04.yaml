@@ -17,11 +17,11 @@ containerMode:
   type: kubernetes
   kubernetesModeWorkVolumeClaim:
     accessModes: [ReadWriteOnce]
-    # Must resolve to /var/lib/tuna-ci-scratch on karnataka, never root.
+    # 10Gi claim; total capped by resourcequota.yaml. Must resolve to /var/lib/tuna-ci-scratch on karnataka, never root.
     storageClassName: tuna-ci-scratch
     resources:
       requests:
-        storage: 20Gi
+        storage: 10Gi
 template:
   spec:
     restartPolicy: Never
@@ -37,6 +37,14 @@ template:
         securityContext:
           privileged: false
           allowPrivilegeEscalation: false
+        env:
+          - {name: ACTIONS_RUNNER_HOOK_JOB_STARTED, value: /opt/tuna-ci/job-started.sh}
+          - {name: ACTIONS_RUNNER_CONTAINER_HOOK_TEMPLATE, value: /opt/tuna-ci/job-pod-template.yaml}
+        volumeMounts:
+          - {name: tuna-ci-hooks, mountPath: /opt/tuna-ci, readOnly: true}
         resources:
           requests: {cpu: "2", memory: 4Gi}
           limits: {cpu: "4", memory: 8Gi}
+    volumes:
+      - name: tuna-ci-hooks
+        configMap: {name: tuna-ci-hooks, defaultMode: 0755}

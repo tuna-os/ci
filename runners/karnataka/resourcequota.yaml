@@ -9,6 +9,13 @@ spec:
   hard:
     requests.cpu: "26"
     requests.memory: 64Gi
+    # Each busy slot = runner pod (2c/4Gi) + job pod (2c/4Gi, hooks.yaml)
+    # = 4c/8Gi, so 26c admits 6 concurrent jobs; maxRunners (8+4) is a
+    # ceiling, not reachable until the quota is raised deliberately.
+    # Storage: 6 x 10Gi claims, well under the ~160 GB free on scratch
+    # (83% on 2026-12-17) and keeps scratch below the 70% gate.
+    persistentvolumeclaims: "6"
+    requests.storage: 60Gi
 ---
 apiVersion: v1
 kind: LimitRange

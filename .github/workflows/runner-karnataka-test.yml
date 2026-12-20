@@ -1,0 +1,19 @@
+name: Runner karnataka manifests
+on:
+  pull_request:
+    paths: ["runners/karnataka/**", ".github/workflows/runner-karnataka-test.yml"]
+  push:
+    branches: [main]
+    paths: ["runners/karnataka/**", ".github/workflows/runner-karnataka-test.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: runner-karnataka-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: pip install pyyaml pytest && python3 -m pytest runners/karnataka/tests

@@ -1,0 +1,10 @@
+# Runner work volumes must land on /var/lib/tuna-ci-scratch, never root.
+# local-path style class; the provisioner's node path map for karnataka
+# MUST resolve to /var/lib/tuna-ci-scratch (operator verifies, README step 0).
+# If a class by this name already exists on the cluster, skip this file.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: tuna-ci-scratch}
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
