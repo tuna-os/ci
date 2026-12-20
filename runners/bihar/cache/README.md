@@ -80,7 +80,12 @@ check each before the next.
 3. **Runner image with `mirror.conf`.**
    - Prereq: rebuild and publish `ci-runner-bihar` (workflow `runner-bihar-image.yml`
      on main) so the image carries `registries.conf.d/mirror.conf`; roll the
-     scale sets onto the new stamp/digest.
+     scale sets onto the new stamp/digest. The scale-set values
+     (`../values.yaml`, `values-slot-*.yaml`) use a `localhost/` image with
+     `imagePullPolicy: Never`, so the new stamp must be built and imported on
+     bihar per [docs/bihar-baked-runner.md](../../../docs/bihar-baked-runner.md);
+     the GHCR image only provides the digest for step 5 (unless you switch the
+     values to the GHCR digest with `IfNotPresent`).
    - Rollback: roll back to the previous image digest. `mirror.conf` already
      falls back to upstream, so a down zot never fails a pull.
 4. **Warming CronJob** (`kubectl apply -f warm.yaml`, `tuna-ci-cache`).
@@ -92,8 +97,11 @@ check each before the next.
      `REPLACE_WITH_DIGEST` in `sync.yaml` (sync image) with the published
      `ci-runner-bihar` digest; build jobs must write the record file
      (build-repo change, separate).
-   - Rollback: `kubectl delete -f sync.yaml`. Delete the `staging-records` PVC
-     only when no `pending/*.json` remain. Release workflows that need GHCR
+   - Rollback: `sync.yaml` also defines the `staging-records` PVC, so
+     `kubectl delete -f sync.yaml` deletes it. First stop the job:
+     `kubectl -n tuna-ci-bihar delete cronjob staging-sync`; check that no
+     `pending/*.json` remain (drain or keep them), then run
+     `kubectl delete -f sync.yaml`. Release workflows that need GHCR
      keep a direct push, so rollback loses no published image.
 
 ### Measurement protocol (acceptance, not yet run)
