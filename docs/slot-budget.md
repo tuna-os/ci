@@ -59,9 +59,22 @@ Baseline minutes are run wall time (not hosted job-minutes) divided by
 To fill the table (read-only, needs `gh`; exit 2 on partial read errors):
 
 ```sh
-scripts/slot-budget.py --org tuna-os --days 7 > /tmp/slot-budget.md
-scripts/slot-budget.py --org tuna-os --days 7 --json   # machine-readable
+# one fetch, three outputs (this is what the workflow runs)
+scripts/slot-budget.py --org tuna-os --days 7 \
+  --out-md slot-budget.md --out-json slot-budget.json \
+  --dump-jobs slot-budget-jobs.jsonl
+# re-render later from the dump, identical report, no API calls
+scripts/slot-budget.py --jobs-file slot-budget-jobs.jsonl > slot-budget.md
 ```
+
+`--dump-jobs` appends each record as fetched (flushed per repo), so a
+run that is cut short still leaves a usable JSONL; the workflow uploads
+it as an artifact. Progress goes to stderr (per repo, then every 100
+runs). Rate-limit responses (`rate limit` in the `gh` error) are
+retried with 10/30/60s backoff; other failures are not.
+`--max-runs-per-repo N` (default 0 = all) caps the jobs calls per repo;
+truncation is recorded as an error, written to the dump, and the report
+is headed "PARTIAL RESULTS" (exit 2).
 
 It reports per-repo/workflow runs, hosted jobs, jobs/run (median, p90),
 hosted runner-minutes, org-wide peak concurrency with its timestamp,

@@ -80,5 +80,81 @@ class Cli(unittest.TestCase):
         self.assertIn("| a | 1 | 1 |", sb.render(sb.aggregate([j(0, 10)])))
 
 
+class Outputs(unittest.TestCase):
+    """One invocation writes md, json and jsonl from a single fetch."""
+
+    def fake_live(self, calls):
+        def live(org, repo, days, errors, max_runs=0, progress=None):
+            calls.append(repo)
+            if max_runs:
+                errors.append(f"{repo}: truncated to {max_runs} runs (partial)")
+            yield {"repo": repo, "workflow": "ci", "run_id": 1}
+            yield {**j(0, 10, repo=repo), "labels": ["ubuntu-latest"]}
+            yield {**j(5, 15, repo=repo), "labels": ["ubuntu-latest"]}
+        return live
+
+    def run_live(self, d, extra=()):
+        calls = []
+        orig = sb.live_jobs
+        sb.live_jobs = self.fake_live(calls)
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                rc = sb.main(["--repos", "a,b", "--out-md", f"{d}/r.md",
+                              "--out-json", f"{d}/r.json",
+                              "--dump-jobs", f"{d}/jobs.jsonl", *extra])
+        finally:
+            sb.live_jobs = orig
+        return rc, calls
+
+    def test_single_fetch_three_outputs_and_offline_equal(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc, calls = self.run_live(d)
+            self.assertEqual(rc, 0)
+            self.assertEqual(calls, ["a", "b"])
+            self.assertEqual(json.loads(open(f"{d}/r.json").read())["org"]["peak"], 4)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                sb.main(["--jobs-file", f"{d}/jobs.jsonl"])
+            self.assertEqual(buf.getvalue().strip(), open(f"{d}/r.md").read().strip())
+
+    def test_truncation_reported_partial(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc, _ = self.run_live(d, ["--max-runs-per-repo", "1"])
+            self.assertEqual(rc, 2)
+            self.assertIn("partial", open(f"{d}/r.md").read().lower())
+            self.assertTrue(json.loads(open(f"{d}/r.json").read())["errors"])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                rc2 = sb.main(["--jobs-file", f"{d}/jobs.jsonl"])
+            self.assertEqual(rc2, 2)
+            self.assertEqual(buf.getvalue().strip(), open(f"{d}/r.md").read().strip())
+
+
+class Retry(unittest.TestCase):
+    def run_gh(self, results):
+        class R:
+            def __init__(s, rc, err, out=""):
+                s.returncode, s.stderr, s.stdout = rc, err, out
+        seq = [R(*x) for x in results]
+        sleeps = []
+        o_run, o_sleep = sb.subprocess.run, sb.time.sleep
+        sb.subprocess.run = lambda *a, **k: seq.pop(0)
+        sb.time.sleep = sleeps.append
+        try:
+            return sb.gh("x"), sleeps
+        finally:
+            sb.subprocess.run, sb.time.sleep = o_run, o_sleep
+
+    def test_rate_limit_retried_with_long_backoff(self):
+        out, sleeps = self.run_gh([(1, "gh: API rate limit exceeded (HTTP 403)"),
+                                   (0, "", "{}")])
+        self.assertEqual(out, {})
+        self.assertTrue(sleeps and sleeps[0] >= 10 and max(sb.RATE_DELAYS) <= 60)
+
+    def test_other_failure_not_retried(self):
+        with self.assertRaises(sb.FetchError):
+            self.run_gh([(1, "HTTP 404 Not Found")])
+
+
 if __name__ == "__main__":
     unittest.main()
