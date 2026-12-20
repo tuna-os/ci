@@ -21,7 +21,7 @@ import argparse, pathlib, re, subprocess, urllib.request
 def gh_lines(path):
     r = subprocess.run(["gh", "api", path, "--jq", ".[].name"],
                        capture_output=True, text=True)
-    return r.stdout.splitlines() if r.returncode == 0 else []
+    return r.stdout.splitlines() if r.returncode == 0 else None
 
 def fetch(repo, name):
     r = subprocess.run(
@@ -203,13 +203,16 @@ def main(argv=None):
             print(main_cancel_row(f.name, f.read_text()))
         return
     for repo in a.repos.split(","):
-        names = [n for n in gh_lines(f"repos/tuna-os/{repo}/contents/.github/workflows")
-                 if n.endswith((".yml", ".yaml"))]
+        listing = gh_lines(f"repos/tuna-os/{repo}/contents/.github/workflows")
+        if listing is None:
+            print(f"\n== {repo}: ERROR could not list workflows (gh failed)")
+            continue
+        names = [n for n in listing if n.endswith((".yml", ".yaml"))]
         print(f"\n== {repo}: {len(names)} workflows")
         for n in names:
             txt = fetch(repo, n)
             if not txt:
-                print(f"  {n}: fetch failed")
+                print(f"  {n}: ERROR fetch failed")
                 continue
             if a.main_cancel:
                 print(main_cancel_row(n, txt))
