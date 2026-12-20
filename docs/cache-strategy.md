@@ -80,3 +80,74 @@ fallback, and keep one cache per toolchain (not per job).
 
 Verify with `scripts/cache-audit.py --repo tuna-os/<repo>` before and
 after.
+
+## Paid cache caps (#53, 2026-12-18)
+
+Tracking issue: [#53](https://github.com/tuna-os/ci/issues/53).
+
+**Decision (maintainer, 2026-12-18):** ask GitHub for cache relief on
+support ticket #5167528 **and** pay for extra cache. Sequence: dedupe
+(#24) first, measure, then raise caps and pay the remainder; the
+support ask goes out in parallel (see
+[credits-and-free-compute.md](credits-and-free-compute.md)).
+
+**Caps set and verified (2026-12-18):**
+
+| Repo | Cap |
+|---|---:|
+| tacklebox | 18GB |
+| dualcut | 15GB |
+| hive | 15GB |
+| spindle | 15GB |
+| gtk-office-suite | 15GB |
+| org and enterprise ceiling | 18GB |
+| every other repo | 10GB (included) |
+
+**Why an 18GB ceiling:** the repo `storage-limit` PUT returned
+`Repository cache size limit must be between 10 and 10` until the
+enterprise ceiling was raised (the org ceiling had to follow). The
+ceiling also acts as a guardrail: no repo can exceed 18GB
+($0.56/mo max per repo).
+
+**Billing guardrails:** `actions_cache_storage` SKU budget of $3/mo
+with `prevent_further_usage=true` (cache goes read-only beyond it),
+alerts to hanthor. The `actions`, `git_lfs`, `codespaces` and
+`packages` budgets stay at $0 hard-stops. If the $0 `actions` product
+budget overrides the SKU budget, the fallback is a $3 product budget
+(still hard-capped); not done without need.
+
+**Expected cost** ($0.07/GB-month beyond 10GB). Only the five repos in
+the verified table have raised caps; the tunaos-packages and blueshell
+interim caps below are recommended, **not set** (both stay at 10GB).
+
+- Live caps, if every repo fills its cap: 8 + 5 + 5 + 5 + 5 = 28GB over
+  included, about $1.96/mo.
+- At the usage on 2026-12-18 (excess over 10GB: 6.2 + 2.1 + 1.0 + 0.7 +
+  0.3 = 10.3GB): about $0.72/mo.
+- If the interim caps were also set (+5 tunaos-packages, +2 blueshell):
+  35GB over included, at most about $2.45/mo, and about $0.76/mo at
+  2026-12-18 usage (+0.6GB tunaos-packages; blueshell has no excess).
+  This is the maintainer's original estimate and the ceiling the $3/mo
+  budget was sized against.
+
+**Working-set estimate (condensed, 2026-12-18, post-dedupe):**
+
+| Repo | Now | Working-set anatomy | Cap |
+|---|---:|---|---:|
+| tacklebox | 16.2GB | 2x 7.2GB `tbox-bazzite-gnome-cache` generations; rollover needs both (or move to registry/ORAS, #23) | 18GB |
+| dualcut | 12.1GB | per-lane rust caches (~7.9GB main) + PR variants 3.1GB | 15GB |
+| hive | 11.0GB | BuildKit blobs, branch churn, 26% reuse | 15GB |
+| spindle | 10.7GB | per-lane rust on main 7.8GB + PR delta; 66% reuse, cap is pure thrash | 15GB |
+| tunaos-packages | 10.6GB | `alma-cpu-inputs` 31 copies of one 184MB payload | 15GB interim (not set) |
+| gtk-office-suite | 10.3GB | 7 rust lanes (~8.9GB) + BuildKit 1.3GB | 15GB |
+| blueshell | 10.0GB | flatpak hash generations on `ptyxis-port`; 2% reuse | 12GB interim (not set) |
+
+**Pending interim caps:** tunaos-packages 15 -> 10GB after its alma
+key fix (tunaos-packages#1336); blueshell 12 -> 10GB after
+blueshell#318. Neither interim cap is live: both repos remain at the
+10GB included, as in the verified table above.
+
+**Do not raise caps again without maintainer approval (#10).** Sizes
+are decimal GB from the API; GitHub's accounting may differ (GiB), so
+treat caps as headroom. The reuse proxy (caches accessed >1h after
+creation) is directional only.

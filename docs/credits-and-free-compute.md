@@ -133,6 +133,30 @@ Legitimate indirect benefits:
   security-program strings (~15h education). Sponsors: funding
   channel, not compute. No free Team/Enterprise for OSS generally
   (nonprofits only).
+- **Actions cache relief ask (#53).** There is no OSS cache credit
+  program; 10GB/repo is included on every plan, and raising the cap is
+  self-service at $0.07/GB-month beyond that. Sources (accessed
+  2026-12-18): [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions),
+  [dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
+  Caps and budgets: [cache-strategy.md](cache-strategy.md#paid-cache-caps-53-2026-12-18).
+  Status: drafted, not yet sent; James sends it under his account.
+  Draft addition to ticket #5167528 (verbatim from
+  [#53](https://github.com/tuna-os/ci/issues/53)):
+
+  > Subject addition: Actions cache storage relief for open-source org on Enterprise
+  >
+  > Hello — following up on ticket #5167528 (tuna-os Enterprise, sole seat).
+  >
+  > We are an open-source organization (Linux desktop / bootc images; maintainer of Hive, a CNCF Sandbox project) that upgraded to GitHub Enterprise Cloud on 2026-12-17 primarily for Actions capacity. One remaining constraint is Actions cache: the included allowance is 10 GB per repository on every plan, and 19 of our repositories are at that cap (org total 2,418 caches / ~259 GB), causing silent LRU eviction and cache thrashing on large Rust/Flatpak/container builds.
+  >
+  > We understand we can self-serve a higher cap, billed at $0.07/GB-month beyond 10 GB. We are actively reducing waste (dedupe audit, registry-backed build cache, save-on-main conventions) and expect to cut total cache well under current levels. In the meantime, is there any open-source relief available — e.g. a higher included cache allowance per repository, a credit against the Actions Cache Storage SKU, or OSS program pricing — for a public open-source org on a single-seat Enterprise plan?
+  >
+  > Even a modest included increase (e.g. 20–25 GB/repo) or a small monthly cache credit would remove the thrashing on our largest repos while we finish the dedupe work. Happy to share the audit and measurements.
+  >
+  > Thank you,
+  > James Reilly (hanthor), tuna-os
+
+  GitHub reply:
 
 ### Runner vendors (OSS routes)
 
