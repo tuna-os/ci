@@ -498,3 +498,9 @@ step summary (wait p50/p90 and runner-minutes by repo and workflow, peak
 concurrency vs the 180 cap) and its `ci-measure` artifact
 (`measure-summary.json`, 90 days). Repos the token cannot read give exit
 code 2, reported as a warning, not a failure.
+
+- 2026-12-18 (#53): org Actions cache 258.7GB / 2,418 caches before
+  dedupe, then 159.9 -> 155.1 -> 146.6GB / 1,525 caches after dedupe;
+  caps and costs in
+  [cache-strategy.md](cache-strategy.md#paid-cache-caps-53-2026-12-18).
+  Issue: [#53](https://github.com/tuna-os/ci/issues/53).
