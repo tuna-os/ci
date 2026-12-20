@@ -60,17 +60,73 @@ class Markdown(unittest.TestCase):
         self.assertIn("Peak concurrency: **5** of cap 180", md)
 
 
+REPO_SUMMARY = {"generated_at": "2026-12-21T00:00:00+00:00", "window_days": 7,
+                "repos": {"a": {
+                    "runs_sampled": 3, "jobs": 2, "phantom_excluded": 1,
+                    "queue_wait_min": {"p50": 0.5, "p90": 1.5, "max": 2.0},
+                    "exec_min": {"p50": 4.0, "p90": 9.0, "total": 13},
+                    "runner_minutes": {"ci": {"2026-12-10": 13.0}},
+                    "workflow_wait_min": {}}},
+                "concurrency": {"peak": 5, "cap": 180, "intervals_over_cap": 0,
+                                "series": [{"peak": 5}]}}
+
+
+class RepoTable(unittest.TestCase):
+    def test_per_repo_table_first(self):
+        md = m.markdown(REPO_SUMMARY)
+        hdr = ("| repo | runs sampled | jobs | phantom excluded | wait p50/p90/max (min) "
+               "| exec p50/p90 (min) | exec total (runner-min) |")
+        self.assertIn(hdr, md)
+        self.assertIn("| a | 3 | 2 | 1 | 0.5 / 1.5 / 2.0 | 4.0 / 9.0 | 13 |", md)
+        self.assertLess(md.index(hdr), md.index("| repo | workflow |"))
+
+
+class Jsonl(unittest.TestCase):
+    def test_append_twice_two_lines(self):
+        import json, tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.jsonl")
+            m.append_jsonl(path, REPO_SUMMARY)
+            m.append_jsonl(path, REPO_SUMMARY)
+            lines = open(path).read().splitlines()
+            self.assertEqual(len(lines), 2)
+            rec = json.loads(lines[0])
+            self.assertEqual(rec["window_days"], 7)
+            self.assertNotIn("runner_minutes", rec["repos"]["a"])
+            self.assertNotIn("series", rec["concurrency"])
+            self.assertEqual(rec["concurrency"],
+                             {"peak": 5, "cap": 180, "intervals_over_cap": 0})
+            self.assertFalse(rec["partial"])
+            self.assertEqual(rec["read_errors"], 0)
+
+    def test_partial_recorded(self):
+        import json, tempfile, os
+        s = dict(REPO_SUMMARY, partial=True, read_errors=["repos/x/a", "repos/x/b"])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.jsonl")
+            m.append_jsonl(path, s)
+            rec = json.loads(open(path).read())
+            self.assertTrue(rec["partial"])
+            self.assertEqual(rec["read_errors"], 2)
+
+
 class PartialRead(unittest.TestCase):
     def test_failed_read_exit_code_2(self):
         import sys
         from unittest import mock
-        argv = ["measure.py", "--repos", "x", "--days", "1"]
+        import json, tempfile, os
+        d = tempfile.mkdtemp()
+        out, jl = os.path.join(d, "o.json"), os.path.join(d, "l.jsonl")
+        argv = ["measure.py", "--repos", "x", "--days", "1", "--out", out, "--jsonl", jl]
         fail = mock.Mock(returncode=1, stderr="403", stdout="")
         m.READ_ERRORS.clear()
         with mock.patch.object(sys, "argv", argv), \
                 mock.patch.object(m.subprocess, "run", return_value=fail), \
                 mock.patch("builtins.print"):
             self.assertEqual(m.main(), 2)
+        self.assertTrue(json.load(open(out))["partial"])
+        self.assertGreater(len(json.load(open(out))["read_errors"]), 0)
+        self.assertTrue(json.loads(open(jl).read())["partial"])
         m.READ_ERRORS.clear()
 
 
