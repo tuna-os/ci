@@ -304,6 +304,27 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 (per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
 slots, wall critical path, failure rate). No after-numbers yet.
 
+### spindle#1216 compliance schedule, before/after (issue #91)
+
+Change under test: [tuna-os/spindle#1228](https://github.com/tuna-os/spindle/pull/1228)
+gated the nightly compliance run on a prior successful scheduled run of
+the same SHA and moved its cron to 09:41 UTC, out of the 02-08 UTC
+window. Tracking: [tuna-os/spindle#1216](https://github.com/tuna-os/spindle/issues/1216).
+Blank cells are pending, needs 7 days after spindle#1228 merged; no
+figures are estimated.
+
+| Metric | Before | After | Date range | Source command |
+|---|---|---|---|---|
+| job-min/day | 143 (from #29 above) | pending, needs 7 days after spindle#1228 merged | before: see #29; after: TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
+| jobs/run | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
+| peak concurrent slots | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
+| wall critical path | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/schedule-audit.py` / run timestamps |
+| failure rate | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/schedule-audit.py` |
+
+Collection: run the commands above once 7 days have passed since the
+merge, and run the same window query against the 7 days before the merge
+for the blank "before" cells. Record dates and the merge SHA here.
+
 ## Wall-clock sharding candidates (issue #25)
 
 Scan, measure-first gate and per-repo amendment blocks:
