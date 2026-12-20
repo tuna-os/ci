@@ -191,3 +191,5 @@ Per-repo adoption lands as Hive-ready issues in those repos;
 this repo tracks the pattern and before/after queue wait +
 slot-minutes (measurement.md). Do not build a custom rollup
 bot unless native queue proves insufficient with data.
+
+See also [workflow-consolidation.md](workflow-consolidation.md) for the issue #4 placement, pilot and inventory decision record.
