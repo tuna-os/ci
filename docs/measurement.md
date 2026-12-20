@@ -107,6 +107,11 @@ HTTP 5xx, queries one UTC day at a time and skips runs whose jobs
 cannot be fetched (warning), so the cap and single 502s no longer
 cut a report short.
 
+The 2026-12-20 re-run (run 50558484607) was cancelled at the job
+timeout with no report, so the timeout was raised to 45 minutes and
+output is now unbuffered. The tuna-desktop and tunaOS rows stay
+'re-run pending'.
+
 ## Scheduled-run load baseline (2026-12-18, issue #29)
 
 Source: tuna-os/ci#29 (issue text; figures not re-measured here).

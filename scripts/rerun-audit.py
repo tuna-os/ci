@@ -61,14 +61,16 @@ def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
     of the same workflow and head_sha starting within window_h after a
     failed run of that workflow ended."""
     out = []
+    failed = collections.defaultdict(list)
+    for f in runs:
+        if f.get("conclusion") in BAD:
+            failed[(f.get("workflow_id"), f.get("head_sha"))].append(f)
     for r in runs:
         if r.get("event") not in RETRY_EVENTS or r.get("run_attempt", 1) != 1:
             continue
         start = ts(r.get("run_started_at") or r["created_at"])
-        for f in runs:
-            if (f["id"] == r["id"] or f.get("conclusion") not in BAD
-                    or f.get("workflow_id") != r.get("workflow_id")
-                    or f.get("head_sha") != r.get("head_sha")):
+        for f in failed.get((r.get("workflow_id"), r.get("head_sha")), ()):
+            if f["id"] == r["id"]:
                 continue
             end = ts(f.get("updated_at") or f["created_at"])
             if dt.timedelta(0) <= start - end <= dt.timedelta(hours=window_h):
@@ -245,17 +247,20 @@ def main(argv=None, source=None):
                 runs, get = dir_source(pathlib.Path(a.json_dir), repo)
             else:
                 runs, get = live_runs(repo, a.days), live_jobs(repo)
+            print(f"INFO: {repo}: {len(runs)} runs, "
+                  f"{sum(1 for r in runs if r.get('run_attempt', 1) > 1)} "
+                  "reruns", file=sys.stderr, flush=True)
             skipped = []
             stats = audit_repo(runs, get, skipped)
             if skipped:
                 print(f"WARNING: {repo}: skipped {len(skipped)} runs after "
-                      "fetch errors", file=sys.stderr)
+                      "fetch errors", file=sys.stderr, flush=True)
         except FetchError as e:
             errors.append(repo)
-            print(f"ERROR: {repo}: {e}", file=sys.stderr)
+            print(f"ERROR: {repo}: {e}", file=sys.stderr, flush=True)
             continue
         det += sum(s["deterministic-red"] for s in stats.values())
-        print(render(repo, stats))
+        print(render(repo, stats), flush=True)
     print(f"\ndeterministic-red reruns total: {det}")
     if errors:
         print(f"FAIL: fetch failed for {', '.join(errors)}; results incomplete",

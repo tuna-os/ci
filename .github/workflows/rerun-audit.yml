@@ -21,7 +21,7 @@ concurrency:
 jobs:
   rerun-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     permissions:
       actions: read
       contents: read
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -o pipefail
           rc=0
-          python3 -I scripts/rerun-audit.py --days "$DAYS" 2>&1 | tee rerun-audit.txt || rc=$?
+          python3 -I -u scripts/rerun-audit.py --days "$DAYS" 2>&1 | tee rerun-audit.txt || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "::warning::rerun-audit: some repos could not be read with the default token; results are partial"
             exit 0
