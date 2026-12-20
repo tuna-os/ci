@@ -653,3 +653,16 @@ code 2, reported as a warning, not a failure.
   caps and costs in
   [cache-strategy.md](cache-strategy.md#paid-cache-caps-53-2026-12-18).
   Issue: [#53](https://github.com/tuna-os/ci/issues/53).
+
+## Repo tests job (#62)
+
+`.github/workflows/repo-tests.yml` runs `pytest tests` and offline
+`kubeconform -ignore-missing-schemas` over `runners/bihar` manifests
+(Helm `values*.yaml` excluded, they have no `kind`). Triggers on paths
+(`tests/**`, `scripts/**`, `runners/bihar/**`) only; superseded PR runs
+are cancelled.
+
+| point | runner-minutes per run | source |
+|---|---|---|
+| estimate 2026-12-20 | ~1 (pytest 0.2s locally; pip + `go install` dominate) | local run, 129 passed |
+| measured | open: record from first runs via `scripts/measure.py` | |
