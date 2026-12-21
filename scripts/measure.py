@@ -169,7 +169,12 @@ def markdown(summary):
     """Short markdown report: wait and runner-minutes by repo/workflow, peak vs cap."""
     def mm(d, keys):
         return " / ".join(str((d or {}).get(k)) for k in keys)
-    lines = [f"## CI measurement ({summary.get('window_days')} days)", "",
+    reason = summary.get("partial_reason")
+    if not reason and summary.get("read_errors"):
+        reason = "read errors"
+    lines = [f"Partial: **{'yes' if summary.get('partial') else 'no'}** "
+             f"(reason: {reason or 'none'})", "",
+             f"## CI measurement ({summary.get('window_days')} days)", "",
              "| repo | runs sampled | jobs | phantom excluded | wait p50/p90/max (min) "
              "| exec p50/p90 (min) | exec total (runner-min) | truncated days |",
              "|---|---|---|---|---|---|---|---|"]
@@ -268,6 +273,7 @@ def main():
                "org": a.org, "window_days": len(days), "window": window,
                "max_runs_per_day": a.max_runs_per_day,
                "note": f"window {window}; job fan-out cap: {cap_txt}; wait=started-created, exec=completed-started, minutes",
+               "headline": {},
                "repos": {}}
     alljobs = []
     for repo in a.repos.split(","):
@@ -354,6 +360,29 @@ def main():
     if out_of_time:
         summary["partial_reason"] = "time budget"
     summary["read_errors"] = list(READ_ERRORS)
+    summary["headline"] = {
+        "partial": summary["partial"],
+        "partial_reason": summary.get("partial_reason"),
+        "read_errors_count": len(summary["read_errors"]),
+        "read_errors": summary["read_errors"][:5],
+        "concurrency": {
+            "peak": summary["concurrency"]["peak"],
+            "peak_queued": summary["concurrency"]["peak_queued"],
+        },
+        "concurrency_by_event": {
+            "pull_request": summary["concurrency_by_event"]["pull_request"],
+        },
+        "repos": {
+            repo: {
+                "pull_request": {
+                    key: stats.get(key)
+                    for key in ("jobs", "p50", "p90")
+                } if (stats := data.get("event_wait_min", {}).get("pull_request"))
+                else {"jobs": 0, "p50": None, "p90": None}
+            }
+            for repo, data in summary["repos"].items()
+        },
+    }
     text = json.dumps(summary, indent=2)
     if a.out:
         open(a.out, "w").write(text + "\n")

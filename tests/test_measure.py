@@ -267,6 +267,64 @@ class Budget(unittest.TestCase):
 
 
 class EventMeasurements(unittest.TestCase):
+    def test_headline_reports_partial_pull_request_measurements(self):
+        import json, os, sys, tempfile
+        from unittest import mock
+
+        runs = [{"id": 1, "name": "ci", "event": "pull_request"},
+                {"id": 2, "name": "ci", "event": "push"}]
+        jobs = {
+            1: [{"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:02:00Z",
+                 "completed_at": "2026-12-10T10:20:00Z"},
+                {"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:03:00Z",
+                 "completed_at": "2026-12-10T10:21:00Z"}],
+            2: [{"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:04:00Z",
+                 "completed_at": "2026-12-10T10:22:00Z"}],
+        }
+
+        def response(args, **kwargs):
+            path = args[-1]
+            if path == "repos/tuna-os/b/actions/runs?status=completed&created=2026-12-10&per_page=100":
+                return mock.Mock(returncode=1, stderr="403", stdout="")
+            if "/actions/runs/" in path:
+                run_id = int(path.split("/actions/runs/")[1].split("/")[0])
+                body = {"jobs": jobs[run_id]}
+            else:
+                body = {"workflow_runs": runs}
+            return mock.Mock(returncode=0, stderr="", stdout=json.dumps(body))
+
+        with tempfile.TemporaryDirectory() as d:
+            out, md = os.path.join(d, "summary.json"), os.path.join(d, "report.md")
+            argv = ["measure.py", "--repos", "a,b", "--since", "2026-12-10",
+                    "--until", "2026-12-10", "--max-runs-per-day", "0",
+                    "--budget-minutes", "0", "--out", out, "--markdown", md]
+            m.READ_ERRORS.clear()
+            with mock.patch.object(sys, "argv", argv), \
+                    mock.patch.object(m.subprocess, "run", side_effect=response), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(m.main(), 2)
+            serialized = open(out).read()
+            summary = json.loads(serialized)
+            report = open(md).read()
+            m.READ_ERRORS.clear()
+
+        headline = summary["headline"]
+        self.assertLess(serialized.index('"headline"'), serialized.index('"repos"'))
+        self.assertTrue(headline["partial"])
+        self.assertEqual(headline["read_errors_count"], 1)
+        self.assertEqual(headline["read_errors"], [
+            "repos/tuna-os/b/actions/runs?status=completed&created=2026-12-10&per_page=100"])
+        self.assertEqual(headline["concurrency"], {
+            "peak": 3, "peak_queued": 3})
+        self.assertEqual(headline["concurrency_by_event"]["pull_request"], {
+            "peak": 2, "peak_queued": 2})
+        self.assertEqual(headline["repos"]["a"]["pull_request"], {
+            "jobs": 2, "p50": 2.0, "p90": 3.0})
+        self.assertIn("Partial: **yes**", report.splitlines()[0])
+
     def test_mixed_trigger_waits_and_pull_request_concurrency(self):
         import json, os, sys, tempfile
         from unittest import mock
