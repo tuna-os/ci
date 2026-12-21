@@ -88,6 +88,8 @@ and the 2026-12-17 concurrency correction.
   systemd, Rust, NixOS and others run CI at scale; what applies here.
 - [docs/runner-plan.md](docs/runner-plan.md) — phased self-hosted
   runner plan (summary; full plan in hanthor/dotfiles#498).
+- [docs/overflow-routing.md](docs/overflow-routing.md) — send PR jobs
+  to bihar while hosted runners queue; how a repository opts in.
 - [docs/measurement.md](docs/measurement.md) — baseline + phase-0
   instrumentation spec.
 - [docs/sharding-candidates.md](docs/sharding-candidates.md) — wall-clock

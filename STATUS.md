@@ -59,6 +59,11 @@ status across docs.
 Architecture decision (2026-12-20, issue #7):
 [docs/decisions/0001-build-farm.md](docs/decisions/0001-build-farm.md).
 
+- **2026-12-21: `tuna-ci-bihar` cannot start runners.** Since bihar
+  joined karnataka's cluster, the `tuna-ci-runner-pods` admission
+  policy refuses its pods. Fix, waiting to be applied:
+  [tuna-os/cluster#80](https://github.com/tuna-os/cluster/pull/80).
+  The entries below describe the state before that.
 - Bihar ARC scale set **`tuna-ci-bihar` is live**: max 4 ephemeral
   dind runners, smoke job passed, ~1.7 TB free. Separate clusters
   per host (bihar/karnataka not merged); ARC on both is the

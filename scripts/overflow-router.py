@@ -35,14 +35,14 @@ class ProbeError(Exception):
     """A measurement failed; the answer is hosted."""
 
 
-def run(cmd, timeout=30):
+def run(cmd, timeout=30, stdin=None):
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, input=stdin)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise ProbeError(f"{cmd[0]}: {type(e).__name__}") from e
     if p.returncode:
         lines = p.stderr.strip().splitlines()
-        raise ProbeError(f"{' '.join(cmd[:3])}: {lines[-1][:200] if lines else p.returncode}")
+        raise ProbeError(f"{' '.join(cmd[:3])}: {lines[-1][-200:] if lines else p.returncode}")
     return p.stdout
 
 
@@ -99,32 +99,64 @@ def waits(jobs, labels, now, recent_seconds):
 
 
 def hosted_wait(jobs, cfg, now):
-    """75th percentile wait of hosted jobs, or None with too few samples.
+    """Median over repositories of the median wait of their hosted jobs.
+
+    None with samples from fewer than min_repos repositories. Per repository,
+    because a queue for hosted runners holds up all of them, while legs held
+    back by one workflow's `max-parallel` look queued to the API too: on
+    2026-12-21 one 100-leg matrix read as 150 s while every other repository
+    started in under 10 s.
 
     A job still queued counts with its age so far, but only once it has
     waited longer than a normal start; a fresh one says nothing yet.
     """
-    done, queued = waits(jobs, cfg["hosted_labels"], now, cfg["recent_minutes"] * 60)
-    samples = done + [q for q in queued if q >= cfg["return_below_seconds"]]
-    if len(samples) < cfg["min_samples"]:
+    by_repo = {}
+    for j in jobs:
+        by_repo.setdefault(j["run_url"].split("/actions/")[0], []).append(j)
+    medians = []
+    for group in by_repo.values():
+        done, queued = waits(group, cfg["hosted_labels"], now, cfg["recent_minutes"] * 60)
+        samples = done + [q for q in queued if q >= cfg["return_below_seconds"]]
+        if samples:
+            medians.append(statistics.median(samples))
+    if len(medians) < cfg["min_repos"]:
         return None
-    return statistics.quantiles(samples, n=4, method="inclusive")[2]
+    return statistics.median_low(medians)
 
 
 # --- Cluster side ----------------------------------------------------------
+
+def admission_refusal(kubectl, scale_set):
+    """The error if the API server would refuse a runner pod, else None.
+
+    A server-side dry run: nothing is created. Without it a scale set whose
+    pods are all denied looks idle, and every job sent there hangs (found on
+    2026-12-21, tuna-os/cluster#80).
+    """
+    pod = {"apiVersion": "v1", "kind": "Pod",
+           "metadata": {"generateName": "overflow-router-dry-run-", "namespace": "tuna-ci"},
+           "spec": scale_set["spec"]["template"]["spec"]}
+    try:
+        run(kubectl + ["create", "--dry-run=server", "-o", "name", "-f", "-"], stdin=json.dumps(pod))
+    except ProbeError as e:
+        return str(e)
+    return None
+
 
 def fetch_cluster(cfg):
     k = ["kubectl", "--context", cfg["kube_context"], "--request-timeout=10s"]
     sel = f"actions.github.com/scale-set-name={cfg['scale_set']}"
     node = cfg["node"]
+    scale_set = run_json(k + ["-n", "tuna-ci", "get", "autoscalingrunnersets.actions.github.com",
+                              cfg["scale_set"], "-o", "json"])
     return {
         "node": run_json(k + ["get", "node", node, "-o", "json"]),
         "lease": run_json(k + ["-n", "kube-node-lease", "get", "lease", node, "-o", "json"]),
         "stats": run_json(k + ["get", "--raw", f"/api/v1/nodes/{node}/proxy/stats/summary"]),
         "pods": run_json(k + ["get", "pods", "-A", f"--field-selector=spec.nodeName={node}", "-o", "json"])["items"],
         "listeners": run_json(k + ["-n", "arc-systems", "get", "pods", "-l", sel, "-o", "json"])["items"],
-        "scale_set": run_json(k + ["-n", "tuna-ci", "get", "autoscalingrunnersets.actions.github.com",
-                                   cfg["scale_set"], "-o", "json"]),
+        "scale_set": scale_set,
+        "refused": admission_refusal(k, scale_set),
         "runners": run_json(k + ["-n", "tuna-ci", "get", "ephemeralrunners.actions.github.com",
                                  "-l", sel, "-o", "json"])["items"],
     }
@@ -175,9 +207,13 @@ def cluster_problem(c, cfg, now):
         return "node CPU busy"
     if stats["io"]["psi"]["some"]["avg60"] > cfg["max_io_some_avg60"]:
         return "node IO pressure"
+    if c["refused"]:
+        return f"runner pods refused: {c['refused']}"
     for r in c["runners"]:
-        if ((r.get("status") or {}).get("phase") or "Pending") == "Pending" and \
-                now - ts(r["metadata"]["creationTimestamp"]) > PENDING_MAX_AGE:
+        phase = (r.get("status") or {}).get("phase") or "Pending"
+        if phase == "Failed":
+            return "runner failed to start"
+        if phase == "Pending" and now - ts(r["metadata"]["creationTimestamp"]) > PENDING_MAX_AGE:
             return "runner stuck Pending"
     return None
 
@@ -222,7 +258,7 @@ def decide(state, m, cfg, now):
     hosted, cluster = m["hosted"], m["cluster"]
     if hosted is None:
         # Nothing is waiting anywhere we look, so there is nothing to relieve.
-        hosted, note = 0, "too few hosted samples"
+        hosted, note = 0, "too few repositories with hosted jobs"
     else:
         note = f"hosted {hosted:.0f}s, cluster {cluster:.0f}s"
     if mode == HOSTED:

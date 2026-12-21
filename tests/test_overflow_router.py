@@ -15,8 +15,9 @@ def iso(t):
     return r.dt.datetime.fromtimestamp(t, r.dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def job(waited, status="completed", label="ubuntu-latest", ago=60, **kw):
+def job(waited, status="completed", label="ubuntu-latest", ago=60, repo="a", **kw):
     """A job that waited `waited` s and started `ago` s ago, or is queued."""
+    kw["run_url"] = f"https://api.github.com/repos/o/{repo}/actions/runs/1"
     if status == "queued":
         return {"status": status, "labels": [label], "created_at": iso(NOW - waited),
                 "started_at": iso(NOW - waited), **kw}
@@ -46,6 +47,7 @@ def cluster(**over):
             {"type": "Ready", "status": "True", "lastTransitionTime": iso(NOW - 3600)}]}}],
         "scale_set": {"spec": {"maxRunners": 4, "template": {"spec": pod("2", "8Gi")["spec"]}}},
         "runners": [],
+        "refused": None,
     }
     c.update(over)
     return c
@@ -65,24 +67,33 @@ def ticks(measurements, state=None, step=TICK, start=NOW):
 
 
 class HostedWait(unittest.TestCase):
-    def test_percentile_of_recent_starts(self):
-        jobs = [job(w) for w in (10, 20, 30, 40, 200)]
-        self.assertEqual(r.hosted_wait(jobs, CFG, NOW), 40)
+    def wait(self, *per_repo):
+        jobs = [{**j, "run_url": f"https://api.github.com/repos/o/r{i}/actions/runs/1"}
+                for i, group in enumerate(per_repo) for j in group]
+        return r.hosted_wait(jobs, CFG, NOW)
+
+    def test_median_of_repository_medians(self):
+        self.assertEqual(self.wait([job(10), job(20), job(30)], [job(200)], [job(300)]), 200)
+
+    def test_one_throttled_matrix_is_not_a_queue(self):
+        self.assertEqual(self.wait([job(900)] * 100, [job(5)], [job(7)]), 7)
 
     def test_queued_jobs_count_with_their_age(self):
-        self.assertEqual(r.hosted_wait([job(600, "queued")] * 3, CFG, NOW), 600)
+        self.assertEqual(self.wait(*[[job(600, "queued")]] * 3), 600)
 
     def test_ignored_jobs(self):
-        noise = [job(5, "queued")] * 5                      # only just queued
-        noise += [job(900, label="macos-15")] * 5           # another pool
-        noise += [job(900, label="tuna-ci-bihar")] * 5      # our own
-        noise += [job(900, ago=3600)] * 5                   # started long ago
-        noise += [job(900, conclusion="skipped")] * 5
-        noise += [job(7 * 3600, "queued")] * 5              # zombie
-        self.assertIsNone(r.hosted_wait(noise, CFG, NOW))
+        noise = [
+            job(5, "queued"),                  # only just queued
+            job(900, label="macos-15"),        # another pool
+            job(900, label="tuna-ci-bihar"),   # our own
+            job(900, ago=3600),                # started long ago
+            job(900, conclusion="skipped"),
+            job(7 * 3600, "queued"),           # zombie
+        ]
+        self.assertIsNone(self.wait(*[noise] * 5))
 
-    def test_too_few_samples(self):
-        self.assertIsNone(r.hosted_wait([job(600)] * 2, CFG, NOW))
+    def test_too_few_repositories(self):
+        self.assertIsNone(self.wait([job(600)] * 9, [job(600)] * 9))
 
 
 class Cluster(unittest.TestCase):
@@ -113,10 +124,21 @@ class Cluster(unittest.TestCase):
             "node CPU busy": {"stats": {"node": {**stats, "cpu": {"time": iso(NOW), "usageNanoCores": 20e9}}}},
             "node IO pressure": {"stats": {"node": {**stats, "io": {"psi": {"some": {"avg60": 60}}}}}},
             "runner stuck Pending": {"runners": [runner("Pending", 300)]},
+            "runner failed to start": {"runners": [runner("Failed")]},
+            "runner pods refused: denied": {"refused": "denied"},
         }
         for want, over in cases.items():
             self.assertEqual(self.problem(**over), want)
         self.assertEqual(self.problem(listeners=[]), "listener not ready or just restarted")
+
+    def test_admission_is_a_dry_run_of_the_runner_pod(self):
+        with mock.patch.object(r, "run") as run:
+            self.assertIsNone(r.admission_refusal(["kubectl"], cluster()["scale_set"]))
+        self.assertIn("--dry-run=server", run.call_args.args[0])
+        self.assertEqual(json.loads(run.call_args.kwargs["stdin"])["spec"],
+                         cluster()["scale_set"]["spec"]["template"]["spec"])
+        with mock.patch.object(r, "run", side_effect=r.ProbeError("denied")):
+            self.assertEqual(r.admission_refusal(["kubectl"], cluster()["scale_set"]), "denied")
 
     def wait(self, jobs=(), **over):
         return r.cluster_wait(cluster(**over), jobs, CFG, NOW)

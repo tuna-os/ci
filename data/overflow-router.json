@@ -11,7 +11,7 @@
   "hosted_labels": ["ubuntu-latest", "ubuntu-24.04", "ubuntu-26.04"],
   "max_job_calls": 12,
   "recent_minutes": 15,
-  "min_samples": 3,
+  "min_repos": 3,
   "min_api_remaining": 1500,
 
   "kube_context": "karnataka-k3s",
