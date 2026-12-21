@@ -34,11 +34,10 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
 - Headline per-repo jobs/run and setup-timing figures are also published as
   run annotations, readable without authentication through the public
   [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
-- The successful run 50850385534 predates annotation publishing. Its setup
-  timing and Tavern jobs/run are only in the run summary/artifact, which is
-  not available in this checkout; do not use that run to fill the gaps below.
-  Record those figures only from a later successful run that publishes the
-  annotations, with its run date and ID.
+- Successful slot-budget run 50864258816 (2026-12-21) published setup-timing
+  and per-repo jobs/run values as public annotations. Its report was partial
+  and truncated; use the dated values below and do not estimate the
+  truncated installer E2E setup fraction.
 - Per-repo jobs/run median and p90, plus the available per-workflow results,
   from the 2026-12-21 slot-budget run are recorded below. The gtk-office-suite,
   spindle, and tunaos-packages figures in the audit table are repo aggregates,
@@ -66,17 +65,17 @@ is checked with `python3 -m pytest tests/test_workflow_audit.py -q`.
 
 | Workflow | Event | Wall | Jobs/run (sample) | Job-min/run | Max job | Avg slots | Setup fraction | Red flags (job-fanout.md) | Source |
 |---|---|---|---|---|---|---|---|---|---|
-| tuna-desktop `ci` | PR | ~70m median (7-day: median 45m, p90 128m) | 37 | 15-22 | 15m | ~0.2-0.3 | gap (pending next slot-budget run) | jobs/run >20; mean job under 1 min (15-22 min over 37 jobs), so mostly micro-jobs | bang-for-buck; measurement.md baseline; #6 comment |
-| installer E2E/Flatpak | PR | 144-149m | 12-16 | 32-44 | 7-9m | ~0.2-0.3 | gap (pending next slot-budget run) | median-size job <10m; wall is "mostly queue wait" | bang-for-buck; #6 comment |
-| tunaOS Build Icefish | PR | 53-89m | 16 | 308-338 | 43-48m | ~3.5-6.4 | gap (pending next slot-budget run) | none: real builds, build-bound | bang-for-buck |
-| escape-hatch E2E Migration | schedule | 63m | 24 | 690 | 60m | ~11 | gap (pending next slot-budget run) | jobs/run >20; VM tests | bang-for-buck |
-| escape-hatch E2E nightly | dispatch | 61m median | 2 | 50-96 | 45-87m | ~0.8-1.6 | gap (pending next slot-budget run) | none (single long job) | bang-for-buck; sharding-candidates.md |
-| tuna-mail Build-Android | push/PR | 64-122m | 8 | 78-144 | 15-32m | ~0.6-2.3 | gap (pending next slot-budget run) | none | bang-for-buck |
-| gtk-office-suite | PR | 6-13m median | repo aggregate: median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | gap (pending next slot-budget run) | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982 |
-| spindle CI / compliance | PR | 18-21m median | repo aggregate: median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | gap (pending next slot-budget run) | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982 |
-| tunaos-packages Package Factory | schedule | ~633m | repo aggregate: median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | gap (pending next slot-budget run) | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982 |
-| Tavern | - | gap | gap (pending next slot-budget run) | gap | gap | gap | gap (pending next slot-budget run) | no per-workflow data in repo (repo total ~630 wall-min/week) | measurement.md baseline |
-| escape-hatch PR | PR | gap | workflow: median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | gap (pending next slot-budget run) | gap | slot-budget run 50813059982 |
+| tuna-desktop `ci` | PR | ~70m median (7-day: median 45m, p90 128m) | 37 | 15-22 | 15m | ~0.2-0.3 | p50 setup fraction 0.004 (2264 jobs, p50 time-to-first-step 0.1 min / job p50 10.9 min; 2026-12-21, partial) | jobs/run >20; mean job under 1 min (15-22 min over 37 jobs), so mostly micro-jobs | bang-for-buck; measurement.md baseline; #6 comment; slot-budget run 50864258816 |
+| installer E2E/Flatpak | PR | 144-149m | 12-16 | 32-44 | 7-9m | ~0.2-0.3 | gap (annotation truncated in run 50864258816) | median-size job <10m; wall is "mostly queue wait" | bang-for-buck; #6 comment; slot-budget run 50864258816 |
+| tunaOS Build Icefish | PR | 53-89m | 16 | 308-338 | 43-48m | ~3.5-6.4 | p50 setup fraction 0.0 (84 jobs, p50 time-to-first-step 0.0 min / job p50 43.65 min; 2026-12-21, partial) | none: real builds, build-bound | bang-for-buck; slot-budget run 50864258816 |
+| escape-hatch E2E Migration | schedule | 63m | 24 | 690 | 60m | ~11 | p50 setup fraction 0.002 (24 jobs, p50 time-to-first-step 0.05 min / job p50 20.65 min; 2026-12-21, partial) | jobs/run >20; VM tests | bang-for-buck; slot-budget run 50864258816 |
+| escape-hatch E2E nightly | dispatch | 61m median | 2 | 50-96 | 45-87m | ~0.8-1.6 | p50 setup fraction 0.009 (2 jobs, p50 time-to-first-step 0.1 min / job p50 28.7 min; 2026-12-21, partial) | none (single long job) | bang-for-buck; sharding-candidates.md; slot-budget run 50864258816 |
+| tuna-mail Build-Android | push/PR | 64-122m | 8 | 78-144 | 15-32m | ~0.6-2.3 | p50 setup fraction 0.0 (307 jobs, p50 time-to-first-step 0.0 min / job p50 10.9 min; 2026-12-21, partial) | none | bang-for-buck; slot-budget run 50864258816 |
+| gtk-office-suite | PR | 6-13m median | repo aggregate: median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | CI: p50 setup fraction 0.0 (196 jobs, p50 time-to-first-step 0.0 min / job p50 1.2 min; 2026-12-21, partial) | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982; slot-budget run 50864258816 |
+| spindle CI / compliance | PR | 18-21m median | repo aggregate: median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | CI: p50 setup fraction 0.0 (662 jobs, p50 time-to-first-step 0.0 min / job p50 3.75 min; 2026-12-21, partial); Matrix compliance: p50 setup fraction 0.013 (451 jobs, p50 time-to-first-step 0.1 min / job p50 4.7 min; 2026-12-21, partial) | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982; slot-budget run 50864258816 |
+| tunaos-packages Package Factory | schedule | ~633m | repo aggregate: median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | push: p50 setup fraction 0.032 (707 jobs, p50 time-to-first-step 0.1 min / job p50 2.8 min; 2026-12-21, partial); pull_request: p50 setup fraction 0.032 (281 jobs, p50 time-to-first-step 0.1 min / job p50 1.0 min; 2026-12-21, partial) | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982; slot-budget run 50864258816 |
+| Tavern | - | gap | repo aggregate: median 1.0 / p90 3 (2026-12-21, partial) | gap | gap | gap | Tests: p50 setup fraction 0.0 (145 jobs, p50 time-to-first-step 0.0 min / job p50 0.8 min; 2026-12-21, partial); Flatpak CI: p50 setup fraction 0.0 (49 jobs, p50 time-to-first-step 0.0 min / job p50 1.2 min; 2026-12-21, partial) | no per-workflow data in repo (repo total ~630 wall-min/week) | measurement.md baseline; slot-budget run 50864258816 |
+| escape-hatch PR | PR | gap | workflow: median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | p50 setup fraction 0.0 (665 jobs, p50 time-to-first-step 0.0 min / job p50 0.6 min; 2026-12-21, partial) | gap | slot-budget run 50813059982; slot-budget run 50864258816 |
 
 ## Slot-budget results 2026-12-21 (run 50813059982)
 
@@ -106,10 +105,28 @@ samples.
 Org-wide hosted concurrency: cap 180; peak 179 at
 `2026-12-21T03:49:15Z`; time-weighted p95 84.
 
-Setup fraction cells remain `gap (pending next slot-budget run)`; the
-dated output is in the `slot-budget` artifact of each run (90-day retention).
-Tavern was not included in this run, so its jobs/run remains
-`gap (pending next slot-budget run)`.
+Setup-fraction results from the later run are recorded above; the dated
+output is in the `slot-budget` artifact of each run (90-day retention).
+Tavern was not included in this run; its jobs/run is recorded in the later
+slot-budget run below.
+
+## Slot-budget results 2026-12-21 (run 50864258816)
+
+Source: [successful slot-budget.yml run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816).
+Each repo was capped at its latest 300 runs. This run was partial and
+truncated; setup fractions are p50 of the per-job fraction.
+
+| Repository | Runs | Jobs/run median | Jobs/run p90 |
+|---|---:|---:|---:|
+| Tavern | 300 | 1.0 | 3 |
+| escape-hatch | 300 | 1.0 | 42 |
+| gtk-office-suite | 300 | 3.0 | 10 |
+| installer | 300 | 3.0 | 10 |
+| spindle | 300 | 2.0 | 16 |
+| tuna-desktop | 300 | 2.0 | 50 |
+| tuna-mail | 300 | 1.0 | 6 |
+| tunaOS | 300 | 2.0 | 7 |
+| tunaos-packages | 300 | 4.0 | 10 |
 
 Repo-level context (wall-min/week, baseline 2026-12-10..17, run wall
 time, not job-minutes): tuna-desktop ~16,147, tunaos-packages ~9,331,
@@ -396,7 +413,7 @@ runners, so migrations are small. See
 
 | Item | Status |
 |---|---|
-| Audit table with dated data and methodology | Repo-level and available per-workflow jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial); gtk-office-suite, spindle, and tunaos-packages table values are repo aggregates. Setup fractions and Tavern jobs/run remain gaps pending the next slot-budget run. |
+| Audit table with dated data and methodology | Repo-level jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial), with the 2026-12-21 run 50864258816 results (latest 300 runs per repo; partial and truncated). Setup fractions and Tavern jobs/run are recorded; installer E2E setup fraction is the only remaining truncated gap. |
 | Ranked consolidation list | Done above; matrix sizes, max-parallel, fail-fast, and path-filterable values are recorded in the dated offline workflow audit |
 | Hive-ready issues filed in owning repos | **Not done.** Needs access outside this repo; maintainer or follow-up. Rows 1-3 above are the issue content |
 | Cap policy recorded | Done above (proposed defaults) |
