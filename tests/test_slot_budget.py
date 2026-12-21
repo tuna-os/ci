@@ -114,7 +114,8 @@ class Outputs(unittest.TestCase):
     """One invocation writes md, json and jsonl from a single fetch."""
 
     def fake_live(self, calls):
-        def live(org, repo, days, errors, max_runs=0, progress=None):
+        def live(org, repo, days, errors, max_runs=0, progress=None,
+                 budget_start=None, budget_minutes=0):
             calls.append(repo)
             if max_runs:
                 errors.append(f"{repo}: truncated to {max_runs} runs (partial)")
@@ -158,6 +159,82 @@ class Outputs(unittest.TestCase):
                 rc2 = sb.main(["--jobs-file", f"{d}/jobs.jsonl"])
             self.assertEqual(rc2, 2)
             self.assertEqual(buf.getvalue().strip(), open(f"{d}/r.md").read().strip())
+
+
+class Budget(unittest.TestCase):
+    def test_spent_budget_stops_fetching_and_writes_partial_reports(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh_calls = []
+            original_gh, original_monotonic = sb.gh, sb.time.monotonic
+            clock = iter([10, 10, 10, 70, 70])
+
+            def fake_gh(path):
+                gh_calls.append(path)
+                return {"workflow_runs": [{"id": 77, "name": "CI"}]}
+
+            sb.gh = fake_gh
+            sb.time.monotonic = lambda: next(clock)
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = sb.main([
+                        "--repos", "a,b", "--days", "0", "--budget-minutes", "1",
+                        "--out-md", f"{d}/report.md", "--out-json", f"{d}/report.json",
+                        "--dump-jobs", f"{d}/jobs.jsonl",
+                    ])
+            finally:
+                sb.gh, sb.time.monotonic = original_gh, original_monotonic
+
+            self.assertEqual(rc, 2)
+            self.assertEqual(len(gh_calls), 1)
+            self.assertNotIn("/jobs?", gh_calls[0])
+            report = json.loads(open(f"{d}/report.json").read())
+            expected = "time budget of 1 min spent; results partial"
+            self.assertEqual(report["partial_reason"], expected)
+            self.assertIn(expected, open(f"{d}/report.md").read())
+            replay = json.loads(open(f"{d}/jobs.jsonl").read())
+            self.assertEqual(replay["error"], expected)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = sb.main(["--jobs-file", f"{d}/jobs.jsonl",
+                              "--out-json", f"{d}/replay.json",
+                              "--out-md", f"{d}/replay.md"])
+            self.assertEqual(rc, 2)
+            self.assertEqual(json.loads(open(f"{d}/replay.json").read())["partial_reason"],
+                             expected)
+            self.assertIn(expected, open(f"{d}/replay.md").read())
+
+    def test_zero_budget_is_unlimited(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh_calls = []
+            original_gh, original_monotonic = sb.gh, sb.time.monotonic
+
+            def fake_gh(path):
+                gh_calls.append(path)
+                if "/actions/runs?" in path:
+                    return {"workflow_runs": [{"id": 77, "name": "CI"}]}
+                return {"jobs": [{
+                    "started_at": "2026-12-10T10:00:00Z",
+                    "completed_at": "2026-12-10T10:10:00Z",
+                    "labels": ["ubuntu-latest"],
+                    "runner_group_name": "GitHub Actions",
+                    "steps": [],
+                }]}
+
+            sb.gh = fake_gh
+            sb.time.monotonic = lambda: 100
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = sb.main([
+                        "--repos", "a", "--days", "0", "--budget-minutes", "0",
+                        "--out-json", f"{d}/report.json",
+                    ])
+            finally:
+                sb.gh, sb.time.monotonic = original_gh, original_monotonic
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(gh_calls), 2)
+            report = json.loads(open(f"{d}/report.json").read())
+            self.assertIsNone(report["partial_reason"])
+            self.assertEqual(report["repos"]["a"]["jobs"], 1)
 
 
 class Retry(unittest.TestCase):

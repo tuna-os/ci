@@ -39,7 +39,7 @@ for this doc):
 
 ```sh
 scripts/measure.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --days 7 --out measure-summary.json
-scripts/slot-budget.py --org tuna-os --days 7 --out-md slot-budget.md --out-json slot-budget.json --dump-jobs slot-budget-jobs.jsonl   # jobs/run p50/p90 and setup timing
+scripts/slot-budget.py --org tuna-os --days 7 --max-runs-per-repo 300 --budget-minutes 70 --out-md slot-budget.md --out-json slot-budget.json --dump-jobs slot-budget-jobs.jsonl   # jobs/run p50/p90 and setup timing
 scripts/workflow-audit.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --main-cancel   # matrix size, max-parallel, fail-fast, path filters
 scripts/workflow-audit.py --dir CHECKOUT --main-cancel                       # offline, one checkout
 ```

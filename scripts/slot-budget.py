@@ -13,6 +13,7 @@ runner_group_name is set and not 'GitHub Actions'.
 
 Usage: scripts/slot-budget.py [--org tuna-os] [--repos a,b] [--days 7]
                               [--cap 180] [--json] [--max-runs-per-repo N]
+                              [--budget-minutes N]
                               [--out-md FILE] [--out-json FILE]
                               [--dump-jobs FILE]
        scripts/slot-budget.py --jobs-file jobs.jsonl [--json]
@@ -130,6 +131,21 @@ def headroom(peak, cap):
     return left, (left / cap * 100 if cap else 0.0)
 
 
+def budget_spent(start, budget_min, now=None):
+    """True when the monotonic time budget is used up; 0 = unlimited."""
+    if budget_min <= 0:
+        return False
+    now = time.monotonic() if now is None else now
+    return (now - start) / 60 >= budget_min
+
+
+def budget_error(errors, budget_min):
+    reason = f"time budget of {budget_min:g} min spent; results partial"
+    if reason not in errors:
+        errors.append(reason)
+    return reason
+
+
 def aggregate(jobs, cap=180):
     """jobs: iterable of job dicts (see module doc)."""
     jobs = list(jobs)
@@ -193,7 +209,13 @@ def table(title, rows):
 def render(a):
     o = a["org"]
     note = []
-    if a.get("errors"):
+    partial_reason = a.get("partial_reason")
+    if partial_reason:
+        note = ["**PARTIAL RESULTS:**\n\n**Partial reason:** " + partial_reason]
+        other_errors = [e for e in a.get("errors", []) if e != partial_reason]
+        if other_errors:
+            note[0] += "\n\n" + "\n".join(f"- {e}" for e in other_errors)
+    elif a.get("errors"):
         note = ["**PARTIAL RESULTS:**\n\n" + "\n".join(f"- {e}" for e in a["errors"])]
     sections = [
         "### Org-wide hosted concurrency\n\n"
@@ -246,11 +268,15 @@ def paged(path, key):
         page += 1
 
 
-def live_jobs(org, repo, days, errors, max_runs=0, progress=None):
+def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
+              budget_start=None, budget_minutes=0):
     progress = progress or (lambda m: None)
     today = dt.datetime.now(dt.timezone.utc).date()
     runs = {}
     for i in range(days + 1):  # one query per UTC day (API caps each query)
+        if budget_start is not None and budget_spent(budget_start, budget_minutes):
+            budget_error(errors, budget_minutes)
+            return
         day = (today - dt.timedelta(days=i)).isoformat()
         try:
             for r in paged(f"repos/{org}/{repo}/actions/runs?status=completed&created={day}",
@@ -263,6 +289,9 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None):
         errors.append(f"{repo}: truncated to {max_runs} of {total} runs (partial)")
     progress(f"{repo}: {min(total, max_runs) if max_runs else total} runs to fetch")
     for n, r in enumerate(list(runs.values())[:max_runs or None], 1):
+        if budget_start is not None and budget_spent(budget_start, budget_minutes):
+            budget_error(errors, budget_minutes)
+            return
         if n % 100 == 0:
             progress(f"{repo}: {n} runs done")
         base = {"repo": repo, "workflow": r.get("name", "?"), "run_id": r["id"]}
@@ -293,7 +322,10 @@ def main(argv=None):
     ap.add_argument("--dump-jobs", help="append fetched records to FILE as JSONL")
     ap.add_argument("--max-runs-per-repo", type=int, default=0,
                     help="fetch jobs for at most N runs per repo (0 = all)")
+    ap.add_argument("--budget-minutes", type=float, default=60,
+                    help="stop fetching after N minutes (0 = unlimited)")
     args = ap.parse_args(argv)
+    budget_start = time.monotonic()
     errors, jobs = [], []
     if args.jobs_file:
         with open(args.jobs_file) as f:
@@ -310,9 +342,18 @@ def main(argv=None):
         dump = open(args.dump_jobs, "a") if args.dump_jobs else None
         try:
             for repo in filter(None, args.repos.split(",")):
+                if budget_spent(budget_start, args.budget_minutes):
+                    reason = f"time budget of {args.budget_minutes:g} min spent; results partial"
+                    new_reason = reason not in errors
+                    reason = budget_error(errors, args.budget_minutes)
+                    if dump and new_reason:
+                        dump.write(json.dumps({"error": reason}) + "\n")
+                        dump.flush()
+                    break
                 n_err = len(errors)
                 for rec in live_jobs(args.org, repo, args.days, errors,
-                                     args.max_runs_per_repo, progress):
+                                     args.max_runs_per_repo, progress,
+                                     budget_start, args.budget_minutes):
                     jobs.append(rec)
                     if dump:
                         dump.write(json.dumps(rec) + "\n")
@@ -325,6 +366,9 @@ def main(argv=None):
                 dump.close()
     a = aggregate(jobs, args.cap)
     a["errors"] = errors
+    a["partial_reason"] = next(
+        (e for e in errors if e.startswith("time budget of ")
+         and e.endswith(" min spent; results partial")), None)
     md, js = render(a), json.dumps(a, indent=2)
     if args.out_md:
         with open(args.out_md, "w") as f:
