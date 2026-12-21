@@ -28,9 +28,11 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   delay, duration, and per-job fraction in `--dump-jobs` JSONL, and reports
   p50 setup timing by workflow. GitHub's generated `Set up job`,
   `Complete job`, and `Post ...` steps are excluded.
-- Per-repo and per-workflow jobs/run median and p90 from the
-  2026-12-21 slot-budget run are recorded below. Every repo was capped at
-  its latest 200 runs, so these figures are partial.
+- Per-repo jobs/run median and p90, plus the available per-workflow results,
+  from the 2026-12-21 slot-budget run are recorded below. The gtk-office-suite,
+  spindle, and tunaos-packages figures in the audit table are repo aggregates,
+  not workflow-level results. Every repo was capped at its latest 200 runs,
+  so these figures are partial.
 - In the workflow audit, `path_filterable=True` means the workflow already
   declares `paths` or `paths-ignore` under `on:`; it does not mean a filter
   is recommended or that the current filter covers every relevant file.
@@ -59,11 +61,11 @@ is checked with `python3 -m pytest tests/test_workflow_audit.py -q`.
 | escape-hatch E2E Migration | schedule | 63m | 24 | 690 | 60m | ~11 | gap | jobs/run >20; VM tests | bang-for-buck |
 | escape-hatch E2E nightly | dispatch | 61m median | 2 | 50-96 | 45-87m | ~0.8-1.6 | gap | none (single long job) | bang-for-buck; sharding-candidates.md |
 | tuna-mail Build-Android | push/PR | 64-122m | 8 | 78-144 | 15-32m | ~0.6-2.3 | gap | none | bang-for-buck |
-| gtk-office-suite | PR | 6-13m median | median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | gap | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982 |
-| spindle CI / compliance | PR | 18-21m median | median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | gap | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982 |
-| tunaos-packages Package Factory | schedule | ~633m | median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | gap | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982 |
+| gtk-office-suite | PR | 6-13m median | repo aggregate: median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | gap | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982 |
+| spindle CI / compliance | PR | 18-21m median | repo aggregate: median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | gap | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982 |
+| tunaos-packages Package Factory | schedule | ~633m | repo aggregate: median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | gap | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982 |
 | Tavern | - | gap | gap | gap | gap | gap | gap | no per-workflow data in repo (repo total ~630 wall-min/week) | measurement.md baseline |
-| escape-hatch PR | PR | gap | median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | gap | gap | slot-budget run 50813059982 |
+| escape-hatch PR | PR | gap | workflow: median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | gap | gap | slot-budget run 50813059982 |
 
 ## Slot-budget results 2026-12-21 (run 50813059982)
 
@@ -178,7 +180,7 @@ runners, so migrations are small. See
 
 | Item | Status |
 |---|---|
-| Audit table with dated data and methodology | Repo-level and per-workflow jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial); setup fraction remains a gap until the run's setup-timing output is copied here. Tavern was not in that run. |
+| Audit table with dated data and methodology | Repo-level and available per-workflow jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial); gtk-office-suite, spindle, and tunaos-packages table values are repo aggregates. Setup fraction remains a gap until the run's setup-timing output is copied here. Tavern was not in that run. |
 | Ranked consolidation list | Done above; workflow matrix settings (including fail-fast) and path-filterability can be audited, but their values are not yet copied into the table; a `workflow-audit.py --repos ...` run is needed |
 | Hive-ready issues filed in owning repos | **Not done.** Needs access outside this repo; maintainer or follow-up. Rows 1-3 above are the issue content |
 | Cap policy recorded | Done above (proposed defaults) |
