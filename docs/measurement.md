@@ -126,8 +126,9 @@ Source: maintainer evidence in issue #2 (comment 7867060290),
 30-min queue-watch surveys, 63 repos, API job counts (hosted-runners
 settings page unverified overnight; cap 180 from 2026-12-17
 screenshot). "Real waiting" excludes Dec-7 zero-job phantom runs.
-Run-level figures are from the surveys; per-job (#1) confirmation
-is still pending.
+Run-level figures are from the surveys; the per-job cross-check below
+uses completed jobs and cannot include jobs still waiting at a survey
+snapshot.
 
 **Per-job cross-check (not reproduced):** the sampled per-job data
 (40 runs/day/repo cap; ci-measure run 50613738369, 2026-12-20) shows
@@ -144,25 +145,35 @@ budget it stops fanning out, writes its outputs, marks the summary
 `partial` (`partial_reason: "time budget"`) and exits 2, instead of
 being cancelled without output.
 
-Narrower first pass: dispatch the `CI measure` workflow with
+The first narrow pass dispatched the `CI measure` workflow with
 `since=2026-12-19`, `until=2026-12-19`, `max_runs_per_day=0`,
 `repos=installer,tunaOS,tuna-desktop,tunaos-packages`. The report
 includes per-bucket `queued` jobs and `peak_queued` next to running
-peak. The run stops itself at the 50-minute budget and reports partial.
-Result of that run (50686178430, `since=until=2026-12-19`,
-`max_runs_per_day=0`), installer only: **1,000 runs sampled, which is
-GitHub's 1,000-run cap on one runs-list query, so the result is
-truncated**; 3,062 jobs; queue wait p50 13.6 min, p90 55.7 min, max
-119.1 min; exec total 5,603 runner-min. This does not reproduce the
-13-19 h oldest waits from the surveys, most likely because of the cap.
-The rest of that run's summary was not captured, so no other figures
-are claimed. The gate stays open.
+peak. Its first result (run 50686178430) was capped at 1,000 installer
+runs and is superseded below. `scripts/measure.py` now splits a capped
+day into 24 hourly `created=` queries, de-duplicates by run id, and
+lists any day or hour that still hits the cap in the per-repo
+`truncated_days` field (summary JSON and markdown).
 
-`scripts/measure.py` now splits a capped day into 24 hourly
-`created=` queries, de-duplicates by run id, and lists any day or hour
-that still hits the cap in a per-repo `truncated_days` field (summary
-JSON and markdown). Next step: re-dispatch `CI measure` with the same
-inputs and record the result here.
+**Hourly-sliced remeasurement:** the maintainer re-dispatched the same
+inputs on `main` (run 50710909357, success). `truncated_days` was empty
+for all four repos; the API run-list cap did not truncate this sample.
+
+| repo | runs sampled | jobs | wait p50 / p90 / max (min) | truncated days |
+|---|---:|---:|---|---|
+| installer | 1,099 | 3,379 | 16.4 / 72.4 / 154.8 | - |
+| tunaOS | 724 | 5,545 | 0.0 / 73.8 / 319.4 | - |
+| tuna-desktop | 240 | 4,090 | 0.0 / 47.4 / 165.4 | - |
+| tunaos-packages | 521 | 3,228 | 9.4 / 60.1 / 133.8 | - |
+
+The maintainer's result post did not include `peak_queued`, so no value
+is claimed here. The collector already includes it in summary JSON and
+markdown; it is now also retained in append-only JSONL history.
+Completed-job wait maxima (2.6-5.3 h) still do not reproduce the
+13-19 h oldest waits seen among runs waiting at survey time. Those
+pending jobs are not in this completed-job sample, so the measurement
+gate remains open; a completed-job maximum cannot characterize the
+oldest live queue wait.
 
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|

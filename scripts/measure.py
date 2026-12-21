@@ -204,7 +204,8 @@ def append_jsonl(path, summary):
            "window_days": summary.get("window_days"),
            "repos": {k: {f: v[f] for f in v if f not in ("runner_minutes", "workflow_wait_min")}
                      for k, v in summary.get("repos", {}).items()},
-           "concurrency": {k: c.get(k) for k in ("peak", "cap", "intervals_over_cap")},
+           "concurrency": {k: c.get(k) for k in
+                           ("peak", "cap", "intervals_over_cap", "peak_queued")},
            "partial": bool(summary.get("partial")),
            "read_errors": len(summary.get("read_errors", []))}
     with open(path, "a") as f:
