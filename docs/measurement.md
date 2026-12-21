@@ -285,9 +285,15 @@ percentiles across all sampled jobs:
 
 These are not pull-request-only percentiles: the retained result does
 not break waits down by event. The reported result also does not include
-the per-job concurrency peak; `peak_queued` was not captured. Do not use
-the all-trigger percentiles as a pull-request baseline or infer missing
-peak values from the hourly sampled series for a different window.
+the pull-request-only wait percentiles. The run's unexpired
+`ci-measure` artifact is reported to contain `measure-summary.json`, but
+that artifact is not present in this checkout and could not be inspected
+without calling the forge. Therefore the baseline `concurrency.peak` and
+`concurrency.peak_queued` values are unverified here, not known to be
+uncaptured. Inspect the retained summary and record those values before
+considering them unavailable. Do not use the all-trigger percentiles as
+a pull-request baseline or infer missing peak values from the hourly
+sampled series for a different window.
 
 The after window is pending the flood-size cuts (PR cancellation,
 main-cancel, schedule spreading, and moving trusted image builds off
