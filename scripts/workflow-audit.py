@@ -111,16 +111,26 @@ def _matrix_details(text):
         matrix_lines = _block(strategy, matrix_index)
         dimensions = {}
         include_count, exclude_count = 0, 0
+
+        def block_item_count(index):
+            count = 0
+            for child in matrix_lines[index + 1:]:
+                if child.strip() and len(child) - len(child.lstrip()) <= matrix_indent + 2:
+                    break
+                if (len(child) - len(child.lstrip()) == matrix_indent + 4
+                        and child.lstrip().startswith("-")):
+                    count += 1
+            return count
+
         for n, item in enumerate(matrix_lines):
             key_match = re.match(r"^(\s*)([^:#]+):\s*(.*)$", item)
             if not key_match or len(key_match.group(1)) != matrix_indent + 2:
                 continue
             key, value = key_match.group(2).strip(), key_match.group(3).strip()
             if key in ("include", "exclude"):
-                count = (_literal_count(value) or
-                         sum(1 for child in matrix_lines[n + 1:]
-                             if len(child) - len(child.lstrip()) ==
-                             matrix_indent + 4 and child.lstrip().startswith("-")))
+                count = _literal_count(value)
+                if count is None:
+                    count = block_item_count(n)
                 if key == "include":
                     include_count = count
                 else:
@@ -128,9 +138,7 @@ def _matrix_details(text):
                 continue
             count = _literal_count(value)
             if count is None and not value:
-                count = sum(1 for child in matrix_lines[n + 1:]
-                            if len(child) - len(child.lstrip()) == matrix_indent + 4
-                            and child.lstrip().startswith("-"))
+                count = block_item_count(n)
             dimensions[key] = count
         size = 1
         for count in dimensions.values():
@@ -171,7 +179,7 @@ def _split_yaml_items(raw):
         if not s:
             continue
         if s.startswith("[") and s.endswith("]"):
-            for part in s[1:-1].split(","):
+            for part in _split_flow_items(s[1:-1]):
                 v = _unq(part)
                 if v:
                     items.append(v)
@@ -183,6 +191,40 @@ def _split_yaml_items(raw):
             v = _unq(s)
             if v:
                 items.append(v)
+    return items
+
+
+def _split_flow_items(raw):
+    """Split flow-style YAML items without splitting nested or quoted commas."""
+    items, start = [], 0
+    square, curly, quote = 0, 0, None
+    i = 0
+    while i < len(raw):
+        char = raw[i]
+        if quote:
+            if char == "\\" and quote == '"':
+                i += 2
+                continue
+            if char == quote:
+                if quote == "'" and i + 1 < len(raw) and raw[i + 1] == "'":
+                    i += 2
+                    continue
+                quote = None
+        elif char in ("'", '"'):
+            quote = char
+        elif char == "[":
+            square += 1
+        elif char == "]":
+            square -= 1
+        elif char == "{":
+            curly += 1
+        elif char == "}":
+            curly -= 1
+        elif char == "," and square == 0 and curly == 0:
+            items.append(raw[start:i].strip())
+            start = i + 1
+        i += 1
+    items.append(raw[start:].strip())
     return items
 
 

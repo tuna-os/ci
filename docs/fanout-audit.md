@@ -30,6 +30,9 @@ jobs (STATUS.md; it was 60 when the issue was filed).
 - Per-workflow jobs/run median and p90 are produced by
   `scripts/slot-budget.py`, but dated figures are still not recorded here.
   Only the single-sample job counts from the 2026-12-17 sample exist.
+- In the workflow audit, `path_filterable=True` means the workflow already
+  declares `paths` or `paths-ignore` under `on:`; it does not mean a filter
+  is recommended or that the current filter covers every relevant file.
 
 Commands to fill the remaining data gaps (read-only, need `gh`; not run
 for this doc):

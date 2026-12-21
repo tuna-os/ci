@@ -140,7 +140,7 @@ def aggregate(jobs, cap=180):
         if has_interval(j) and is_hosted(j):
             r["jobs"] += 1
             r["min"] += minutes(j)
-        if j.get("time_to_first_step_min") is not None:
+        if is_hosted(j) and j.get("time_to_first_step_min") is not None:
             setup[(j["repo"], j.get("workflow", "?"))].append(j)
 
     def summarize(keys):

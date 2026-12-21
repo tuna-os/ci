@@ -79,6 +79,21 @@ class Aggregate(unittest.TestCase):
         self.assertEqual(report["setup_timing"]["a/ci"]["setup_fraction_p50"], 0.2)
         self.assertIn("setup fraction p50", sb.render(report))
 
+    def test_setup_timing_excludes_self_hosted_jobs(self):
+        hosted = j(0, 10, steps=[
+            {"name": "Checkout", "started_at": "2026-12-10T10:02:00Z"},
+        ])
+        self_hosted = j(0, 20, run=2, labels=["self-hosted"], steps=[
+            {"name": "Checkout", "started_at": "2026-12-10T10:10:00Z"},
+        ])
+        setup = sb.aggregate([
+            {**hosted, **sb.job_timing(hosted)},
+            {**self_hosted, **sb.job_timing(self_hosted)},
+        ])["setup_timing"]["a/ci"]
+        self.assertEqual(setup["jobs"], 1)
+        self.assertEqual(setup["job_duration_p50_min"], 10.0)
+        self.assertEqual(setup["setup_fraction_p50"], 0.2)
+
 
 class Cli(unittest.TestCase):
     def test_offline_json(self):
