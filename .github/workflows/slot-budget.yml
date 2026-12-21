@@ -67,6 +67,9 @@ jobs:
           if [ -f slot-budget.md ]; then
             cat slot-budget.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -f slot-budget.json ]; then
+            python3 -I scripts/slot-budget.py --annotations slot-budget.json
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

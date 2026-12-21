@@ -8,6 +8,9 @@ The table is filled from the `slot-budget` workflow's artifact
 The Markdown, JSON, and job-detail reports are uploaded as the
 `slot-budget` artifact on each workflow run and retained for 90 days.
 The run date and Actions run ID identify each dated setup-timing report.
+Headline per-repo jobs/run and setup-timing figures are also published as
+run annotations, readable without authentication through the public
+[check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
 
 ## Principle
 

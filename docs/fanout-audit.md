@@ -31,6 +31,14 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   and job-detail reports are uploaded as the `slot-budget` artifact on each
   run and retained for 90 days. The run date and Actions run ID identify the
   detailed setup-timing artifact.
+- Headline per-repo jobs/run and setup-timing figures are also published as
+  run annotations, readable without authentication through the public
+  [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
+- The successful run 50850385534 predates annotation publishing. Its setup
+  timing and Tavern jobs/run are only in the run summary/artifact, which is
+  not available in this checkout; do not use that run to fill the gaps below.
+  Record those figures only from a later successful run that publishes the
+  annotations, with its run date and ID.
 - Per-repo jobs/run median and p90, plus the available per-workflow results,
   from the 2026-12-21 slot-budget run are recorded below. The gtk-office-suite,
   spindle, and tunaos-packages figures in the audit table are repo aggregates,
