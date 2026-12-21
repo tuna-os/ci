@@ -96,6 +96,15 @@ class Aggregate(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
+    def test_invalid_budget_minutes_are_rejected(self):
+        with tempfile.NamedTemporaryFile("w") as f:
+            for value in ("-1", "nan", "inf", "-inf"):
+                with self.subTest(value=value), \
+                        contextlib.redirect_stderr(io.StringIO()), \
+                        self.assertRaises(SystemExit) as exc:
+                    sb.main(["--jobs-file", f.name, "--budget-minutes", value])
+                self.assertEqual(exc.exception.code, 2)
+
     def test_offline_json(self):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:
             f.write("\n".join(json.dumps(x) for x in [j(0, 10), j(5, 15)]) + "\n")

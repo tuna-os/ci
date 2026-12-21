@@ -135,6 +135,14 @@ def headroom(peak, cap):
     return left, (left / cap * 100 if cap else 0.0)
 
 
+def parse_budget_minutes(value):
+    minutes = float(value)
+    if not math.isfinite(minutes) or minutes < 0:
+        raise argparse.ArgumentTypeError(
+            "must be a finite number >= 0 (0 = unlimited)")
+    return minutes
+
+
 def budget_spent(start, budget_min, now=None):
     """True when the monotonic time budget is used up; 0 = unlimited."""
     if budget_min <= 0:
@@ -364,7 +372,7 @@ def main(argv=None):
     ap.add_argument("--dump-jobs", help="append fetched records to FILE as JSONL")
     ap.add_argument("--max-runs-per-repo", type=int, default=0,
                     help="fetch jobs for at most N runs per repo (0 = all)")
-    ap.add_argument("--budget-minutes", type=float, default=60,
+    ap.add_argument("--budget-minutes", type=parse_budget_minutes, default=60,
                     help="stop fetching after N minutes (0 = unlimited)")
     args = ap.parse_args(argv)
     budget_start = time.monotonic()
