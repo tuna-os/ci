@@ -3,8 +3,10 @@
 Decision record, measured 2026-12-21 (partial). Source: tuna-os/ci#26
 (James direction, 2026-12-18), the maintainer ruling, and the successful
 [`slot-budget` run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982).
-The table reports each covered repository's latest 200 runs; Tavern was
-not included. Hosted runner-minutes are 7-day totals from the run.
+Repository figures cover each included repository's latest 200 runs;
+Tavern was not included. Hosted runner-minutes are partial-sample sums,
+not seven-day totals. Concurrency figures are observations from the
+capped sample, not complete org-wide measurements.
 
 ## Principle
 
@@ -26,22 +28,25 @@ Related: [job-fanout.md](job-fanout.md) (fewer, bigger jobs),
 
 GUI/session lanes (tuna-desktop gtk-shell/journey,
 [tuna-desktop#2052](https://github.com/tuna-os/tuna-desktop/issues/2052)
-pattern; marlin-vm, desktop-proofs) may keep separate runners: each
+pattern; marlin-vm, desktop-proofs) can justify separate runners: each
 needs its own compositor/display on a 4 vCPU standard runner.
 
-Condition: shards stay only while the measured peak is under the cap
-with headroom. **Proposal, to revisit after the first measurement:**
+Condition: shards stay only while complete concurrency measurements
+show the peak is under the cap with headroom. **Proposal:**
 15% headroom, i.e. p95 concurrency <= ~153 of 180.
 
-Finding, 2026-12-21: time-weighted p95 concurrency was 84, below the
-proposed ~153 threshold, so the p95 condition holds. The instantaneous
-peak was 179 of 180, leaving no headroom at that moment. GUI-lane shards
-may stay, but do not add shards until slot savings from ci#17 and
-ci#20-#24 lower the peak. First places to investigate are tuna-desktop
-(repo p90 50 jobs/run) and escape-hatch: its repo p90 was 47 jobs/run;
-the PR workflow's p90 was 49 (median 47).
+Finding, 2026-12-21 (partial observed sample): the sample's
+time-weighted p95 was 84 and its observed peak was 179 of 180 at
+2026-12-21T03:49:15Z. Because concurrency was calculated from capped
+repository samples, these figures may omit concurrent jobs and do not
+establish org-wide p95, peak, or headroom. They do not establish whether
+current GUI shards may stay or whether new shards are safe; defer that
+decision until concurrency is measured from complete data. After slot
+savings from ci#17 and ci#20-#24, first places to investigate are the
+largest sampled repo p90 fan-outs: tuna-desktop (50 jobs/run) and
+escape-hatch (47 jobs/run; PR workflow p90 49, median 47).
 
-## Slot-saving sources that fund GUI lanes
+## Slot-saving work relevant to GUI lanes
 
 - [ci#17](https://github.com/tuna-os/ci/issues/17) gate-first
 - [ci#20](https://github.com/tuna-os/ci/issues/20) label duplicates
@@ -51,9 +56,9 @@ the PR workflow's p90 was 49 (median 47).
 
 ## Slot budget
 
-| repo | jobs/run before (median / p90) | jobs/run after | hosted runner-min (7-day total) | org-wide concurrency | date | source / coverage |
+| repo | jobs/run before (median / p90) | jobs/run after | hosted runner-min (partial sample; latest 200 runs) | observed-sample concurrency (incomplete) | date | source / coverage |
 |---|---:|---|---:|---|---|---|
-| org-wide | n/a | | n/a | peak 179 of 180 at 2026-12-21T03:49:15Z; time-weighted p95 84 | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982) |
+| observed sample | n/a | | n/a | peak 179 of 180 at 2026-12-21T03:49:15Z; time-weighted p95 84 (not org-wide) | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial, capped job sample |
 | escape-hatch | 1 / 47 | | 2,521.9 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
 | gtk-office-suite | 3 / 11 | | 4,191.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
 | installer | 3 / 12 | | 1,269.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
@@ -65,8 +70,8 @@ the PR workflow's p90 was 49 (median 47).
 | Tavern | gap | | gap | | 2026-12-21 | gap: not included in run 50813059982 |
 
 The 2026-12-17 figures retained below are a separate wall-time baseline,
-not hosted runner-minutes. "After" cells are empty: no after-numbers
-exist yet.
+not hosted runner-minutes or measurements from the 2026-12-21 sample.
+"After" cells are empty: no after-numbers exist yet.
 
 ## Remaining
 
