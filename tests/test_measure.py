@@ -117,7 +117,7 @@ REPO_SUMMARY = {"generated_at": "2026-12-21T00:00:00+00:00", "window_days": 7,
                     "runner_minutes": {"ci": {"2026-12-10": 13.0}},
                     "workflow_wait_min": {}}},
                 "concurrency": {"peak": 5, "cap": 180, "intervals_over_cap": 0,
-                                "series": [{"peak": 5}]}}
+                                "peak_queued": 7, "series": [{"peak": 5}]}}
 
 
 class RepoTable(unittest.TestCase):
@@ -144,7 +144,8 @@ class Jsonl(unittest.TestCase):
             self.assertNotIn("runner_minutes", rec["repos"]["a"])
             self.assertNotIn("series", rec["concurrency"])
             self.assertEqual(rec["concurrency"],
-                             {"peak": 5, "cap": 180, "intervals_over_cap": 0})
+                             {"peak": 5, "cap": 180, "intervals_over_cap": 0,
+                              "peak_queued": 7})
             self.assertFalse(rec["partial"])
             self.assertEqual(rec["read_errors"], 0)
 

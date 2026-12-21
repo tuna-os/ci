@@ -32,11 +32,18 @@ status across docs.
   the collapse) and hosted-load recommendation sized (estimate: ~79 of
   136 concurrent jobs must leave hosted or never start; bihar's 4
   runners cannot absorb it, so flood-size cuts matter more).
-  Throttling is still unproven: per-job sample (ci-measure run
-  50613738369) shows max wait 61 min and misses the burst; needs a
-  fully sampled burst and Support ticket #5167528. The narrow
-  2026-12-19 run (50686178430) hit the 1,000-run API cap for installer;
-  hourly slicing and `truncated_days` were added to measure.py.
+  Throttling is still unproven: the earlier per-job sample (ci-measure
+  run 50613738369) showed max wait 61 min and missed the burst; Support
+  ticket #5167528 is pending. The first narrow 2026-12-19 run
+  (50686178430) hit the 1,000-run API cap for installer; hourly slicing
+  and `truncated_days` were added to `measure.py`. The hourly-sliced
+  rerun (50710909357) sampled all four requested repos without
+  truncation (installer 1,099 runs / 3,379 jobs; tunaOS 724 / 5,545;
+  tuna-desktop 240 / 4,090; tunaos-packages 521 / 3,228). These
+  completed-job maxima cannot measure the oldest live queued jobs, so
+  the measurement gate remains open, so issue #2 is still open. The
+  collector retains `peak_queued` in append-only measurement JSONL as
+  well as summary output.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
