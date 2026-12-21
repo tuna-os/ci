@@ -17,6 +17,14 @@ on:
         description: "Concurrency cap to compare peak against"
         default: "180"
         required: false
+      max_runs_per_repo:
+        description: "Maximum completed runs to fetch jobs for per repo"
+        default: "300"
+        required: false
+      budget_minutes:
+        description: "Maximum minutes to spend fetching data (0 = unlimited)"
+        default: "70"
+        required: false
 permissions: {}
 concurrency:
   group: slot-budget
@@ -35,9 +43,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
           CAP: ${{ inputs.cap || '180' }}
+          MAX_RUNS_PER_REPO: ${{ inputs.max_runs_per_repo || '300' }}
+          BUDGET_MINUTES: ${{ inputs.budget_minutes || '70' }}
         run: |
           rc=0
           python3 -I -u scripts/slot-budget.py --org tuna-os --days "$DAYS" --cap "$CAP" \
+            --max-runs-per-repo "$MAX_RUNS_PER_REPO" --budget-minutes "$BUDGET_MINUTES" \
             --out-md slot-budget.md --out-json slot-budget.json \
             --dump-jobs slot-budget-jobs.jsonl || rc=$?
           if [ "$rc" -eq 2 ]; then

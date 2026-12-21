@@ -96,6 +96,15 @@ class Aggregate(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
+    def test_invalid_budget_minutes_are_rejected(self):
+        with tempfile.NamedTemporaryFile("w") as f:
+            for value in ("-1", "nan", "inf", "-inf"):
+                with self.subTest(value=value), \
+                        contextlib.redirect_stderr(io.StringIO()), \
+                        self.assertRaises(SystemExit) as exc:
+                    sb.main(["--jobs-file", f.name, "--budget-minutes", value])
+                self.assertEqual(exc.exception.code, 2)
+
     def test_offline_json(self):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:
             f.write("\n".join(json.dumps(x) for x in [j(0, 10), j(5, 15)]) + "\n")
@@ -114,7 +123,8 @@ class Outputs(unittest.TestCase):
     """One invocation writes md, json and jsonl from a single fetch."""
 
     def fake_live(self, calls):
-        def live(org, repo, days, errors, max_runs=0, progress=None):
+        def live(org, repo, days, errors, max_runs=0, progress=None,
+                 budget_start=None, budget_minutes=0):
             calls.append(repo)
             if max_runs:
                 errors.append(f"{repo}: truncated to {max_runs} runs (partial)")
@@ -160,6 +170,120 @@ class Outputs(unittest.TestCase):
             self.assertEqual(buf.getvalue().strip(), open(f"{d}/r.md").read().strip())
 
 
+class Budget(unittest.TestCase):
+    def test_deadline_expiring_during_jobs_request_writes_partial_reports(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh_calls = []
+            now = [10]
+            original_gh, original_monotonic = sb.gh, sb.time.monotonic
+
+            def fake_gh(path, budget_start=None, budget_minutes=0):
+                gh_calls.append(path)
+                if "/actions/runs?" in path:
+                    return {"workflow_runs": [{"id": 77, "name": "CI"}]}
+                now[0] = 70
+                return {"jobs": [{
+                    "started_at": "2026-12-10T10:00:00Z",
+                    "completed_at": "2026-12-10T10:10:00Z",
+                    "labels": ["ubuntu-latest"],
+                    "runner_group_name": "GitHub Actions",
+                    "steps": [],
+                }]}
+
+            sb.gh = fake_gh
+            sb.time.monotonic = lambda: now[0]
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = sb.main([
+                        "--repos", "a", "--days", "0", "--budget-minutes", "1",
+                        "--out-md", f"{d}/report.md", "--out-json", f"{d}/report.json",
+                    ])
+            finally:
+                sb.gh, sb.time.monotonic = original_gh, original_monotonic
+
+            expected = "time budget of 1 min spent; results partial"
+            self.assertEqual(rc, 2)
+            self.assertEqual(len(gh_calls), 2)
+            report = json.loads(open(f"{d}/report.json").read())
+            self.assertEqual(report["partial_reason"], expected)
+            self.assertIn(expected, open(f"{d}/report.md").read())
+
+    def test_spent_budget_stops_fetching_and_writes_partial_reports(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh_calls = []
+            original_gh, original_monotonic = sb.gh, sb.time.monotonic
+            now = [10]
+
+            def fake_gh(path, budget_start=None, budget_minutes=0):
+                gh_calls.append(path)
+                now[0] = 70
+                return {"workflow_runs": [{"id": 77, "name": "CI"}]}
+
+            sb.gh = fake_gh
+            sb.time.monotonic = lambda: now[0]
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = sb.main([
+                        "--repos", "a,b", "--days", "0", "--budget-minutes", "1",
+                        "--out-md", f"{d}/report.md", "--out-json", f"{d}/report.json",
+                        "--dump-jobs", f"{d}/jobs.jsonl",
+                    ])
+            finally:
+                sb.gh, sb.time.monotonic = original_gh, original_monotonic
+
+            self.assertEqual(rc, 2)
+            self.assertEqual(len(gh_calls), 1)
+            self.assertNotIn("/jobs?", gh_calls[0])
+            report = json.loads(open(f"{d}/report.json").read())
+            expected = "time budget of 1 min spent; results partial"
+            self.assertEqual(report["partial_reason"], expected)
+            self.assertIn(expected, open(f"{d}/report.md").read())
+            replay = json.loads(open(f"{d}/jobs.jsonl").read())
+            self.assertEqual(replay["error"], expected)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = sb.main(["--jobs-file", f"{d}/jobs.jsonl",
+                              "--out-json", f"{d}/replay.json",
+                              "--out-md", f"{d}/replay.md"])
+            self.assertEqual(rc, 2)
+            self.assertEqual(json.loads(open(f"{d}/replay.json").read())["partial_reason"],
+                             expected)
+            self.assertIn(expected, open(f"{d}/replay.md").read())
+
+    def test_zero_budget_is_unlimited(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh_calls = []
+            original_gh, original_monotonic = sb.gh, sb.time.monotonic
+
+            def fake_gh(path, budget_start=None, budget_minutes=0):
+                gh_calls.append(path)
+                if "/actions/runs?" in path:
+                    return {"workflow_runs": [{"id": 77, "name": "CI"}]}
+                return {"jobs": [{
+                    "started_at": "2026-12-10T10:00:00Z",
+                    "completed_at": "2026-12-10T10:10:00Z",
+                    "labels": ["ubuntu-latest"],
+                    "runner_group_name": "GitHub Actions",
+                    "steps": [],
+                }]}
+
+            sb.gh = fake_gh
+            sb.time.monotonic = lambda: 100
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = sb.main([
+                        "--repos", "a", "--days", "0", "--budget-minutes", "0",
+                        "--out-json", f"{d}/report.json",
+                    ])
+            finally:
+                sb.gh, sb.time.monotonic = original_gh, original_monotonic
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(gh_calls), 2)
+            report = json.loads(open(f"{d}/report.json").read())
+            self.assertIsNone(report["partial_reason"])
+            self.assertEqual(report["repos"]["a"]["jobs"], 1)
+
+
 class Retry(unittest.TestCase):
     def run_gh(self, results):
         class R:
@@ -184,6 +308,24 @@ class Retry(unittest.TestCase):
     def test_other_failure_not_retried(self):
         with self.assertRaises(sb.FetchError):
             self.run_gh([(1, "HTTP 404 Not Found")])
+
+    def test_request_timeout_is_bounded_by_remaining_budget(self):
+        calls = []
+        original_run, original_monotonic = sb.subprocess.run, sb.time.monotonic
+
+        def timeout_run(*args, **kwargs):
+            calls.append(kwargs["timeout"])
+            raise sb.subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+        sb.subprocess.run = timeout_run
+        sb.time.monotonic = lambda: 10
+        try:
+            with self.assertRaises(sb.BudgetExceeded):
+                sb.gh("x", budget_start=10, budget_minutes=1)
+        finally:
+            sb.subprocess.run, sb.time.monotonic = original_run, original_monotonic
+
+        self.assertEqual(calls, [60])
 
 
 if __name__ == "__main__":
