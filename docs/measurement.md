@@ -126,20 +126,18 @@ Source: maintainer evidence in issue #2 (comment 7867060290),
 30-min queue-watch surveys, 63 repos, API job counts (hosted-runners
 settings page unverified overnight; cap 180 from 2026-12-17
 screenshot). "Real waiting" excludes Dec-7 zero-job phantom runs.
-Run-level figures are from the surveys; the per-job cross-check below
-uses completed jobs and cannot include jobs still waiting at a survey
-snapshot.
+Run-level figures are from the surveys; completed-job samples cannot
+include jobs still waiting at a survey snapshot.
 
-**Per-job cross-check (not reproduced):** the sampled per-job data
-(40 runs/day/repo cap; ci-measure run 50613738369, 2026-12-20) shows
-max wait **61 min** for tunaOS. That does not reproduce the 13-19h
-overnight waits from the surveys, so the sample misses the burst and
-the measurement gate (per-job confirmation of the collapse) is **not
-yet met**. Gap: overnight burst windows must be fully sampled.
+**Earlier per-job cross-check:** the sampled per-job data (40
+runs/day/repo cap; ci-measure run 50613738369, 2026-12-20) showed max
+wait **61 min** for tunaOS and missed the overnight burst. The hourly
+sampled series below now captures queued work during part of that
+window, but remains a lower bound because of its fan-out cap.
 
 ci-measure run 50654228298 (2026-12-20) was cancelled with no result
 (likely the uncapped job fan-out hitting the 60-minute job timeout; not
-confirmed), so the measurement gate is still open.
+confirmed).
 `scripts/measure.py` now has `--budget-minutes` (default 50): at the
 budget it stops fanning out, writes its outputs, marks the summary
 `partial` (`partial_reason: "time budget"`) and exits 2, instead of
@@ -167,74 +165,74 @@ for all four repos; the API run-list cap did not truncate this sample.
 | tunaos-packages | 521 | 3,228 | 9.4 / 60.1 / 133.8 | - |
 
 The maintainer's result post did not include `peak_queued`, so no value
-is claimed here. The collector includes it in summary JSON and markdown,
-and retains it in append-only JSONL history. Completed-job wait maxima
-(133.8-319.4 min, or 2.2-5.3 h) still do not reproduce the 13-19 h
-oldest waits seen among runs waiting at survey time. Those pending jobs
-are not in this completed-job sample, so the per-job measurement gate
-remains open; a completed-job maximum cannot characterize the oldest
-live queue wait. The support/docs question in ticket #5167528 is also
-pending. Issue #2 remains open pending those measurements and the
-support answer.
+is claimed for that run. The collector includes it in summary JSON and
+markdown, and retains it in append-only JSONL history. Completed-job
+wait maxima (133.8-319.4 min, or 2.2-5.3 h) do not reproduce the 13-19 h
+oldest waits seen among runs waiting at survey time; completed-job
+maxima cannot characterize the oldest live queue wait. The support
+question about the hosted limit and possible throttling is tracked in
+issue #11.
 
 ### Two-day per-job remeasurement (2026-12-18..19 UTC)
 
-Requested source: `ci-measure-data:summaries/2026-12-21.json`, from
-`ci-measure.yml` run
-[50781791869](https://github.com/tuna-os/ci/actions/runs/50781791869)
-(main, success; `max_runs_per_day=0`). The public `ci-measure-data`
-branch contains no `summaries/2026-12-21.json` (its latest file is
-`summaries/2026-12-20.json`). The run's public metadata shows that it
-uploaded the `ci-measure` artifact (ID `17432992427`, 13,199 bytes) and
-that the append-to-branch step was skipped. This indicates a partial run,
-consistent with the workflow's partial-measurement condition; the public
-job metadata does not expose which append gate caused the skip, so
-`partial` is inferred, not verified. The artifact archive request returned
-HTTP 401 without authentication, and the environment has no `GH_TOKEN`.
-Therefore the artifact's exact `partial_reason`, `read_errors`, repository
-rows, and concurrency series could not be recovered. The skipped step and
-missing branch file alone do not establish the exact partial reason. Per
-the maintainer's ruling, only the installer figures quoted there are
-recorded below; no values are inferred from the different-date summary.
+Run [50781791869](https://github.com/tuna-os/ci/actions/runs/50781791869)
+was partial and its artifact was not readable here. The installer figures
+below are from the maintainer's result; no other values are inferred from
+that run.
 
 | repo | runs sampled | jobs | wait p50 / p90 / max (min) | truncated days |
 |---|---:|---:|---|---|
 | installer | 1,355 | 4,320 | 4.2 / 64.5 / 154.8 | [] |
-| other repositories (names pending, artifact of run 50781791869) | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
 
-The hourly concurrency series for 2026-12-18 21:00 through 2026-12-19
-12:00 UTC is pending, artifact of run 50781791869, because its summary
-could not be read from the data branch and the uploaded artifact archive
-was inaccessible. The cap for comparison is 180 hosted jobs, from the
-2026-12-17 settings-page screenshot.
+The public summary `ci-measure-data:summaries/2026-12-20.json` was
+generated 2026-12-20 20:38 UTC for 2026-12-14..20 UTC, with
+`max_runs_per_day=40`, `partial=false`, a hosted-job cap of 180,
+sampled peak 98, and sampled `peak_queued` 1,078.
 
-| UTC hour | Peak running jobs | peak_queued | intervals_over_cap (cap 180) |
-|---|---|---|---|
-| 2026-12-18 21:00-22:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-18 22:00-23:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-18 23:00-2026-12-19 00:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 00:00-01:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 01:00-02:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 02:00-03:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 03:00-04:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 04:00-05:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 05:00-06:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 06:00-07:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 07:00-08:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 08:00-09:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 09:00-10:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 10:00-11:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
-| 2026-12-19 11:00-12:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+#### sampled per-job series (fan-out cap 40 runs/day/repo, 8 default repos; lower bound)
+The hourly rows below are from that public summary, not the unreadable
+two-day run artifact. `over_cap` counts sampled intervals above the 180
+cap; `headroom` is cap minus sampled peak.
+
+| UTC hour starting | Peak | Queued | Mean | Headroom | Over cap |
+|---|---:|---:|---:|---:|---|
+| 2026-12-18 20:00 | 22 | 110 | 4.66 | 158 | false |
+| 2026-12-18 21:00 | 56 | 642 | 27.36 | 124 | false |
+| 2026-12-18 22:00 | 89 | 670 | 49.76 | 91 | false |
+| 2026-12-18 23:00 | 79 | 634 | 39.73 | 101 | false |
+| 2026-12-19 00:00 | 59 | 56 | 10.78 | 121 | false |
+| 2026-12-19 01:00 | 5 | 11 | 1.33 | 175 | false |
+| 2026-12-19 02:00 | 0 | 0 | 0.0 | 180 | false |
+| 2026-12-19 03:00 | 0 | 0 | 0.0 | 180 | false |
+| 2026-12-19 04:00 | 0 | 0 | 0.0 | 180 | false |
+| 2026-12-19 05:00 | 0 | 0 | 0.0 | 180 | false |
+| 2026-12-19 06:00 | 0 | 0 | 0.0 | 180 | false |
+| 2026-12-19 07:00 | 0 | 0 | 0.0 | 180 | false |
+| 2026-12-19 08:00 | 1 | 1 | 0.0 | 179 | false |
+| 2026-12-19 09:00 | 0 | 12 | 0.0 | 180 | false |
+| 2026-12-19 10:00 | 1 | 17 | 0.03 | 179 | false |
+| 2026-12-19 11:00 | 6 | 37 | 1.31 | 174 | false |
+| 2026-12-19 12:00 | 9 | 27 | 1.49 | 171 | false |
+| 2026-12-19 13:00 | 9 | 28 | 3.48 | 171 | false |
+| 2026-12-19 14:00 | 1 | 6 | 0.12 | 179 | false |
+| 2026-12-19 15:00 | 3 | 15 | 0.37 | 177 | false |
+| 2026-12-19 16:00 | 6 | 25 | 2.38 | 174 | false |
+| 2026-12-19 17:00 | 5 | 12 | 0.7 | 175 | false |
+| 2026-12-19 18:00 | 5 | 1 | 0.75 | 175 | false |
+| 2026-12-19 19:00 | 1 | 1 | 0.54 | 179 | false |
+| 2026-12-19 20:00 | 11 | 67 | 2.31 | 169 | false |
+| 2026-12-19 21:00 | 17 | 78 | 9.13 | 163 | false |
+| 2026-12-19 22:00 | 95 | 1,027 | 39.37 | 85 | false |
+| 2026-12-19 23:00 | 98 | 1,078 | 64.68 | 82 | false |
 
 ### Saturation vs excess wait
 
-The available two-day per-job figures do not show whether jobs waited
-while hosted concurrency stayed far below 180: installer completed-job
-wait reached 154.8 minutes, but the matching hourly running and queued
-series is pending with the inaccessible artifact. This is a
-completed-job sample; cancelled or unstarted jobs are excluded, so
-these figures alone cannot establish excess wait or rule out saturation.
-The per-job evidence therefore still cannot prove throttling.
+At 2026-12-18 21:00-23:00 UTC, the sample shows 634-670 queued jobs per
+hour while sampled running peaks were 56-89, well below the 180 cap.
+This is excess wait within a sample, a lower bound because fan-out was
+capped; it is consistent with GitHub-side throttling but is not proof.
+The zero rows from 02:00-08:00 UTC on 2026-12-19 may reflect the fan-out
+cap and do not show that the hosted pool was idle.
 
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|
@@ -246,11 +244,26 @@ The per-job evidence therefore still cannot prove throttling.
 
 Reading: running jobs went 105 -> 8 in one hour with demand present,
 before the 01:00-01:52 arrival flood (432 of 511 peak runs, mostly
-pull_request). Running never exceeded 57 overnight against a 180 cap
-and a 136 demonstrated peak. Partial ramp (23 -> 57) fits a throttle
-ramp better than a cap change. This is consistent with GitHub-side
-throttling but **not proven**; the 2026-12-18 "bump sufficient"
-verdict is superseded.
+pull_request). The survey and capped sample are different views of the
+queue; together they show low sampled concurrency alongside substantial
+queued demand, but do not establish the cause. The 2026-12-18 "bump
+sufficient" verdict is superseded.
+
+### Conclusion (issue #2 characterization; issue remains open)
+
+Saturation at the old Team cap of 60 jobs explained the pre-upgrade
+queues. Our serialization audit does not explain the 2026-12-19
+collapse. Per-job samples show waits with headroom below 180, consistent
+with GitHub-side throttling but unproven; confirmation depends on the
+answer to Support ticket #5167528, tracked in issue #11.
+
+This characterizes the observed queue but does not complete issue #2.
+The support reply is pending, so whether GitHub will grant a concurrency
+increase or confirm fair-use throttling is unknown. The suggested
+reduction of trusted hosted work and cancellation of superseded PR work
+have not been measured in a before/after test; there is no evidence yet
+that either restores hosted headroom for fork PRs. Keep issue #2 open
+until the support answer and a measured mitigation result are recorded.
 
 ### Serialization audit, top-8 repos
 
@@ -318,6 +331,9 @@ runner-minutes from the 7-day baseline (ci-measure run 50603802717).
   and schedule spreading (so crons do not start together). Moving
   trusted work to self-hosted needs capacity beyond the 4-runner
   bihar set first (docs/self-hosted-drain-plan.md).
+- These are recommendations, not measured recovery: no before/after
+  result shows that moving trusted work or canceling superseded PRs
+  restores hosted headroom for fork PRs.
 - Hypothesis test: repeat a burst after cutting hosted jobs in flight
   to <= 57 and see whether running jobs track demand again. If running
   stays at about 57 or lower with demand under it, the ceiling is
