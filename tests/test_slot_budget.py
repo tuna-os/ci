@@ -42,6 +42,7 @@ class WorkflowPermissions(unittest.TestCase):
     def test_report_artifact_does_not_grant_write_permissions(self):
         workflow = (pathlib.Path(__file__).resolve().parent.parent /
                     ".github" / "workflows" / "slot-budget.yml").read_text()
+        self.assertIn("persist-credentials: false", workflow)
         self.assertIn("contents: read", workflow)
         self.assertNotIn("contents: write", workflow)
         self.assertNotIn("publish-slot-budget:", workflow)
