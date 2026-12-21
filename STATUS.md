@@ -45,11 +45,12 @@ status across docs.
   the 2026-12-19 collapse. The per-job waits with headroom below 180 are
   consistent with GitHub-side throttling but do not prove it.
   Confirmation is the response to Support ticket #5167528, tracked in
-  issue #11; the response is pending. Issue #2 remains open: the
-  requestability of a higher limit is unknown, and no before/after
-  measurement shows that moving trusted work or canceling superseded
-  PR work restores hosted headroom for fork PRs. The load-reduction
-  proposal is an estimate, not a measured mitigation.
+  issue #11; the response is pending. Issue #2 remains open pending the
+  support answer (#11) and measured mitigation result (#109).
+  Whether a higher limit is requestable is unknown, and no measurement
+  yet shows that moving trusted work or canceling superseded PR work
+  restores hosted headroom for fork PRs. The load-reduction proposal
+  is an estimate, not a measured mitigation.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 

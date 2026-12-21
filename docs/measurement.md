@@ -263,7 +263,38 @@ increase or confirm fair-use throttling is unknown. The suggested
 reduction of trusted hosted work and cancellation of superseded PR work
 have not been measured in a before/after test; there is no evidence yet
 that either restores hosted headroom for fork PRs. Keep issue #2 open
-until the support answer and a measured mitigation result are recorded.
+until the support answer in issue #11 and a measured mitigation result
+in issue #109 are recorded.
+
+## Hosted-headroom measurement, issue #109 (before window)
+
+The pre-cut reference is `ci-measure.yml` run
+[50710909357](https://github.com/tuna-os/ci/actions/runs/50710909357),
+dispatched for 2026-12-19 UTC with `max_runs_per_day=0` and the same
+four repos as the follow-up measurement: installer, tunaOS,
+tuna-desktop, and tunaos-packages. Hourly slicing found no truncated
+days. The maintainer's result post reports these per-repo queue-wait
+percentiles across all sampled jobs:
+
+| repo | runs sampled | jobs | wait p50 / p90 (min), all job triggers |
+|---|---:|---:|---:|
+| installer | 1,099 | 3,379 | 16.4 / 72.4 |
+| tunaOS | 724 | 5,545 | 0.0 / 73.8 |
+| tuna-desktop | 240 | 4,090 | 0.0 / 47.4 |
+| tunaos-packages | 521 | 3,228 | 9.4 / 60.1 |
+
+These are not pull-request-only percentiles: the retained result does
+not break waits down by event. The reported result also does not include
+the per-job concurrency peak; `peak_queued` was not captured. Do not use
+the all-trigger percentiles as a pull-request baseline or infer missing
+peak values from the hourly sampled series for a different window.
+
+The after window is pending the flood-size cuts (PR cancellation,
+main-cancel, schedule spreading, and moving trusted image builds off
+hosted). Once those land, repeat the same four-repo, uncapped
+2026-12-19-window measurement and record per-job concurrency peak,
+`peak_queued`, and pull-request queue-wait p50/p90 here. Until then,
+there is no measured before/after conclusion.
 
 ### Serialization audit, top-8 repos
 
