@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 90
     permissions:
       actions: read
-      contents: read
+      contents: write  # only for the ci-measure-data push step
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run slot budget (report only)
@@ -75,3 +75,31 @@ jobs:
             slot-budget-jobs.jsonl
           retention-days: 90
           if-no-files-found: ignore
+      - name: Append to ci-measure-data branch
+        if: github.ref == 'refs/heads/main' && hashFiles('slot-budget.md') != ''
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          d=$(mktemp -d)
+          cp slot-budget.md "$d/new.md"
+          cp slot-budget.json "$d/new.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin ci-measure-data >/dev/null; then
+            git fetch --depth=1 origin ci-measure-data
+            git checkout -B ci-measure-data FETCH_HEAD
+          else
+            git checkout --orphan ci-measure-data
+            git rm -rf -q . || true
+            git clean -fdxq -e slot-budget.md -e slot-budget.json -e slot-budget-jobs.jsonl
+          fi
+          mkdir -p slot-budget
+          if [ -e "slot-budget/$day.md" ] || [ -e "slot-budget/$day.json" ]; then
+            echo "::error::slot-budget/$day already exists on ci-measure-data; refusing to overwrite"
+            exit 1
+          fi
+          cp "$d/new.md" "slot-budget/$day.md"
+          cp "$d/new.json" "slot-budget/$day.json"
+          git add "slot-budget/$day.md" "slot-budget/$day.json"
+          git commit -q -m "data: slot-budget $day"
+          git push origin ci-measure-data

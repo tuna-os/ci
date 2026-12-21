@@ -33,7 +33,7 @@ Needs `gh` (read-only) for live mode. Stdlib only.
 import argparse, collections, datetime as dt, json, math, statistics, subprocess, sys, time
 
 DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
-                 "escape-hatch,gtk-office-suite,tunaos-packages")
+                 "escape-hatch,gtk-office-suite,tunaos-packages,Tavern")
 HOSTED_GROUP = "GitHub Actions"
 RETRY_DELAYS = (2, 5, 10)
 RATE_DELAYS = (10, 30, 60)  # rate-limit (403/429) backoff, <= ~60s

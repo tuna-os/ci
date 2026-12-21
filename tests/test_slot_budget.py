@@ -33,6 +33,11 @@ class Sweep(unittest.TestCase):
         self.assertEqual(sb.sweep([]), (0, None, 0))
 
 
+class Defaults(unittest.TestCase):
+    def test_tavern_is_in_default_repositories(self):
+        self.assertIn("Tavern", sb.DEFAULT_REPOS.split(","))
+
+
 class SelfHosted(unittest.TestCase):
     def test_excluded(self):
         jobs = [j(0, 10), j(0, 10, labels=["self-hosted", "linux"]),

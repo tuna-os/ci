@@ -5,6 +5,10 @@ Decision record, 2026-12-20. Source: tuna-os/ci#26 (James direction,
 **unverified**: quoted from existing docs, not re-measured.
 The table is filled from the `slot-budget` workflow's artifact
 (`workflow_dispatch` or the weekly Monday run).
+When the workflow runs on `main` and produces `slot-budget.md`, it also
+stores the dated Markdown and JSON reports at
+`slot-budget/YYYY-MM-DD.md` and `.json` on the `ci-measure-data` branch.
+An existing date is never overwritten.
 
 ## Principle
 
