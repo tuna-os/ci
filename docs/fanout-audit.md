@@ -27,7 +27,10 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   `scripts/slot-budget.py` now records the first real step, its start
   delay, duration, and per-job fraction in `--dump-jobs` JSONL, and reports
   p50 setup timing by workflow. GitHub's generated `Set up job`,
-  `Complete job`, and `Post ...` steps are excluded.
+  `Complete job`, and `Post ...` steps are excluded. The Markdown, JSON,
+  and job-detail reports are uploaded as the `slot-budget` artifact on each
+  run and retained for 90 days. The run date and Actions run ID identify the
+  detailed setup-timing artifact.
 - Per-repo jobs/run median and p90, plus the available per-workflow results,
   from the 2026-12-21 slot-budget run are recorded below. The gtk-office-suite,
   spindle, and tunaos-packages figures in the audit table are repo aggregates,
@@ -37,13 +40,13 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   declares `paths` or `paths-ignore` under `on:`; it does not mean a filter
   is recommended or that the current filter covers every relevant file.
 
-Commands to fill the remaining data gaps (read-only, need `gh`):
+Commands to fill the remaining setup-timing and jobs/run gaps (read-only,
+need `gh`):
 
 ```sh
 scripts/measure.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --days 7 --out measure-summary.json
 scripts/slot-budget.py --org tuna-os --days 7 --max-runs-per-repo 300 --budget-minutes 70 --out-md slot-budget.md --out-json slot-budget.json --dump-jobs slot-budget-jobs.jsonl   # jobs/run p50/p90 and setup timing
-scripts/workflow-audit.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --main-cancel   # matrix size, max-parallel, fail-fast, path filters
-scripts/workflow-audit.py --dir CHECKOUT --main-cancel                       # offline, one checkout
+scripts/workflow-audit.py --dir CHECKOUT --main-cancel   # offline, one checkout
 ```
 
 The timing fixture is checked offline with
@@ -55,17 +58,17 @@ is checked with `python3 -m pytest tests/test_workflow_audit.py -q`.
 
 | Workflow | Event | Wall | Jobs/run (sample) | Job-min/run | Max job | Avg slots | Setup fraction | Red flags (job-fanout.md) | Source |
 |---|---|---|---|---|---|---|---|---|---|
-| tuna-desktop `ci` | PR | ~70m median (7-day: median 45m, p90 128m) | 37 | 15-22 | 15m | ~0.2-0.3 | gap | jobs/run >20; mean job under 1 min (15-22 min over 37 jobs), so mostly micro-jobs | bang-for-buck; measurement.md baseline; #6 comment |
-| installer E2E/Flatpak | PR | 144-149m | 12-16 | 32-44 | 7-9m | ~0.2-0.3 | gap | median-size job <10m; wall is "mostly queue wait" | bang-for-buck; #6 comment |
-| tunaOS Build Icefish | PR | 53-89m | 16 | 308-338 | 43-48m | ~3.5-6.4 | gap | none: real builds, build-bound | bang-for-buck |
-| escape-hatch E2E Migration | schedule | 63m | 24 | 690 | 60m | ~11 | gap | jobs/run >20; VM tests | bang-for-buck |
-| escape-hatch E2E nightly | dispatch | 61m median | 2 | 50-96 | 45-87m | ~0.8-1.6 | gap | none (single long job) | bang-for-buck; sharding-candidates.md |
-| tuna-mail Build-Android | push/PR | 64-122m | 8 | 78-144 | 15-32m | ~0.6-2.3 | gap | none | bang-for-buck |
-| gtk-office-suite | PR | 6-13m median | repo aggregate: median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | gap | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982 |
-| spindle CI / compliance | PR | 18-21m median | repo aggregate: median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | gap | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982 |
-| tunaos-packages Package Factory | schedule | ~633m | repo aggregate: median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | gap | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982 |
-| Tavern | - | gap | gap | gap | gap | gap | gap | no per-workflow data in repo (repo total ~630 wall-min/week) | measurement.md baseline |
-| escape-hatch PR | PR | gap | workflow: median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | gap | gap | slot-budget run 50813059982 |
+| tuna-desktop `ci` | PR | ~70m median (7-day: median 45m, p90 128m) | 37 | 15-22 | 15m | ~0.2-0.3 | gap (pending next slot-budget run) | jobs/run >20; mean job under 1 min (15-22 min over 37 jobs), so mostly micro-jobs | bang-for-buck; measurement.md baseline; #6 comment |
+| installer E2E/Flatpak | PR | 144-149m | 12-16 | 32-44 | 7-9m | ~0.2-0.3 | gap (pending next slot-budget run) | median-size job <10m; wall is "mostly queue wait" | bang-for-buck; #6 comment |
+| tunaOS Build Icefish | PR | 53-89m | 16 | 308-338 | 43-48m | ~3.5-6.4 | gap (pending next slot-budget run) | none: real builds, build-bound | bang-for-buck |
+| escape-hatch E2E Migration | schedule | 63m | 24 | 690 | 60m | ~11 | gap (pending next slot-budget run) | jobs/run >20; VM tests | bang-for-buck |
+| escape-hatch E2E nightly | dispatch | 61m median | 2 | 50-96 | 45-87m | ~0.8-1.6 | gap (pending next slot-budget run) | none (single long job) | bang-for-buck; sharding-candidates.md |
+| tuna-mail Build-Android | push/PR | 64-122m | 8 | 78-144 | 15-32m | ~0.6-2.3 | gap (pending next slot-budget run) | none | bang-for-buck |
+| gtk-office-suite | PR | 6-13m median | repo aggregate: median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | gap (pending next slot-budget run) | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982 |
+| spindle CI / compliance | PR | 18-21m median | repo aggregate: median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | gap (pending next slot-budget run) | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982 |
+| tunaos-packages Package Factory | schedule | ~633m | repo aggregate: median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | gap (pending next slot-budget run) | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982 |
+| Tavern | - | gap | gap (pending next slot-budget run) | gap | gap | gap | gap (pending next slot-budget run) | no per-workflow data in repo (repo total ~630 wall-min/week) | measurement.md baseline |
+| escape-hatch PR | PR | gap | workflow: median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | gap (pending next slot-budget run) | gap | slot-budget run 50813059982 |
 
 ## Slot-budget results 2026-12-21 (run 50813059982)
 
@@ -95,8 +98,10 @@ samples.
 Org-wide hosted concurrency: cap 180; peak 179 at
 `2026-12-21T03:49:15Z`; time-weighted p95 84.
 
-The run's setup-timing output has not yet been copied here, so the setup
-fraction cells remain gaps. Tavern was not included in this run.
+Setup fraction cells remain `gap (pending next slot-budget run)`; the
+dated output is in the `slot-budget` artifact of each run (90-day retention).
+Tavern was not included in this run, so its jobs/run remains
+`gap (pending next slot-budget run)`.
 
 Repo-level context (wall-min/week, baseline 2026-12-10..17, run wall
 time, not job-minutes): tuna-desktop ~16,147, tunaos-packages ~9,331,
@@ -107,6 +112,211 @@ tuna-mail ~7,091, escape-hatch ~5,584, gtk-office-suite ~3,657, spindle
 tunaOS 6 (values 1, 4, 6, 8, 25), tuna-mail 1 (1), escape-hatch 2 (3, 8),
 tunaos-packages 6 (1, 8); tuna-desktop, installer, spindle and
 gtk-office-suite none (measurement.md serialization audit, 2026-12-20).
+
+## Workflow audit 2026-12-21
+
+Offline `workflow-audit.py --dir CHECKOUT --main-cancel` against anonymous
+shallow clones of each repository's default branch. Each source records the
+clone's HEAD at audit time. Each table includes all workflows with a matrix
+or `on.paths`/`paths-ignore`; its source line gives the total, listed, and
+omitted counts. Omitted workflows have no matrix and `path_filterable=False`.
+Matrix size is the script's static base product; `dynamic` means its input
+could not be counted statically, `include-only` marks an include-row count,
+and `unset` means no explicit `max-parallel`. Missing `fail-fast` uses
+GitHub's default (`true`). Path-filterable records whether `on:` declares
+`paths` or `paths-ignore`.
+
+### tuna-desktop
+
+Source: `tuna-desktop@9378735`, `workflow-audit.py --dir`. 23 workflows total;
+6 listed; 17 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `ci-image.yml` | — | true |
+| `ci.yml` | journey-shard: 5 / unset / `${{ github.event_name == 'pull_request' }}`; gtk-shell-shard: 5 / unset / `${{ github.event_name == 'pull_request' }}`; core-apps-leg: 5 / unset / `${{ github.event_name == 'pull_request' }}` | false |
+| `fuzz.yml` | decoder: 3 / unset / false | false |
+| `measured-coverage.yml` | — | true |
+| `visual-capture.yml` | capture: 14 / unset / false | false |
+| `vm-release.yml` | native: 4 include-only / unset / false | false |
+
+### installer
+
+Source: `installer@dff0425`, `workflow-audit.py --dir`. 32 workflows total;
+17 listed; 15 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `actionlint.yml` | — | true |
+| `actions-security.yml` | — | true |
+| `browser-walkthrough.yml` | walk: 3 / unset / false | true |
+| `cargo-test-cosmic.yml` | — | true |
+| `ci-niri.yml` | — | true |
+| `e2e.yml` | install: 6 / unset / false | false |
+| `nightly.yml` | go-tests: 2 / unset / false; python-unit: 2 / unset / false; python-ui: 2 / unset / false; python-integration: 2 / unset / false | true |
+| `publish-oci.yml` | build-oci: dynamic / unset / false | false |
+| `sbom.yml` | sbom: 6 / unset / false | true |
+| `screenshots-cosmic.yml` | — | true |
+| `screenshots-gnome.yml` | — | true |
+| `screenshots-kde.yml` | — | true |
+| `screenshots-niri.yml` | — | true |
+| `screenshots-pantheon.yml` | — | true |
+| `screenshots-xfce.yml` | — | true |
+| `wasm-cosmic.yml` | — | true |
+| `wasm-kde.yml` | — | true |
+
+### tunaOS
+
+Source: `tunaOS@4b29764`, `workflow-audit.py --dir`. 95 workflows total;
+30 listed; 65 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `asahi-hw-nightly.yml` | sweep: 2 / unset / false | false |
+| `bootc-lifecycle.yml` | installed-lifecycle: 2 / unset / false | false |
+| `build-archlinuxarm-base.yml` | — | true |
+| `build-flavor.yml` | build: 11 / unset / false | false |
+| `build-icefish.yml` | packages: 4 / unset / false; build: dynamic / unset / false; boot-loop: dynamic / unset / false | true |
+| `build-snapper.yml` | gate: dynamic / unset / false; publish: dynamic / unset / false | true |
+| `build-toolchain.yml` | toolchain: 4 / unset / false | true |
+| `check-download-checksums.yml` | — | true |
+| `corral-boot-gate.yml` | gate: 2 include-only / unset / false | true |
+| `gdm-paint-benchmark.yml` | benchmark: 4 include-only / unset / false | false |
+| `generate-changelog-release.yml` | generate-release: dynamic / unset / false | false |
+| `image-installer.yml` | — | true |
+| `installer-fisherman-pins.yml` | — | true |
+| `installer-screenshots.yml` | walkthrough: 2 include-only / unset / false | false |
+| `iso-e2e.yml` | — | true |
+| `just-fix.yml` | — | true |
+| `live-iso-bootc.yml` | — | true |
+| `matrix-status.yml` | — | true |
+| `nvidia-sync.yml` | — | true |
+| `pages.yml` | — | true |
+| `post-build-luks-e2e.yml` | install-e2e: dynamic / unset / false | false |
+| `qualify-image-packages.yml` | qualify: dynamic / unset / false | false |
+| `reusable-build-image.yml` | build_push: dynamic include-only / unset / false | false |
+| `ste.yml` | — | true |
+| `test.yml` | bootc-candidate-compile: 2 / 1 / false | false |
+| `tuna-pr-images.yml` | tuna_pr_images: dynamic / unset / false; canary_cells: 5 include-only / unset / false | true |
+| `validate-renovate.yaml` | — | true |
+| `verify-asahi.yml` | sweep: 5 / unset / false | false |
+| `weekly-desktop-screenshots.yml` | screenshot: 25 / unset / false | false |
+| `weekly-qcow2-screenshots.yml` | screenshot: 16 include-only / unset / false | false |
+
+### spindle
+
+Source: `spindle@2fe5039`, `workflow-audit.py --dir`. 15 workflows total;
+8 listed; 7 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `actions-security.yml` | — | true |
+| `ci.yml` | rust-test-shard: 3 / unset / false | false |
+| `compliance.yml` | complement-shard: dynamic / unset / false; element-call-e2e: dynamic / unset / false; element-call-synapse-peer: dynamic / unset / false | false |
+| `performance.yml` | — | true |
+| `rehearsal-image.yml` | image: 2 include-only / unset / default true | false |
+| `release-readiness.yml` | — | true |
+| `release.yml` | binaries: 2 include-only / unset / default true; image: 2 include-only / unset / default true; packages: 2 include-only / unset / false | false |
+| `targeted-sitting.yml` | — | true |
+
+### escape-hatch
+
+Source: `escape-hatch@8be1c14`, `workflow-audit.py --dir`. 62 workflows total;
+25 listed; 37 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `actionlint.yml` | — | true |
+| `bootc-migrate-catalog.yml` | — | true |
+| `bootc-migrate-ci.yml` | — | true |
+| `bootc-migrate-e2e-tests.yml` | e2e: dynamic / unset / false | false |
+| `bootc-migrate-release.yml` | build: 3 include-only / unset / false | true |
+| `catalog-intake.yml` | candidate: dynamic / unset / false | false |
+| `catalog.yml` | — | true |
+| `govulncheck.yml` | govulncheck: 4 include-only / unset / false | true |
+| `helper.yml` | test: 3 / unset / false; cross: 5 include-only / unset / false; engine-smoke: 3 / unset / false | true |
+| `iso-builder-ci.yml` | full-gpu-build: dynamic / unset / false; full-matrix: dynamic / 3 / false | true |
+| `iso-builder-strict-reuse.yml` | strict-reuse: dynamic / unset / false | false |
+| `linux.yml` | flatpak: 2 include-only / unset / false; verify: 2 include-only / unset / false | true |
+| `macos-bootsahi-app-build.yml` | — | true |
+| `macos-bootstrap-x86_64.yml` | — | true |
+| `macos-build-bootstrap-image.yml` | — | true |
+| `macos-move.yml` | profile: 2 include-only / unset / false; rehearsal: 2 / unset / false; import: 2 / unset / false | true |
+| `macos-selftest.yml` | — | true |
+| `scripts.yml` | — | true |
+| `windows-bitlocker-fixture-controls.yml` | — | true |
+| `windows-ci.yml` | — | true |
+| `windows-e2e-matrix.yml` | — | true |
+| `windows-native-rpc-capabilities.yml` | — | true |
+| `windows-pages.yml` | — | true |
+| `windows-release.yml` | — | true |
+| `windows-winui-preview.yml` | core: 1 / unset / default true; preview-packaging: dynamic / unset / false | false |
+
+### gtk-office-suite
+
+Source: `gtk-office-suite@bf82bd6`, `workflow-audit.py --dir`. 36 workflows total;
+20 listed; 16 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `actions-security.yml` | — | true |
+| `app-autorelease.yml` | release: 2 include-only / unset / false | false |
+| `ci.yml` | flatpak: 3 / unset / default true | false |
+| `collab-apps.yml` | — | true |
+| `collab-letters-gui.yml` | — | true |
+| `collab-spike.yml` | interop: 10 include-only / unset / false; lease-race: 2 / unset / false; webdav-probe: 2 include-only / unset / false; webdav: 2 include-only / unset / false; streams-tls: 4 include-only / unset / false; streams-tls-measure: 4 include-only / unset / false; q15: 4 include-only / unset / false | true |
+| `file-corpus.yml` | corpus: 3 / unset / false | true |
+| `gui-container.yml` | — | true |
+| `gui-tests.yml` | vlm-audit: 3 / unset / false | false |
+| `lifafa-flatpak.yml` | build: 2 include-only / unset / false; publish: 2 / unset / false | false |
+| `lifafa.yml` | — | true |
+| `mandelbrot.yml` | — | true |
+| `nightly.yml` | — | true |
+| `office-bench.yml` | bench: 2 include-only / unset / false | false |
+| `publish-flatpak.yml` | build: 6 / unset / false; publish: 6 / unset / false | false |
+| `release-gate.yml` | reproducible-build: 2 / unset / default true; offline-flatpak: 2 include-only / unset / false | true |
+| `release-soak.yml` | soak: dynamic / unset / false | false |
+| `render-parity.yml` | lab: dynamic / unset / false; export-lab: dynamic / unset / false; flatpak: 3 / unset / default true; flatpak-prior: 3 / unset / default true | false |
+| `render-real.yml` | lab: 3 / unset / false; publish: 3 / unset / false | false |
+| `screenshots.yml` | — | true |
+
+### tunaos-packages
+
+Source: `tunaos-packages@893576b`, `workflow-audit.py --dir`. 41 workflows total;
+21 listed; 20 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `actionlint.yml` | — | true |
+| `alma-recipe-chain-ci.yml` | native: 4 / unset / false | false |
+| `build-distributed.yml` | build-base-tools: 7 / unset / false; build-build-tools: 5 / unset / false; build-glib2-bootstrap: 1 / unset / false; build-bootstrap-libs: 4 / unset / false; build-cairo-layer: 1 / unset / false; build-gi-bootstrap: 1 / unset / false; build-glib2-full: 1 / unset / false; build-gi-full: 1 / unset / false; build-core-libraries: 5 / unset / false; build-system-tools: 4 / unset / false; build-gtk-core: 5 / unset / false; build-desktop-foundations: 4 / unset / false; build-parental-controls: 1 / unset / false; build-shell-foundations: 2 / unset / false; build-gnome-shell: 3 / unset / false; build-session-layer: 3 / unset / false; build-post-session: 1 / unset / false | false |
+| `build-mock-runner.yml` | — | true |
+| `chain-band.yml` | shard: dynamic / unset / false | false |
+| `deploy-worker.yml` | — | true |
+| `desktop-parity.yml` | — | true |
+| `generate-catalog.yml` | — | true |
+| `hummingbird-installability.yml` | check: 2 / unset / false | true |
+| `lint.yml` | — | true |
+| `pages.yml` | — | true |
+| `publish-repo-root-files.yml` | — | true |
+| `publish-tideforge-debs.yml` | publish: dynamic / 1 / default true | false |
+| `reproducibility-verifier.yml` | — | true |
+| `seed-tideforge-source-cache.yml` | seed: dynamic / 8 / false | true |
+| `tideforge-portable-experiment.yml` | — | true |
+| `tiny-dfr-source-inputs.yml` | — | true |
+| `upstream-drift.yml` | remeasure: dynamic / unset / false | false |
+| `validate-hummingbird-desktops.yml` | — | true |
+| `validate-package-factory.yml` | greetd-retirement: 2 include-only / unset / false | true |
+| `wolfi-recipes.yml` | — | true |
+
+### Tavern
+
+Source: `Tavern@1f7ce74`, `workflow-audit.py --dir`. 12 workflows total;
+1 listed; 11 omitted (no matrix, `path_filterable=False`).
+
+| Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
+|---|---|---|
+| `screenshots.yml` | — | true |
 
 Already resolved, not fan-out work: push+PR double runs and concurrency
 scoping ([workflow-consolidation.md](workflow-consolidation.md) section 4).
@@ -127,13 +337,11 @@ Hive-ready issue to file **in the owning repo**, not an edit from here.
 | 7 | spindle CI / compliance | Compliance schedule change under test in [measurement.md](measurement.md) (#91); Rust gate per ci#25 | existing work | see #91 table |
 | 8 | Tavern, tunaos-packages, tuna-mail | Fill data gaps; no consolidation claim without per-job data | data gap | slot-budget.py output |
 
-The fail-fast, matrix size/max-parallel, and path-filterable fields can be
-audited with the command above. Their per-workflow values are not copied
-into this table yet; a `workflow-audit.py --repos ...` run is still needed.
-The audit is read-only and requires `gh` for remote repositories. Matrix
-sizes report the base Cartesian product (or include row count for
-include-only matrices) and expose include/exclude row counts so those
-adjustments are visible.
+The fail-fast, matrix size/max-parallel, and path-filterable fields are
+recorded in [Workflow audit 2026-12-21](#workflow-audit-2026-12-21), using
+offline audits of the cited public-repository checkouts. Matrix sizes report
+the base Cartesian product (or include-row count for include-only matrices);
+dynamic sizes are marked where the matrix cannot be statically counted.
 
 ## max-parallel cap policy (proposed defaults)
 
@@ -180,8 +388,8 @@ runners, so migrations are small. See
 
 | Item | Status |
 |---|---|
-| Audit table with dated data and methodology | Repo-level and available per-workflow jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial); gtk-office-suite, spindle, and tunaos-packages table values are repo aggregates. Setup fraction remains a gap until the run's setup-timing output is copied here. Tavern was not in that run. |
-| Ranked consolidation list | Done above; workflow matrix settings (including fail-fast) and path-filterability can be audited, but their values are not yet copied into the table; a `workflow-audit.py --repos ...` run is needed |
+| Audit table with dated data and methodology | Repo-level and available per-workflow jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial); gtk-office-suite, spindle, and tunaos-packages table values are repo aggregates. Setup fractions and Tavern jobs/run remain gaps pending the next slot-budget run. |
+| Ranked consolidation list | Done above; matrix sizes, max-parallel, fail-fast, and path-filterable values are recorded in the dated offline workflow audit |
 | Hive-ready issues filed in owning repos | **Not done.** Needs access outside this repo; maintainer or follow-up. Rows 1-3 above are the issue content |
 | Cap policy recorded | Done above (proposed defaults) |
 | Self-hosted migration note per workflow | Done above |

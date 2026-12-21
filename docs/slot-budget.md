@@ -7,6 +7,10 @@ Repository figures cover each included repository's latest 200 runs;
 Tavern was not included. Hosted runner-minutes are partial-sample sums,
 not seven-day totals. Concurrency figures are observations from the
 capped sample, not complete org-wide measurements.
+The table is filled from the `slot-budget` workflow (`workflow_dispatch`
+or the weekly Monday run). Markdown, JSON, and job-detail reports are
+uploaded as the `slot-budget` artifact on each run and retained for 90
+days. The run date and Actions run ID identify each report.
 
 ## Principle
 
