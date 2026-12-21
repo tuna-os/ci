@@ -270,7 +270,7 @@ in issue #109 are recorded.
 
 The pre-cut reference is `ci-measure.yml` run
 [50710909357](https://github.com/tuna-os/ci/actions/runs/50710909357),
-dispatched for 2026-12-19 UTC with `max_runs_per_day=0` and the same
+measuring 2026-12-19 UTC with `max_runs_per_day=0` and the same
 four repos as the follow-up measurement: installer, tunaOS,
 tuna-desktop, and tunaos-packages. Hourly slicing found no truncated
 days. The maintainer's result post reports these per-repo queue-wait
@@ -286,14 +286,18 @@ percentiles across all sampled jobs:
 These are not pull-request-only percentiles: the retained result does
 not break waits down by event. The reported result also does not include
 the pull-request-only wait percentiles. The run's unexpired
-`ci-measure` artifact is reported to contain `measure-summary.json`, but
-that artifact is not present in this checkout and could not be inspected
-without calling the forge. Therefore the baseline `concurrency.peak` and
-`concurrency.peak_queued` values are unverified here, not known to be
-uncaptured. Inspect the retained summary and record those values before
-considering them unavailable. Do not use the all-trigger percentiles as
-a pull-request baseline or infer missing peak values from the hourly
-sampled series for a different window.
+`ci-measure` artifact is present on the run page (artifact ID
+`17402540935`, 11 KB, SHA-256
+`6426f8c322130f36e2f45e0459b9bc6aac0bc85421df2e049eceb27e468ffeee`).
+Its contents could not be inspected from this environment: `gh auth
+status` reports no GitHub login, and the anonymous artifacts API request
+returned HTTP 403 because its public-IP rate limit was exhausted. Thus
+the baseline `concurrency.peak` and `concurrency.peak_queued` values
+remain unavailable here, not known to be uncaptured. Retrieve the
+retained summary with authenticated access before treating either value
+as absent. Do not use the all-trigger percentiles as a pull-request
+baseline or infer missing peak values from the hourly sampled series
+for a different window.
 
 The after window is pending the flood-size cuts (PR cancellation,
 main-cancel, schedule spreading, and moving trusted image builds off
