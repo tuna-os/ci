@@ -32,34 +32,20 @@ status across docs.
   the collapse) and hosted-load recommendation sized (estimate: ~79 of
   136 concurrent jobs must leave hosted or never start; bihar's 4
   runners cannot absorb it, so flood-size cuts matter more).
-  Throttling is still unproven: the earlier per-job sample (ci-measure
-  run 50613738369) showed max wait 61 min and missed the burst; Support
-  ticket #5167528 is pending. The first narrow 2026-12-19 run
-  (50686178430) hit the 1,000-run API cap for installer; hourly slicing
-  and `truncated_days` were added to `measure.py`. The hourly-sliced
-  rerun (50710909357) sampled all four requested repos without
-  truncation (installer 1,099 runs / 3,379 jobs; tunaOS 724 / 5,545;
-  tuna-desktop 240 / 4,090; tunaos-packages 521 / 3,228). These
-  completed-job maxima cannot measure the oldest live queued jobs, so
-  the measurement gate remains open, so issue #2 is still open. The
-  collector retains `peak_queued` in append-only measurement JSONL as
-  well as summary output. The two-day per-job remeasurement
-  (ci-measure run 50781791869, 2026-12-18..19 UTC) is recorded in
-  docs/measurement.md: the requested `summaries/2026-12-21.json` was
-  absent from the fetched data branch, so only installer figures from
-  the maintainer's ruling are recorded (1,355 runs, 4,320 jobs,
-  wait p50/p90/max 4.2/64.5/154.8 min, no truncated days). Other repo
-  figures and the hourly concurrency series are unavailable; therefore
-  per-job data still does not establish waits while running jobs stayed
-  below 180. The run's public metadata confirms it uploaded artifact
-  `ci-measure` (ID 17432992427) and skipped the append step, consistent
-  with a partial measurement (inferred, not verified); its archive
-  requires authentication (HTTP 401 here), so
-  exact `partial_reason`, `read_errors`, other repo rows, and concurrency
-  values remain pending rather than inferred. The installer figures are
-  recorded in docs/measurement.md. Per-job evidence still does not show
-  whether jobs waited while running stayed below 180; throttling remains
-  unproven and Support ticket #5167528 remains pending.
+  The two-day per-job remeasurement (run 50781791869) was partial and
+  its artifact was not readable here; its installer figures are recorded
+  in docs/measurement.md. The public 2026-12-20 summary (generated
+  2026-12-20 20:38 UTC, fan-out cap 40 runs/day/repo across 8 default
+  repos; lower bound) sampled a peak of 98 jobs and 1,078 queued jobs
+  against the 180 cap. At 2026-12-18 21:00-23:00 UTC, the sampled
+  running peak was 56-89 with 634-670 jobs queued per hour. Zero sample
+  rows at 02:00-08:00 UTC on 2026-12-19 may reflect the fan-out cap and
+  do not show the pool was idle. Saturation at the old Team cap of 60
+  explained pre-upgrade queues; the serialization audit does not explain
+  the 2026-12-19 collapse. The per-job waits with headroom below 180 are
+  consistent with GitHub-side throttling but do not prove it.
+  Confirmation is the response to Support ticket #5167528, tracked in
+  issue #11; the response is pending.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
