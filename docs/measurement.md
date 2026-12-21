@@ -269,11 +269,12 @@ in issue #109 are recorded.
 ## Hosted-headroom measurement, issue #109 (before window)
 
 `scripts/measure.py` now reports pull-request-only queue-wait p50/p90 and
-pull-request-only concurrency peak/`peak_queued`. Re-measure the before window
-with the same inputs as run 50710909357 (`since=until=2026-12-19`,
-`max_runs_per_day=0`, repos installer, tunaOS, tuna-desktop, tunaos-packages)
-to obtain the pull-request-only baseline. Measure the after window only once
-the flood-size cuts land.
+pull-request-only concurrency peak/`peak_queued`. The before-window
+pull-request-only baseline is from successful `ci-measure.yml` run
+[50860497874](https://github.com/tuna-os/ci/actions/runs/50860497874),
+generated 2026-12-21 17:41 UTC. It measured 2026-12-19 UTC with
+`max_runs_per_day=0` for installer, tunaOS, tuna-desktop, and
+tunaos-packages.
 
 The pre-cut reference is `ci-measure.yml` run
 [50710909357](https://github.com/tuna-os/ci/actions/runs/50710909357),
@@ -290,28 +291,30 @@ percentiles across all sampled jobs:
 | tuna-desktop | 240 | 4,090 | 0.0 / 47.4 |
 | tunaos-packages | 521 | 3,228 | 9.4 / 60.1 |
 
-These are not pull-request-only percentiles: the retained result does
-not break waits down by event. The reported result also does not include
-the pull-request-only wait percentiles. The run's unexpired
-`ci-measure` artifact is present on the run page (artifact ID
-`17402540935`, 11 KB, SHA-256
-`6426f8c322130f36e2f45e0459b9bc6aac0bc85421df2e049eceb27e468ffeee`).
-Its contents could not be inspected from this environment: `gh auth
-status` reports no GitHub login, and the anonymous artifacts API request
-returned HTTP 403 because its public-IP rate limit was exhausted. Thus
-the baseline `concurrency.peak` and `concurrency.peak_queued` values
-remain unavailable here, not known to be uncaptured. Retrieve the
-retained summary with authenticated access before treating either value
-as absent. Do not use the all-trigger percentiles as a pull-request
-baseline or infer missing peak values from the hourly sampled series
-for a different window.
+The run reports all-event concurrency peak 140 and `peak_queued` 2074;
+pull-request concurrency peak 104 and `peak_queued` 1852. Its summary is
+marked `partial: true` with 15 job-list read errors, all on tunaOS runs.
+Those failed reads can omit running and queued jobs, so both concurrency
+peaks and both `peak_queued` values are lower bounds; the tunaOS job count
+is also a lower bound. The tunaOS wait percentiles use incomplete job data
+and may be higher or lower than percentiles from a complete result.
+
+| repo | pull_request jobs | wait p50 / p90 (min) |
+|---|---:|---:|
+| installer | 2,204 | 24.4 / 83.8 |
+| tunaOS | 4,128 | 0.0 / 64.0 |
+| tuna-desktop | 2,956 | 0.0 / 53.7 |
+| tunaos-packages | 1,951 | 12.0 / 67.4 |
+
+The all-trigger percentiles from run 50710909357 above remain useful
+context, but are not the pull-request-only baseline.
 
 The after window is pending the flood-size cuts (PR cancellation,
 main-cancel, schedule spreading, and moving trusted image builds off
-hosted). Once those land, repeat the same four-repo, uncapped
-2026-12-19-window measurement and record per-job concurrency peak,
-`peak_queued`, and pull-request queue-wait p50/p90 here. Until then,
-there is no measured before/after conclusion.
+hosted). Once those land, run a measurement with the same four repos and
+`max_runs_per_day=0`, and record the same metrics here: per-job
+concurrency peak, `peak_queued`, and pull-request queue-wait p50/p90.
+Until then, there is no measured before/after conclusion.
 
 ### Serialization audit, top-8 repos
 
