@@ -35,9 +35,11 @@ jobs:
     timeout-minutes: 90
     permissions:
       actions: read
-      contents: write  # only for the ci-measure-data push step
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Run slot budget (report only)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,14 +77,28 @@ jobs:
             slot-budget-jobs.jsonl
           retention-days: 90
           if-no-files-found: ignore
+
+  publish-slot-budget:
+    needs: slot-budget
+    if: github.ref == 'refs/heads/main' && needs.slot-budget.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write  # only for the ci-measure-data push
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: slot-budget
+          path: reports
       - name: Append to ci-measure-data branch
-        if: github.ref == 'refs/heads/main' && hashFiles('slot-budget.md') != ''
+        if: github.ref == 'refs/heads/main' && hashFiles('reports/slot-budget.md') != '' && hashFiles('reports/slot-budget.json') != ''
         run: |
           set -euo pipefail
           day=$(date -u +%F)
           d=$(mktemp -d)
-          cp slot-budget.md "$d/new.md"
-          cp slot-budget.json "$d/new.json"
+          cp reports/slot-budget.md "$d/new.md"
+          cp reports/slot-budget.json "$d/new.json"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin ci-measure-data >/dev/null; then
@@ -91,7 +107,7 @@ jobs:
           else
             git checkout --orphan ci-measure-data
             git rm -rf -q . || true
-            git clean -fdxq -e slot-budget.md -e slot-budget.json -e slot-budget-jobs.jsonl
+            git clean -fdxq -e reports/
           fi
           mkdir -p slot-budget
           if [ -e "slot-budget/$day.md" ] || [ -e "slot-budget/$day.json" ]; then

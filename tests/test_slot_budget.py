@@ -1,4 +1,5 @@
 import importlib.util, json, pathlib, tempfile, unittest, contextlib, io
+import re
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "slot-budget.py"
 _s = importlib.util.spec_from_file_location("slot_budget", _p)
@@ -36,6 +37,35 @@ class Sweep(unittest.TestCase):
 class Defaults(unittest.TestCase):
     def test_tavern_is_in_default_repositories(self):
         self.assertIn("Tavern", sb.DEFAULT_REPOS.split(","))
+
+
+class WorkflowPermissions(unittest.TestCase):
+    def test_publishing_uses_separate_write_scoped_job_and_both_reports(self):
+        workflow = (pathlib.Path(__file__).resolve().parent.parent /
+                    ".github" / "workflows" / "slot-budget.yml").read_text()
+        jobs = {
+            name: match.group(1)
+            for name in ("slot-budget", "publish-slot-budget")
+            if (match := re.search(
+                rf"(?ms)^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
+                workflow))
+        }
+
+        self.assertIn("slot-budget", jobs)
+        self.assertIn("publish-slot-budget", jobs)
+        self.assertIn("contents: read", jobs["slot-budget"])
+        self.assertNotIn("contents: write", jobs["slot-budget"])
+        self.assertIn("persist-credentials: false", jobs["slot-budget"])
+        self.assertIn("needs: slot-budget", jobs["publish-slot-budget"])
+        self.assertIn(
+            "if: github.ref == 'refs/heads/main' && "
+            "needs.slot-budget.result == 'success'",
+            jobs["publish-slot-budget"],
+        )
+        self.assertIn("contents: write", jobs["publish-slot-budget"])
+        self.assertIn("actions/download-artifact@", jobs["publish-slot-budget"])
+        self.assertIn("hashFiles('reports/slot-budget.md') != '' && "
+                      "hashFiles('reports/slot-budget.json') != ''", workflow)
 
 
 class SelfHosted(unittest.TestCase):
