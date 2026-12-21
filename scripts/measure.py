@@ -190,11 +190,20 @@ def markdown(summary):
             tot = round(sum(rm.get(wf, {}).values()))
             lines.append(f"| {repo} | {wf} | {w.get('jobs', 0)} | {w.get('p50')} "
                          f"| {w.get('p90')} | {tot} |")
+    lines += ["", "| repo | event | jobs | wait p50 (min) | wait p90 (min) |",
+              "|---|---|---:|---:|---:|"]
+    for repo, r in summary.get("repos", {}).items():
+        for event, w in sorted(r.get("event_wait_min", {}).items()):
+            lines.append(f"| {repo} | {event} | {w.get('jobs', 0)} | "
+                         f"{w.get('p50')} | {w.get('p90')} |")
     c = summary.get("concurrency", {})
     lines += ["", f"Peak concurrency: **{c.get('peak', 0)}** of cap {c.get('cap')} "
               f"({c.get('intervals_over_cap', 0)} intervals over cap). "
               f"Peak queued: **{c.get('peak_queued', 0)}** jobs in one interval. "
               "Sampled jobs only: a lower bound."]
+    ce = summary.get("concurrency_by_event", {}).get("pull_request", {})
+    lines.append(f"pull_request-only concurrency peak: **{ce.get('peak', 0)}**; "
+                 f"peak_queued: **{ce.get('peak_queued', 0)}**.")
     return "\n".join(lines) + "\n"
 
 def append_jsonl(path, summary):
@@ -206,6 +215,7 @@ def append_jsonl(path, summary):
                      for k, v in summary.get("repos", {}).items()},
            "concurrency": {k: c.get(k) for k in
                            ("peak", "cap", "intervals_over_cap", "peak_queued")},
+           "concurrency_by_event": summary.get("concurrency_by_event", {}),
            "partial": bool(summary.get("partial")),
            "read_errors": len(summary.get("read_errors", []))}
     with open(path, "a") as f:
@@ -265,6 +275,7 @@ def main():
         fanned, skipped = 0, 0
         rjobs = []
         wf_waits = {}
+        event_waits = {}
         truncated_days = []
         # slice by day (hourly when capped) to stay under 1,000-run cap per query
         for day in days:
@@ -292,11 +303,14 @@ def main():
                             if wait_min > a.phantom_hours * 60:
                                 phantom += 1
                                 continue
+                            event = run.get("event") or "?"
                             waits.append(wait_min)
                             wf_waits.setdefault(run.get("name") or "?", []).append(wait_min)
+                            event_waits.setdefault(event, []).append(wait_min)
                             execs.append((e - s).total_seconds() / 60)
                             njobs += 1
                             rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
+                                          "event": event,
                                           "created_at": job["created_at"],
                                           "started_at": job["started_at"],
                                           "completed_at": job["completed_at"]})
@@ -313,6 +327,9 @@ def main():
             "runner_minutes": runner_minutes(rjobs).get(repo, {}),
             "workflow_wait_min": {w: {"jobs": len(v), "p50": pct(v, 50), "p90": pct(v, 90)}
                                   for w, v in sorted(wf_waits.items())},
+            "event_wait_min": {event: {"jobs": len(v), "p50": pct(v, 50),
+                                       "p90": pct(v, 90)}
+                               for event, v in sorted(event_waits.items())},
         }
         alljobs += rjobs
         print(repo, summary["repos"][repo], file=sys.stderr)
@@ -324,6 +341,15 @@ def main():
         "peak_queued": max((x["queued"] for x in series), default=0),
         "note": f"sampled jobs only (fan-out cap: {cap_txt}): a lower bound",
         "series": series}
+    pull_request_series = concurrency_series(
+        [job for job in alljobs if job["event"] == "pull_request"],
+        a.interval_min, a.cap)
+    summary["concurrency_by_event"] = {
+        "pull_request": {
+            "peak": max((x["peak"] for x in pull_request_series), default=0),
+            "peak_queued": max((x["queued"] for x in pull_request_series), default=0),
+        }
+    }
     summary["partial"] = bool(READ_ERRORS) or out_of_time
     if out_of_time:
         summary["partial_reason"] = "time budget"

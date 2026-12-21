@@ -268,6 +268,13 @@ in issue #109 are recorded.
 
 ## Hosted-headroom measurement, issue #109 (before window)
 
+`scripts/measure.py` now reports pull-request-only queue-wait p50/p90 and
+pull-request-only concurrency peak/`peak_queued`. Re-measure the before window
+with the same inputs as run 50710909357 (`since=until=2026-12-19`,
+`max_runs_per_day=0`, repos installer, tunaOS, tuna-desktop, tunaos-packages)
+to obtain the pull-request-only baseline. Measure the after window only once
+the flood-size cuts land.
+
 The pre-cut reference is `ci-measure.yml` run
 [50710909357](https://github.com/tuna-os/ci/actions/runs/50710909357),
 measuring 2026-12-19 UTC with `max_runs_per_day=0` and the same

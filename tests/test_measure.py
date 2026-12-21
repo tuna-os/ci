@@ -117,7 +117,9 @@ REPO_SUMMARY = {"generated_at": "2026-12-21T00:00:00+00:00", "window_days": 7,
                     "runner_minutes": {"ci": {"2026-12-10": 13.0}},
                     "workflow_wait_min": {}}},
                 "concurrency": {"peak": 5, "cap": 180, "intervals_over_cap": 0,
-                                "peak_queued": 7, "series": [{"peak": 5}]}}
+                                "peak_queued": 7, "series": [{"peak": 5}]},
+                "concurrency_by_event": {"pull_request": {
+                    "peak": 3, "peak_queued": 2}}}
 
 
 class RepoTable(unittest.TestCase):
@@ -146,6 +148,8 @@ class Jsonl(unittest.TestCase):
             self.assertEqual(rec["concurrency"],
                              {"peak": 5, "cap": 180, "intervals_over_cap": 0,
                               "peak_queued": 7})
+            self.assertEqual(rec["concurrency_by_event"],
+                             {"pull_request": {"peak": 3, "peak_queued": 2}})
             self.assertFalse(rec["partial"])
             self.assertEqual(rec["read_errors"], 0)
 
@@ -260,3 +264,71 @@ class Budget(unittest.TestCase):
         self.assertEqual(r["repos"]["x"]["runs_skipped"], 2)
         self.assertTrue(os.path.getsize(md) and os.path.getsize(jl))
         m.READ_ERRORS.clear()
+
+
+class EventMeasurements(unittest.TestCase):
+    def test_mixed_trigger_waits_and_pull_request_concurrency(self):
+        import json, os, sys, tempfile
+        from unittest import mock
+
+        runs = [{"id": 1, "name": "ci", "event": "pull_request"},
+                {"id": 2, "name": "ci", "event": "push"},
+                {"id": 3, "name": "ci"}]
+        jobs = {
+            1: [{"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:02:00Z",
+                 "completed_at": "2026-12-10T10:20:00Z"},
+                {"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:03:00Z",
+                 "completed_at": "2026-12-10T10:21:00Z"}],
+            2: [{"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:04:00Z",
+                 "completed_at": "2026-12-10T10:22:00Z"}],
+            3: [{"created_at": "2026-12-10T10:00:00Z",
+                 "started_at": "2026-12-10T10:05:00Z",
+                 "completed_at": "2026-12-10T10:23:00Z"}],
+        }
+
+        def response(args, **kwargs):
+            path = args[-1]
+            if "/actions/runs/" in path:
+                run_id = int(path.split("/actions/runs/")[1].split("/")[0])
+                body = {"jobs": jobs[run_id]}
+            else:
+                body = {"workflow_runs": runs}
+            return mock.Mock(returncode=0, stderr="", stdout=json.dumps(body))
+
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "summary.json")
+            argv = ["measure.py", "--repos", "a", "--since", "2026-12-10",
+                    "--until", "2026-12-10", "--max-runs-per-day", "0",
+                    "--budget-minutes", "0", "--out", out]
+            m.READ_ERRORS.clear()
+            with mock.patch.object(sys, "argv", argv), \
+                    mock.patch.object(m.subprocess, "run", side_effect=response), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(m.main(), 0)
+            summary = json.load(open(out))
+
+        self.assertEqual(summary["repos"]["a"]["event_wait_min"], {
+            "pull_request": {"jobs": 2, "p50": 2.0, "p90": 3.0},
+            "push": {"jobs": 1, "p50": 4.0, "p90": 4.0},
+            "?": {"jobs": 1, "p50": 5.0, "p90": 5.0},
+        })
+        self.assertEqual(summary["concurrency_by_event"]["pull_request"], {
+            "peak": 2, "peak_queued": 2,
+        })
+        m.READ_ERRORS.clear()
+
+    def test_markdown_reports_event_waits_and_pull_request_concurrency(self):
+        summary = {
+            "repos": {"a": {"event_wait_min": {
+                "pull_request": {"jobs": 2, "p50": 2.0, "p90": 3.0},
+                "push": {"jobs": 1, "p50": 4.0, "p90": 4.0},
+            }}},
+            "concurrency_by_event": {"pull_request": {"peak": 2, "peak_queued": 2}},
+        }
+        md = m.markdown(summary)
+        self.assertIn("| a | pull_request | 2 | 2.0 | 3.0 |", md)
+        self.assertIn("| a | push | 1 | 4.0 | 4.0 |", md)
+        self.assertIn("pull_request-only concurrency peak: **2**; peak_queued: **2**", md)
