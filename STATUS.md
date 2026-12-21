@@ -41,8 +41,9 @@ status across docs.
   truncation (installer 1,099 runs / 3,379 jobs; tunaOS 724 / 5,545;
   tuna-desktop 240 / 4,090; tunaos-packages 521 / 3,228). These
   completed-job maxima cannot measure the oldest live queued jobs, so
-  the measurement gate remains open. `peak_queued` is now retained in
-  append-only measurement JSONL as well as summary output.
+  the measurement gate remains open, so issue #2 is still open. The
+  collector retains `peak_queued` in append-only measurement JSONL as
+  well as summary output.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 

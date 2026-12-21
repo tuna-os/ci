@@ -110,8 +110,8 @@ with `github.token` only. Layout:
   rather than overwrite an existing date.
 - `history.jsonl`: one compact line per run (`generated_at`, `window_days`,
   per-repo summary fields without `runner_minutes`, concurrency
-  `peak`/`cap`/`intervals_over_cap`), written via `measure.py --jsonl`
-  (append mode only).
+  `peak`/`cap`/`intervals_over_cap`/`peak_queued`), written via
+  `measure.py --jsonl` (append mode only).
 Each summary and line carries `partial` and `read_errors`; a run where any
 GitHub read failed (exit 2) is not pushed, so an unreadable repo is never
 stored as a zero-activity week and the same-day rerun is not blocked.
@@ -167,13 +167,15 @@ for all four repos; the API run-list cap did not truncate this sample.
 | tunaos-packages | 521 | 3,228 | 9.4 / 60.1 / 133.8 | - |
 
 The maintainer's result post did not include `peak_queued`, so no value
-is claimed here. The collector already includes it in summary JSON and
-markdown; it is now also retained in append-only JSONL history.
-Completed-job wait maxima (2.6-5.3 h) still do not reproduce the
-13-19 h oldest waits seen among runs waiting at survey time. Those
-pending jobs are not in this completed-job sample, so the measurement
-gate remains open; a completed-job maximum cannot characterize the
-oldest live queue wait.
+is claimed here. The collector includes it in summary JSON and markdown,
+and retains it in append-only JSONL history. Completed-job wait maxima
+(133.8-319.4 min, or 2.2-5.3 h) still do not reproduce the 13-19 h
+oldest waits seen among runs waiting at survey time. Those pending jobs
+are not in this completed-job sample, so the per-job measurement gate
+remains open; a completed-job maximum cannot characterize the oldest
+live queue wait. The support/docs question in ticket #5167528 is also
+pending. Issue #2 remains open pending those measurements and the
+support answer.
 
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|
