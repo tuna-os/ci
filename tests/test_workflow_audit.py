@@ -99,6 +99,44 @@ class MainCancel(unittest.TestCase):
         self.assertEqual(r["max_parallel"], [])
         self.assertFalse(r["merge_group"])
 
+    def test_matrix_fields_and_path_filter(self):
+        t = ("on:\n  pull_request:\n    paths: [src/**]\n"
+             "jobs:\n  test:\n    strategy:\n      fail-fast: false\n"
+             "      max-parallel: 2\n      matrix:\n"
+             "        os: [ubuntu-latest, windows-latest]\n"
+             "        python: ['3.11', '3.12']\n"
+             "    runs-on: ${{ matrix.os }}\n")
+        r = wa.classify_main_cancel(t)
+        self.assertEqual(r["matrices"], [{
+            "job": "test", "dimensions": {"os": 2, "python": 2},
+            "size": 4, "size_basis": "cartesian", "include_rows": 0,
+            "exclude_rows": 0, "max_parallel": "2", "fail_fast": False}])
+        self.assertTrue(r["path_filterable"])
+        row = wa.main_cancel_row("fixture.yml", t)
+        self.assertIn("size=4(cartesian)", row)
+        self.assertIn("max_parallel=2,fail_fast=False", row)
+        self.assertIn("path_filterable=True", row)
+
+    def test_block_matrix_lists_are_scoped_to_their_keys(self):
+        t = ("jobs:\n  test:\n    strategy:\n      matrix:\n"
+             "        os:\n          - ubuntu-latest\n          - windows-latest\n"
+             "        python:\n          - '3.11'\n          - '3.12'\n"
+             "        include:\n          - os: macos-latest\n            python: '3.12'\n"
+             "        exclude:\n          - os: windows-latest\n            python: '3.11'\n"
+             "    runs-on: ${{ matrix.os }}\n")
+        matrix = wa.classify_main_cancel(t)["matrices"][0]
+        self.assertEqual(matrix["dimensions"], {"os": 2, "python": 2})
+        self.assertEqual(matrix["size"], 4)
+        self.assertEqual(matrix["include_rows"], 1)
+        self.assertEqual(matrix["exclude_rows"], 1)
+
+    def test_inline_include_mapping_counts_as_one_row(self):
+        t = ("jobs:\n  test:\n    strategy:\n      matrix:\n"
+             "        include: [{os: ubuntu-latest, python: '3.12'}]\n")
+        matrix = wa.classify_main_cancel(t)["matrices"][0]
+        self.assertEqual(matrix["size"], 1)
+        self.assertEqual(matrix["include_rows"], 1)
+
     def test_dir_mode_serialization_fields(self):
         with tempfile.TemporaryDirectory() as d:
             (pathlib.Path(d) / "a.yml").write_text(
@@ -109,6 +147,7 @@ class MainCancel(unittest.TestCase):
                 wa.main(["--dir", d])
             self.assertIn("max_parallel=['3']", buf.getvalue())
             self.assertIn("merge_group=True", buf.getvalue())
+            self.assertIn("path_filterable=False", buf.getvalue())
 
     def test_unreadable_repo_is_error_row(self):
         buf = io.StringIO()

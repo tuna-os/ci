@@ -60,6 +60,35 @@ def minutes(j):
     return max(0.0, (ts(j["completed_at"]) - ts(j["started_at"])).total_seconds() / 60)
 
 
+def job_timing(job):
+    """Per-job time from runner start to first workflow step and its fraction."""
+    started, completed = job.get("started_at"), job.get("completed_at")
+    duration = max(0.0, (ts(completed) - ts(started)).total_seconds() / 60) \
+        if started and completed else None
+    real_steps = [step for step in (job.get("steps") or [])
+                  if step.get("name") and step.get("started_at")
+                  and step["name"] not in ("Set up job", "Complete job")
+                  and not step["name"].startswith("Post ")]
+    first = min(real_steps, key=lambda step: ts(step["started_at"])) if real_steps else None
+    first_started = first.get("started_at") if first else None
+    elapsed = None
+    if started and first_started:
+        delta = (ts(first_started) - ts(started)).total_seconds() / 60
+        if delta >= 0 and (duration is None or delta <= duration):
+            elapsed = round(delta, 1)
+        else:
+            first_started = None
+            first = None
+    return {
+        "first_real_step": first.get("name") if first else None,
+        "first_real_step_started_at": first_started,
+        "time_to_first_step_min": elapsed,
+        "duration_min": round(duration, 1) if duration is not None else None,
+        "setup_fraction": round(elapsed / duration, 3)
+        if elapsed is not None and duration and duration > 0 else None,
+    }
+
+
 def pct(vals, p):
     if not vals:
         return 0.0
@@ -105,11 +134,14 @@ def aggregate(jobs, cap=180):
     """jobs: iterable of job dicts (see module doc)."""
     jobs = list(jobs)
     runs = collections.defaultdict(lambda: {"jobs": 0, "min": 0.0})
+    setup = collections.defaultdict(list)
     for j in jobs:
         r = runs[(j["repo"], j.get("workflow", "?"), j["run_id"])]
         if has_interval(j) and is_hosted(j):
             r["jobs"] += 1
             r["min"] += minutes(j)
+        if is_hosted(j) and j.get("time_to_first_step_min") is not None:
+            setup[(j["repo"], j.get("workflow", "?"))].append(j)
 
     def summarize(keys):
         c = [v["jobs"] for k, v in runs.items() if keys(k)]
@@ -125,6 +157,18 @@ def aggregate(jobs, cap=180):
     for repo, wf in sorted({k[:2] for k in runs}):
         out["workflows"][f"{repo}/{wf}"] = summarize(
             lambda k, repo=repo, wf=wf: k[:2] == (repo, wf))
+    out["setup_timing"] = {}
+    for (repo, wf), group in sorted(setup.items()):
+        delays = [j["time_to_first_step_min"] for j in group]
+        durations = [j["duration_min"] for j in group if j.get("duration_min") is not None]
+        fractions = [j["setup_fraction"] for j in group
+                     if j.get("setup_fraction") is not None]
+        out["setup_timing"][f"{repo}/{wf}"] = {
+            "jobs": len(group),
+            "time_to_first_step_p50_min": statistics.median(delays),
+            "job_duration_p50_min": statistics.median(durations) if durations else None,
+            "setup_fraction_p50": statistics.median(fractions) if fractions else None,
+        }
     peak, peak_t, p95 = sweep(jobs)
     left, left_pct = headroom(peak, cap)
     p95_left, _ = headroom(p95, cap)
@@ -151,13 +195,24 @@ def render(a):
     note = []
     if a.get("errors"):
         note = ["**PARTIAL RESULTS:**\n\n" + "\n".join(f"- {e}" for e in a["errors"])]
-    return "\n\n".join(note + [
+    sections = [
         "### Org-wide hosted concurrency\n\n"
         f"- cap: {o['cap']}\n- peak concurrent hosted jobs: {o['peak']} "
         f"(at {o['peak_at']})\n- p95 concurrency (time-weighted): {o['p95']}\n"
         f"- headroom at peak: {o['headroom']} slots ({o['headroom_pct']}%)\n"
         f"- headroom at p95: {o['p95_headroom']} slots",
-        table("Per repo", a["repos"]), table("Per workflow", a["workflows"])])
+        table("Per repo", a["repos"]), table("Per workflow", a["workflows"])]
+    if a.get("setup_timing"):
+        rows = ["### Setup timing by workflow", "",
+                "| workflow | jobs | time to first step p50 (min) | job duration p50 (min) | setup fraction p50 |",
+                "|---|---|---|---|---|"]
+        for workflow, values in a["setup_timing"].items():
+            rows.append(f"| {workflow} | {values['jobs']} "
+                        f"| {values['time_to_first_step_p50_min']} "
+                        f"| {values['job_duration_p50_min']} "
+                        f"| {values['setup_fraction_p50']} |")
+        sections.append("\n".join(rows))
+    return "\n\n".join(note + sections)
 
 
 def gh(path):
@@ -221,7 +276,8 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None):
             yield {**base, "started_at": j.get("started_at"),
                    "completed_at": j.get("completed_at"),
                    "labels": j.get("labels"),
-                   "runner_group_name": j.get("runner_group_name")}
+                   "runner_group_name": j.get("runner_group_name"),
+                   **job_timing(j)}
 
 
 def main(argv=None):

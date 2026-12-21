@@ -22,21 +22,31 @@ jobs (STATUS.md; it was 60 when the issue was filed).
   It is arithmetic on the quoted ranges, so a range, not a measurement.
   Low avg slots with long wall means the run is waiting or serial, not
   using slots.
-- **Setup fraction** (time to first real step / job duration) needs
-  per-step timings. `scripts/measure.py` records job-level wait and exec
-  only, so the column is a data gap for every row.
-- Per-workflow jobs/run median and p90 are not recorded in the repo.
+- **Setup fraction** = job start to first workflow step / job duration.
+  `scripts/slot-budget.py` now records the first real step, its start
+  delay, duration, and per-job fraction in `--dump-jobs` JSONL, and reports
+  p50 setup timing by workflow. GitHub's generated `Set up job`,
+  `Complete job`, and `Post ...` steps are excluded.
+- Per-workflow jobs/run median and p90 are produced by
+  `scripts/slot-budget.py`, but dated figures are still not recorded here.
   Only the single-sample job counts from the 2026-12-17 sample exist.
+- In the workflow audit, `path_filterable=True` means the workflow already
+  declares `paths` or `paths-ignore` under `on:`; it does not mean a filter
+  is recommended or that the current filter covers every relevant file.
 
-Commands to fill the gaps (read-only, need `gh`; not run for this doc):
+Commands to fill the remaining data gaps (read-only, need `gh`; not run
+for this doc):
 
 ```sh
 scripts/measure.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --days 7 --out measure-summary.json
-scripts/slot-budget.py --org tuna-os --days 7 --out-md slot-budget.md --out-json slot-budget.json --dump-jobs slot-budget-jobs.jsonl   # jobs/run median/p90 per workflow
-scripts/workflow-audit.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern   # triggers, concurrency
+scripts/slot-budget.py --org tuna-os --days 7 --out-md slot-budget.md --out-json slot-budget.json --dump-jobs slot-budget-jobs.jsonl   # jobs/run p50/p90 and setup timing
+scripts/workflow-audit.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --main-cancel   # matrix size, max-parallel, fail-fast, path filters
 scripts/workflow-audit.py --dir CHECKOUT --main-cancel                       # offline, one checkout
 ```
 
+The timing fixture is checked offline with
+`python3 -m pytest tests/test_slot_budget.py -q`; the workflow-audit fixture
+is checked with `python3 -m pytest tests/test_workflow_audit.py -q`.
 `ci-measure.yml` already runs `measure.py` weekly.
 
 ## Audit table (2026-12-20)
@@ -83,10 +93,12 @@ Hive-ready issue to file **in the owning repo**, not an edit from here.
 | 7 | spindle CI / compliance | Compliance schedule change under test in [measurement.md](measurement.md) (#91); Rust gate per ci#25 | existing work | see #91 table |
 | 8 | Tavern, tunaos-packages, tuna-mail | Fill data gaps; no consolidation claim without per-job data | data gap | slot-budget.py output |
 
-Not in scope of this doc: missing `fail-fast` and path-filterable
-dimensions per workflow. Neither is recorded in the repo. They need a
-read of each workflow's matrix block, which `workflow-audit.py` does not
-report today.
+The fail-fast, matrix size/max-parallel, and path-filterable fields can be
+audited with the command above. Their per-workflow values are not copied
+into this table yet; the audit is read-only and requires `gh` for remote
+repositories. Matrix sizes report the base Cartesian product (or include
+row count for include-only matrices) and expose include/exclude row counts
+so those adjustments are visible.
 
 ## max-parallel cap policy (proposed defaults)
 
@@ -133,8 +145,8 @@ runners, so migrations are small. See
 
 | Item | Status |
 |---|---|
-| Audit table with dated data and methodology | Done above; setup fraction and per-workflow jobs/run median/p90 are gaps until the commands above are run with `gh` access |
-| Ranked consolidation list | Done above (fail-fast and path-filter columns are gaps) |
+| Audit table with dated data and methodology | Done above; setup fraction and per-workflow jobs/run median/p90 still need dated results from the commands above |
+| Ranked consolidation list | Done above; workflow matrix settings and path-filterability can now be audited, but are not yet copied into the table |
 | Hive-ready issues filed in owning repos | **Not done.** Needs access outside this repo; maintainer or follow-up. Rows 1-3 above are the issue content |
 | Cap policy recorded | Done above (proposed defaults) |
 | Self-hosted migration note per workflow | Done above |
