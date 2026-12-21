@@ -3,10 +3,11 @@
 Dated 2026-12-20. Docs-only slice of tuna-os/ci#6. Strategy and rules:
 [job-fanout.md](job-fanout.md). Current status: [../STATUS.md](../STATUS.md).
 
-Every number below is **quoted from a file in this repo** and was **not
-re-measured here**. Blank or "gap" cells mean the repo holds no figure;
-nothing is estimated to fill them. The hosted cap is now 180 concurrent
-jobs (STATUS.md; it was 60 when the issue was filed).
+Numbers in the original audit below are **quoted from files in this repo**
+and were **not re-measured here**. The dated slot-budget results are from
+the linked GitHub Actions run. Blank or "gap" cells mean no figure is
+recorded; nothing is estimated to fill them. The hosted cap is now 180
+concurrent jobs (STATUS.md; it was 60 when the issue was filed).
 
 ## Methodology
 
@@ -27,15 +28,14 @@ jobs (STATUS.md; it was 60 when the issue was filed).
   delay, duration, and per-job fraction in `--dump-jobs` JSONL, and reports
   p50 setup timing by workflow. GitHub's generated `Set up job`,
   `Complete job`, and `Post ...` steps are excluded.
-- Per-workflow jobs/run median and p90 are produced by
-  `scripts/slot-budget.py`, but dated figures are still not recorded here.
-  Only the single-sample job counts from the 2026-12-17 sample exist.
+- Per-repo and per-workflow jobs/run median and p90 from the
+  2026-12-21 slot-budget run are recorded below. Every repo was capped at
+  its latest 200 runs, so these figures are partial.
 - In the workflow audit, `path_filterable=True` means the workflow already
   declares `paths` or `paths-ignore` under `on:`; it does not mean a filter
   is recommended or that the current filter covers every relevant file.
 
-Commands to fill the remaining data gaps (read-only, need `gh`; not run
-for this doc):
+Commands to fill the remaining data gaps (read-only, need `gh`):
 
 ```sh
 scripts/measure.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --days 7 --out measure-summary.json
@@ -59,10 +59,42 @@ is checked with `python3 -m pytest tests/test_workflow_audit.py -q`.
 | escape-hatch E2E Migration | schedule | 63m | 24 | 690 | 60m | ~11 | gap | jobs/run >20; VM tests | bang-for-buck |
 | escape-hatch E2E nightly | dispatch | 61m median | 2 | 50-96 | 45-87m | ~0.8-1.6 | gap | none (single long job) | bang-for-buck; sharding-candidates.md |
 | tuna-mail Build-Android | push/PR | 64-122m | 8 | 78-144 | 15-32m | ~0.6-2.3 | gap | none | bang-for-buck |
-| gtk-office-suite | PR | 6-13m median | gap | gap | gap | gap | gap | "small; fan-out issue" (unquantified) | bang-for-buck |
-| spindle CI / compliance | PR | 18-21m median | gap | gap (compliance: 143 job-min/day) | gap | gap | gap | none recorded | bang-for-buck; measurement.md (#29) |
-| tunaos-packages Package Factory | schedule | ~633m | "many" | gap | gap | gap | gap | none recorded; already parallel | bang-for-buck; sharding-candidates.md |
+| gtk-office-suite | PR | 6-13m median | median 3 / p90 11 (2026-12-21, partial) | gap | gap | gap | gap | "small; fan-out issue" (unquantified) | bang-for-buck; slot-budget run 50813059982 |
+| spindle CI / compliance | PR | 18-21m median | median 2 / p90 16 (2026-12-21, partial) | gap (compliance: 143 job-min/day) | gap | gap | gap | none recorded | bang-for-buck; measurement.md (#29); slot-budget run 50813059982 |
+| tunaos-packages Package Factory | schedule | ~633m | median 3 / p90 12 (2026-12-21, partial) | gap | gap | gap | gap | none recorded; already parallel | bang-for-buck; sharding-candidates.md; slot-budget run 50813059982 |
 | Tavern | - | gap | gap | gap | gap | gap | gap | no per-workflow data in repo (repo total ~630 wall-min/week) | measurement.md baseline |
+| escape-hatch PR | PR | gap | median 47.0 / p90 49 (2026-12-21, partial) | gap | gap | gap | gap | gap | slot-budget run 50813059982 |
+
+## Slot-budget results 2026-12-21 (run 50813059982)
+
+Source: [successful slot-budget.yml run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982).
+Each repo was capped at its latest 200 runs; all repo-level figures below
+are partial. Per-workflow results are drawn from those same capped repo
+samples.
+
+| Repository | Runs | Jobs | Jobs/run median | Jobs/run p90 | Hosted runner-min |
+|---|---:|---:|---:|---:|---:|
+| escape-hatch | 200 | 2200 | 1.0 | 47 | 2521.9 |
+| gtk-office-suite | 200 | 921 | 3.0 | 11 | 4191.3 |
+| installer | 200 | 971 | 3.0 | 12 | 1269.3 |
+| spindle | 200 | 1256 | 2.0 | 16 | 3966.5 |
+| tuna-desktop | 200 | 4152 | 2.0 | 50 | 18343.4 |
+| tuna-mail | 200 | 432 | 1.0 | 6 | 2646.7 |
+| tunaOS | 200 | 2988 | 2.0 | 16 | 8351.6 |
+| tunaos-packages | 200 | 1899 | 3.0 | 12 | 3391.7 |
+
+| Workflow | Runs | Jobs | Jobs/run median | Jobs/run p90 | Hosted runner-min |
+|---|---:|---:|---:|---:|---:|
+| escape-hatch/PR | 40 | 1821 | 47.0 | 49 | 1008.3 |
+| escape-hatch/E2E Migration Tests | 1 | 24 | 24 | 24 | 522.1 |
+| escape-hatch/E2E nightly | 1 | 2 | 2 | 2 | 57.4 |
+| escape-hatch/CI | 10 | 102 | 10.0 | 10 | 113.1 |
+
+Org-wide hosted concurrency: cap 180; peak 179 at
+`2026-12-21T03:49:15Z`; time-weighted p95 84.
+
+The run's setup-timing output has not yet been copied here, so the setup
+fraction cells remain gaps. Tavern was not included in this run.
 
 Repo-level context (wall-min/week, baseline 2026-12-10..17, run wall
 time, not job-minutes): tuna-desktop ~16,147, tunaos-packages ~9,331,
@@ -95,10 +127,11 @@ Hive-ready issue to file **in the owning repo**, not an edit from here.
 
 The fail-fast, matrix size/max-parallel, and path-filterable fields can be
 audited with the command above. Their per-workflow values are not copied
-into this table yet; the audit is read-only and requires `gh` for remote
-repositories. Matrix sizes report the base Cartesian product (or include
-row count for include-only matrices) and expose include/exclude row counts
-so those adjustments are visible.
+into this table yet; a `workflow-audit.py --repos ...` run is still needed.
+The audit is read-only and requires `gh` for remote repositories. Matrix
+sizes report the base Cartesian product (or include row count for
+include-only matrices) and expose include/exclude row counts so those
+adjustments are visible.
 
 ## max-parallel cap policy (proposed defaults)
 
@@ -145,8 +178,8 @@ runners, so migrations are small. See
 
 | Item | Status |
 |---|---|
-| Audit table with dated data and methodology | Done above; setup fraction and per-workflow jobs/run median/p90 still need dated results from the commands above |
-| Ranked consolidation list | Done above; workflow matrix settings and path-filterability can now be audited, but are not yet copied into the table |
+| Audit table with dated data and methodology | Repo-level and per-workflow jobs/run median/p90 recorded above from 2026-12-21 run 50813059982 (latest 200 runs per repo; partial); setup fraction remains a gap until the run's setup-timing output is copied here. Tavern was not in that run. |
+| Ranked consolidation list | Done above; workflow matrix settings (including fail-fast) and path-filterability can be audited, but their values are not yet copied into the table; a `workflow-audit.py --repos ...` run is needed |
 | Hive-ready issues filed in owning repos | **Not done.** Needs access outside this repo; maintainer or follow-up. Rows 1-3 above are the issue content |
 | Cap policy recorded | Done above (proposed defaults) |
 | Self-hosted migration note per workflow | Done above |
