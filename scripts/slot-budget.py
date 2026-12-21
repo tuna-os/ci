@@ -298,8 +298,16 @@ def render_annotations(report, run_date=None):
                 current = []
                 candidate = "\n".join([header, row])
             if len(annotation(title, candidate)) > MAX_ANNOTATION_LENGTH:
-                available = MAX_ANNOTATION_LENGTH - len(annotation(title, header + "\n"))
-                row = row[:max(0, available - 3)] + "..."
+                low, high = 0, len(row)
+                while low < high:
+                    mid = (low + high + 1) // 2
+                    shortened = row[:mid] + "..."
+                    candidate = "\n".join([header, shortened])
+                    if len(annotation(title, candidate)) <= MAX_ANNOTATION_LENGTH:
+                        low = mid
+                    else:
+                        high = mid - 1
+                row = row[:low] + "..."
                 truncated = True
             current.append(row)
         else:

@@ -55,6 +55,12 @@ class Annotations(unittest.TestCase):
             "job_duration_p50_min": 10.0,
             "setup_fraction_p50": 0.2,
         }
+        setup_timing["repo/" + "%" * 10_000] = {
+            "jobs": 1,
+            "time_to_first_step_p50_min": 2.0,
+            "job_duration_p50_min": 10.0,
+            "setup_fraction_p50": 0.2,
+        }
         report = {
             "repos": {
                 "Tavern": {
@@ -77,6 +83,8 @@ class Annotations(unittest.TestCase):
         self.assertEqual(rc, 0)
         notices = buf.getvalue().splitlines()
         self.assertLessEqual(len(notices), 8)
+        for notice in notices:
+            self.assertLessEqual(len(notice), sb.MAX_ANNOTATION_LENGTH)
         repos_notice = next(n for n in notices if "title=slot-budget repos" in n)
         self.assertIn("Tavern | 3 | 2 | 4", repos_notice)
         setup_notices = [n for n in notices if "title=slot-budget setup timing" in n]
