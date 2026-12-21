@@ -249,13 +249,21 @@ queue; together they show low sampled concurrency alongside substantial
 queued demand, but do not establish the cause. The 2026-12-18 "bump
 sufficient" verdict is superseded.
 
-### Conclusion (issue #2)
+### Conclusion (issue #2 characterization; issue remains open)
 
 Saturation at the old Team cap of 60 jobs explained the pre-upgrade
 queues. Our serialization audit does not explain the 2026-12-19
 collapse. Per-job samples show waits with headroom below 180, consistent
 with GitHub-side throttling but unproven; confirmation depends on the
 answer to Support ticket #5167528, tracked in issue #11.
+
+This characterizes the observed queue but does not complete issue #2.
+The support reply is pending, so whether GitHub will grant a concurrency
+increase or confirm fair-use throttling is unknown. The suggested
+reduction of trusted hosted work and cancellation of superseded PR work
+have not been measured in a before/after test; there is no evidence yet
+that either restores hosted headroom for fork PRs. Keep issue #2 open
+until the support answer and a measured mitigation result are recorded.
 
 ### Serialization audit, top-8 repos
 
@@ -323,6 +331,9 @@ runner-minutes from the 7-day baseline (ci-measure run 50603802717).
   and schedule spreading (so crons do not start together). Moving
   trusted work to self-hosted needs capacity beyond the 4-runner
   bihar set first (docs/self-hosted-drain-plan.md).
+- These are recommendations, not measured recovery: no before/after
+  result shows that moving trusted work or canceling superseded PRs
+  restores hosted headroom for fork PRs.
 - Hypothesis test: repeat a burst after cutting hosted jobs in flight
   to <= 57 and see whether running jobs track demand again. If running
   stays at about 57 or lower with demand under it, the ceiling is
