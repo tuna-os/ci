@@ -1,10 +1,10 @@
 # Slot budget (issue #26)
 
-Decision record, 2026-12-20. Source: tuna-os/ci#26 (James direction,
-2026-12-18) and the maintainer ruling on it. Figures in the table are
-**unverified**: quoted from existing docs, not re-measured.
-The table is filled from the `slot-budget` workflow's artifact
-(`workflow_dispatch` or the weekly Monday run).
+Decision record, measured 2026-12-21 (partial). Source: tuna-os/ci#26
+(James direction, 2026-12-18), the maintainer ruling, and the successful
+[`slot-budget` run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982).
+The table reports each covered repository's latest 200 runs; Tavern was
+not included. Hosted runner-minutes are 7-day totals from the run.
 
 ## Principle
 
@@ -33,6 +33,14 @@ Condition: shards stay only while the measured peak is under the cap
 with headroom. **Proposal, to revisit after the first measurement:**
 15% headroom, i.e. p95 concurrency <= ~153 of 180.
 
+Finding, 2026-12-21: time-weighted p95 concurrency was 84, below the
+proposed ~153 threshold, so the p95 condition holds. The instantaneous
+peak was 179 of 180, leaving no headroom at that moment. GUI-lane shards
+may stay, but do not add shards until slot savings from ci#17 and
+ci#20-#24 lower the peak. First places to investigate are tuna-desktop
+(repo p90 50 jobs/run) and escape-hatch: its repo p90 was 47 jobs/run;
+the PR workflow's p90 was 49 (median 47).
+
 ## Slot-saving sources that fund GUI lanes
 
 - [ci#17](https://github.com/tuna-os/ci/issues/17) gate-first
@@ -43,18 +51,29 @@ with headroom. **Proposal, to revisit after the first measurement:**
 
 ## Slot budget
 
-| repo | jobs/run before | jobs/run after | hosted runner-min/day | contribution to peak | date | source |
-|---|---|---|---|---|---|---|
-| org-wide | unverified: n/a | | unverified: ~117 runner-h/day (~7,000 min) | unverified: ~136 of 180 at peak | 2026-12-18 | [sharding-candidates.md](sharding-candidates.md) (peak, from ci#25); [measurement.md](measurement.md) baseline (hanthor/dotfiles#498, 2026-12-10..17) |
-| tuna-desktop | unverified: n/a | | unverified: ~2,300 (16,147 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| tunaos-packages | unverified: n/a | | unverified: ~1,330 (9,331 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| tuna-mail | unverified: n/a | | unverified: ~1,010 (7,091 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| escape-hatch | unverified: n/a | | unverified: ~800 (5,584 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| gtk-office-suite | unverified: n/a | | unverified: ~520 (3,657 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| spindle | unverified: n/a | | unverified: ~460 (3,206 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
+| repo | jobs/run before (median / p90) | jobs/run after | hosted runner-min (7-day total) | org-wide concurrency | date | source / coverage |
+|---|---:|---|---:|---|---|---|
+| org-wide | n/a | | n/a | peak 179 of 180 at 2026-12-21T03:49:15Z; time-weighted p95 84 | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982) |
+| escape-hatch | 1 / 47 | | 2,521.9 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| gtk-office-suite | 3 / 11 | | 4,191.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| installer | 3 / 12 | | 1,269.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| spindle | 2 / 16 | | 3,966.5 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tuna-desktop | 2 / 50 | | 18,343.4 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tuna-mail | 1 / 6 | | 2,646.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tunaOS | 2 / 16 | | 8,351.6 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tunaos-packages | 3 / 12 | | 3,391.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| Tavern | gap | | gap | | 2026-12-21 | gap: not included in run 50813059982 |
 
-Baseline minutes are run wall time (not hosted job-minutes) divided by
-7. "After" cells are empty: no after-numbers exist yet.
+The 2026-12-17 figures retained below are a separate wall-time baseline,
+not hosted runner-minutes. "After" cells are empty: no after-numbers
+exist yet.
+
+## Remaining
+
+- Record after-numbers once ci#17 and ci#20-#24 land.
+- Track per-candidate internal-parallelism, larger-runner or self-hosted
+  trials in ci#25.
+- Add Tavern coverage.
 
 To fill the table (read-only, needs `gh`; exit 2 on partial read errors):
 
