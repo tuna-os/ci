@@ -43,6 +43,10 @@ class FetchError(Exception):
     """A gh/API fetch failed; results would be incomplete."""
 
 
+class BudgetExceeded(FetchError):
+    """The fetch time budget expired."""
+
+
 def ts(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
@@ -137,6 +141,18 @@ def budget_spent(start, budget_min, now=None):
         return False
     now = time.monotonic() if now is None else now
     return (now - start) / 60 >= budget_min
+
+
+def remaining_budget(start, budget_min):
+    if start is None or budget_min <= 0:
+        return None
+    return budget_min * 60 - (time.monotonic() - start)
+
+
+def check_budget(start, budget_min):
+    remaining = remaining_budget(start, budget_min)
+    if remaining is not None and remaining <= 0:
+        raise BudgetExceeded
 
 
 def budget_error(errors, budget_min):
@@ -237,30 +253,49 @@ def render(a):
     return "\n\n".join(note + sections)
 
 
-def gh(path):
+def gh(path, budget_start=None, budget_minutes=0):
     transient, limited = list(RETRY_DELAYS), list(RATE_DELAYS)
     while True:
-        r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        timeout = remaining_budget(budget_start, budget_minutes)
+        if timeout is not None and timeout <= 0:
+            raise BudgetExceeded
+        try:
+            r = subprocess.run(["gh", "api", path], capture_output=True, text=True,
+                               timeout=timeout)
+        except subprocess.TimeoutExpired as e:
+            if timeout is not None:
+                raise BudgetExceeded from e
+            raise FetchError(f"gh api {path}: request timed out") from e
         if not r.returncode:
             break
         e = r.stderr.lower()
         if "rate limit" in e and limited:
-            time.sleep(limited.pop(0))
+            delay = limited.pop(0)
         elif ("http 5" in e or "timeout" in e or "timed out" in e) and transient:
-            time.sleep(transient.pop(0))
+            delay = transient.pop(0)
         else:
             raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")
+        remaining = remaining_budget(budget_start, budget_minutes)
+        if remaining is not None:
+            if remaining <= 0:
+                raise BudgetExceeded
+            delay = min(delay, remaining)
+        time.sleep(delay)
+        check_budget(budget_start, budget_minutes)
     try:
         return json.loads(r.stdout)
     except ValueError as e:
         raise FetchError(f"gh api {path}: bad JSON: {e}")
 
 
-def paged(path, key):
+def paged(path, key, budget_start=None, budget_minutes=0):
     out, page = [], 1
     while True:
         sep = "&" if "?" in path else "?"
-        d = gh(f"{path}{sep}per_page=100&page={page}")
+        check_budget(budget_start, budget_minutes)
+        d = gh(f"{path}{sep}per_page=100&page={page}",
+               budget_start, budget_minutes)
+        check_budget(budget_start, budget_minutes)
         items = d.get(key, [])
         out += items
         if len(items) < 100:
@@ -280,8 +315,11 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
         day = (today - dt.timedelta(days=i)).isoformat()
         try:
             for r in paged(f"repos/{org}/{repo}/actions/runs?status=completed&created={day}",
-                           "workflow_runs"):
+                           "workflow_runs", budget_start, budget_minutes):
                 runs.setdefault(r["id"], r)
+        except BudgetExceeded:
+            budget_error(errors, budget_minutes)
+            return
         except FetchError as e:
             errors.append(str(e))
     total = len(runs)
@@ -296,7 +334,11 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
             progress(f"{repo}: {n} runs done")
         base = {"repo": repo, "workflow": r.get("name", "?"), "run_id": r["id"]}
         try:
-            js = paged(f"repos/{org}/{repo}/actions/runs/{r['id']}/jobs", "jobs")
+            js = paged(f"repos/{org}/{repo}/actions/runs/{r['id']}/jobs", "jobs",
+                       budget_start, budget_minutes)
+        except BudgetExceeded:
+            budget_error(errors, budget_minutes)
+            return
         except FetchError as e:
             errors.append(str(e))
             continue
