@@ -69,9 +69,11 @@ escape-hatch (47 jobs/run; PR workflow p90 49, median 47).
 | tunaos-packages | 3 / 12 | | 3,391.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
 | Tavern | gap | | gap | | 2026-12-21 | gap: not included in run 50813059982 |
 
-The 2026-12-17 figures retained below are a separate wall-time baseline,
-not hosted runner-minutes or measurements from the 2026-12-21 sample.
-"After" cells are empty: no after-numbers exist yet.
+The separate 2026-12-17 wall-time baseline is recorded in
+[measurement.md](measurement.md) and the historical audit/context in
+[fanout-audit.md](fanout-audit.md); it is not part of the 2026-12-21
+hosted runner-minute sample. "After" cells are empty: no after-numbers
+exist yet.
 
 ## Remaining
 
