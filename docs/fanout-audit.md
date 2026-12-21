@@ -27,10 +27,10 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   `scripts/slot-budget.py` now records the first real step, its start
   delay, duration, and per-job fraction in `--dump-jobs` JSONL, and reports
   p50 setup timing by workflow. GitHub's generated `Set up job`,
-  `Complete job`, and `Post ...` steps are excluded. Each `main` run with a
-  report also stores dated setup-timing output at
-  `slot-budget/YYYY-MM-DD.md` and `.json` on the `ci-measure-data` branch;
-  existing dates are never overwritten.
+  `Complete job`, and `Post ...` steps are excluded. The Markdown, JSON,
+  and job-detail reports are uploaded as the `slot-budget` artifact on each
+  run and retained for 90 days; the run date and Actions run ID identify a
+  dated setup-timing report.
 - Per-repo jobs/run median and p90, plus the available per-workflow results,
   from the 2026-12-21 slot-budget run are recorded below. The gtk-office-suite,
   spindle, and tunaos-packages figures in the audit table are repo aggregates,
@@ -40,13 +40,13 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   declares `paths` or `paths-ignore` under `on:`; it does not mean a filter
   is recommended or that the current filter covers every relevant file.
 
-Commands to fill the remaining data gaps (read-only, need `gh`):
+Commands to fill the remaining setup-timing and jobs/run gaps (read-only,
+need `gh`):
 
 ```sh
 scripts/measure.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --days 7 --out measure-summary.json
 scripts/slot-budget.py --org tuna-os --days 7 --max-runs-per-repo 300 --budget-minutes 70 --out-md slot-budget.md --out-json slot-budget.json --dump-jobs slot-budget-jobs.jsonl   # jobs/run p50/p90 and setup timing
-scripts/workflow-audit.py --repos tuna-desktop,installer,tunaOS,spindle,escape-hatch,gtk-office-suite,tunaos-packages,Tavern --main-cancel   # matrix size, max-parallel, fail-fast, path filters
-scripts/workflow-audit.py --dir CHECKOUT --main-cancel                       # offline, one checkout
+scripts/workflow-audit.py --dir CHECKOUT --main-cancel   # offline, one checkout
 ```
 
 The timing fixture is checked offline with
@@ -98,11 +98,10 @@ samples.
 Org-wide hosted concurrency: cap 180; peak 179 at
 `2026-12-21T03:49:15Z`; time-weighted p95 84.
 
-Setup fraction cells remain `gap (pending next slot-budget run)`. Each
-`main` run with a report also stores dated setup-timing output at
-`slot-budget/YYYY-MM-DD.md` and `.json` on the `ci-measure-data` branch;
-existing dates are never overwritten. Tavern was not included in this run,
-so its jobs/run remains `gap (pending next slot-budget run)`.
+Setup fraction cells remain `gap (pending next slot-budget run)`; the
+dated output is in the `slot-budget` artifact of each run (90-day retention).
+Tavern was not included in this run, so its jobs/run remains
+`gap (pending next slot-budget run)`.
 
 Repo-level context (wall-min/week, baseline 2026-12-10..17, run wall
 time, not job-minutes): tuna-desktop ~16,147, tunaos-packages ~9,331,
@@ -118,15 +117,19 @@ gtk-office-suite none (measurement.md serialization audit, 2026-12-20).
 
 Offline `workflow-audit.py --dir CHECKOUT --main-cancel` against anonymous
 shallow clones of each repository's default branch. Each source records the
-clone's HEAD at audit time. Matrix size is the script's static base product;
-`dynamic` means its input could not be counted statically, `include-only`
-marks an include-row count, and `unset` means no explicit `max-parallel`.
-Missing `fail-fast` uses GitHub's default (`true`). Path-filterable records
-whether `on:` declares `paths` or `paths-ignore`.
+clone's HEAD at audit time. Each table includes all workflows with a matrix
+or `on.paths`/`paths-ignore`; its source line gives the total, listed, and
+omitted counts. Omitted workflows have no matrix and `path_filterable=False`.
+Matrix size is the script's static base product; `dynamic` means its input
+could not be counted statically, `include-only` marks an include-row count,
+and `unset` means no explicit `max-parallel`. Missing `fail-fast` uses
+GitHub's default (`true`). Path-filterable records whether `on:` declares
+`paths` or `paths-ignore`.
 
 ### tuna-desktop
 
-Source: `tuna-desktop@fd0850a`, `workflow-audit.py --dir`.
+Source: `tuna-desktop@9378735`, `workflow-audit.py --dir`. 23 workflows total;
+6 listed; 17 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -139,7 +142,8 @@ Source: `tuna-desktop@fd0850a`, `workflow-audit.py --dir`.
 
 ### installer
 
-Source: `installer@dff0425`, `workflow-audit.py --dir`.
+Source: `installer@dff0425`, `workflow-audit.py --dir`. 32 workflows total;
+17 listed; 15 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -163,7 +167,8 @@ Source: `installer@dff0425`, `workflow-audit.py --dir`.
 
 ### tunaOS
 
-Source: `tunaOS@766804e`, `workflow-audit.py --dir`.
+Source: `tunaOS@4b29764`, `workflow-audit.py --dir`. 95 workflows total;
+30 listed; 65 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -200,7 +205,8 @@ Source: `tunaOS@766804e`, `workflow-audit.py --dir`.
 
 ### spindle
 
-Source: `spindle@2fe5039`, `workflow-audit.py --dir`.
+Source: `spindle@2fe5039`, `workflow-audit.py --dir`. 15 workflows total;
+8 listed; 7 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -215,7 +221,8 @@ Source: `spindle@2fe5039`, `workflow-audit.py --dir`.
 
 ### escape-hatch
 
-Source: `escape-hatch@c648d35`, `workflow-audit.py --dir`.
+Source: `escape-hatch@8be1c14`, `workflow-audit.py --dir`. 62 workflows total;
+25 listed; 37 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -247,7 +254,8 @@ Source: `escape-hatch@c648d35`, `workflow-audit.py --dir`.
 
 ### gtk-office-suite
 
-Source: `gtk-office-suite@d516f4f`, `workflow-audit.py --dir`.
+Source: `gtk-office-suite@bf82bd6`, `workflow-audit.py --dir`. 36 workflows total;
+20 listed; 16 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -274,7 +282,8 @@ Source: `gtk-office-suite@d516f4f`, `workflow-audit.py --dir`.
 
 ### tunaos-packages
 
-Source: `tunaos-packages@3d66d8b`, `workflow-audit.py --dir`.
+Source: `tunaos-packages@893576b`, `workflow-audit.py --dir`. 41 workflows total;
+21 listed; 20 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
@@ -302,7 +311,8 @@ Source: `tunaos-packages@3d66d8b`, `workflow-audit.py --dir`.
 
 ### Tavern
 
-Source: `Tavern@f7234c6`, `workflow-audit.py --dir`.
+Source: `Tavern@1f7ce74`, `workflow-audit.py --dir`. 12 workflows total;
+1 listed; 11 omitted (no matrix, `path_filterable=False`).
 
 | Workflow | Matrix job(s): size / max-parallel / fail-fast | Path filterable |
 |---|---|---|
