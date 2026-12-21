@@ -177,6 +177,56 @@ live queue wait. The support/docs question in ticket #5167528 is also
 pending. Issue #2 remains open pending those measurements and the
 support answer.
 
+### Two-day per-job remeasurement (2026-12-18..19 UTC)
+
+Requested source: `ci-measure-data:summaries/2026-12-21.json`, from
+`ci-measure.yml` run
+[50781791869](https://github.com/tuna-os/ci/actions/runs/50781791869)
+(main, success; `max_runs_per_day=0`). The public `ci-measure-data`
+branch was fetched, but its tree contains only
+`summaries/2026-12-20.json`; the requested summary file is unavailable.
+Per the maintainer's ruling, only the installer figures quoted there are
+recorded below. Other repository figures are pending, not inferred from
+the different-date summary.
+
+| repo | runs sampled | jobs | wait p50 / p90 / max (min) | truncated days |
+|---|---:|---:|---|---|
+| installer | 1,355 | 4,320 | 4.2 / 64.5 / 154.8 | [] |
+| other repositories (names unavailable) | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+
+The hourly concurrency series for 2026-12-18 21:00 through 2026-12-19
+12:00 UTC is not available because the requested summary file could not
+be fetched. The cap for comparison is 180 hosted jobs, from the
+2026-12-17 settings-page screenshot.
+
+| UTC hour | Peak running jobs | peak_queued | intervals_over_cap (cap 180) |
+|---|---|---|---|
+| 2026-12-18 21:00-22:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-18 22:00-23:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-18 23:00-2026-12-19 00:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 00:00-01:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 01:00-02:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 02:00-03:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 03:00-04:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 04:00-05:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 05:00-06:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 06:00-07:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 07:00-08:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 08:00-09:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 09:00-10:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 10:00-11:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-19 11:00-12:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+
+### Saturation vs excess wait
+
+The available two-day per-job figures do not show whether jobs waited
+while hosted concurrency stayed far below 180: installer completed-job
+wait reached 154.8 minutes, but the matching hourly running and queued
+series is unavailable. This is a completed-job sample; cancelled or
+unstarted jobs are excluded, so these figures alone cannot establish
+excess wait or rule out saturation. The per-job evidence therefore
+still cannot prove throttling.
+
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|
 | 12-18 04:52 | 136 | 11 | 16 | - |
