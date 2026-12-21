@@ -64,6 +64,21 @@ class Aggregate(unittest.TestCase):
         self.assertEqual(a["org"]["headroom_pct"], 80.0)
         self.assertEqual(sb.headroom(190, 180)[0], -10)
 
+    def test_setup_timing_is_recorded_per_job(self):
+        job = j(0, 10, steps=[
+            {"name": "Set up job", "started_at": "2026-12-10T10:00:00Z"},
+            {"name": "Checkout", "started_at": "2026-12-10T10:02:00Z"},
+            {"name": "Complete job", "started_at": "2026-12-10T10:10:00Z"},
+        ])
+        timing = sb.job_timing(job)
+        self.assertEqual(timing["first_real_step"], "Checkout")
+        self.assertEqual(timing["time_to_first_step_min"], 2.0)
+        self.assertEqual(timing["duration_min"], 10.0)
+        self.assertEqual(timing["setup_fraction"], 0.2)
+        report = sb.aggregate([{**job, **timing}])
+        self.assertEqual(report["setup_timing"]["a/ci"]["setup_fraction_p50"], 0.2)
+        self.assertIn("setup fraction p50", sb.render(report))
+
 
 class Cli(unittest.TestCase):
     def test_offline_json(self):

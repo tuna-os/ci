@@ -82,6 +82,87 @@ def cancel_class(val):
     return "expr"
 
 
+def _literal_count(value):
+    value = value.strip()
+    if value.startswith("[") and value.endswith("]"):
+        return len(_split_yaml_items(value))
+    if not value:
+        return None
+    if "${{" in value:
+        return None
+    return 1
+
+
+def _matrix_details(text):
+    """Return each job matrix's base Cartesian size and strategy settings."""
+    lines = _strip_comments(text).splitlines()
+    matrices = []
+    for i, line in enumerate(lines):
+        sm = re.match(r"^(\s*)strategy:\s*$", line)
+        if not sm:
+            continue
+        strategy = _block(lines, i)
+        matrix_index = next((n for n, item in enumerate(strategy)
+                             if re.match(r"^\s*matrix:\s*$", item)), None)
+        if matrix_index is None:
+            continue
+        matrix_match = re.match(r"^(\s*)matrix:\s*$", strategy[matrix_index])
+        matrix_indent = len(matrix_match.group(1))
+        matrix_lines = _block(strategy, matrix_index)
+        dimensions = {}
+        include_count, exclude_count = 0, 0
+        for n, item in enumerate(matrix_lines):
+            key_match = re.match(r"^(\s*)([^:#]+):\s*(.*)$", item)
+            if not key_match or len(key_match.group(1)) != matrix_indent + 2:
+                continue
+            key, value = key_match.group(2).strip(), key_match.group(3).strip()
+            if key in ("include", "exclude"):
+                count = (_literal_count(value) or
+                         sum(1 for child in matrix_lines[n + 1:]
+                             if len(child) - len(child.lstrip()) ==
+                             matrix_indent + 4 and child.lstrip().startswith("-")))
+                if key == "include":
+                    include_count = count
+                else:
+                    exclude_count = count
+                continue
+            count = _literal_count(value)
+            if count is None and not value:
+                count = sum(1 for child in matrix_lines[n + 1:]
+                            if len(child) - len(child.lstrip()) == matrix_indent + 4
+                            and child.lstrip().startswith("-"))
+            dimensions[key] = count
+        size = 1
+        for count in dimensions.values():
+            if count is None:
+                size = None
+                break
+            size *= count
+        if not dimensions:
+            size = include_count or None
+
+        def strategy_value(key):
+            match = re.search(rf"(?m)^\s+{re.escape(key)}:\s*([^#\n]+)",
+                              "\n".join(strategy))
+            return _unq(match.group(1)) if match else None
+
+        fail_fast = strategy_value("fail-fast")
+        if fail_fast is not None:
+            fail_fast = {"true": True, "false": False}.get(fail_fast.lower(), fail_fast)
+        job_name = "?"
+        for before in reversed(lines[:i]):
+            jm = re.match(r"^  ([^ #][^:]*):\s*$", before)
+            if jm:
+                job_name = jm.group(1)
+                break
+        matrices.append({"job": job_name, "dimensions": dimensions, "size": size,
+                         "size_basis": "cartesian" if dimensions else "include-only",
+                         "include_rows": include_count, "exclude_rows": exclude_count,
+                         "max_parallel": strategy_value("max-parallel"),
+                         "fail_fast": fail_fast})
+    return matrices
+
+
 def _split_yaml_items(raw):
     """Extract normalized scalar items from an inline scalar/list or `- ...` block."""
     items = []
@@ -160,6 +241,7 @@ def classify_main_cancel(text):
     trig = triggers(text)
     has_push, unrestricted = _push_unrestricted(trig)
     has_pr = "pull_request" in trig
+    path_filterable = bool(re.search(r"(?m)^\s+(?:paths|paths-ignore):", trig))
     return {
         "groups": groups,
         "cancel": cancels,
@@ -170,15 +252,25 @@ def classify_main_cancel(text):
                          re.findall(r"(?m)^\s*max-parallel:[ \t]*(.+)$", text)],
         "merge_group": bool(re.search(r"\bmerge_group\b", trig)),
         "publishes_hint": bool(PUBLISH_RE.search(text)),
+        "matrices": _matrix_details(text),
+        "path_filterable": path_filterable,
     }
 
 
 def main_cancel_row(name, text):
     r = classify_main_cancel(text)
+    matrices = [
+        (f"{{job={m['job']},size={m['size']}({m['size_basis']}),"
+         f"max_parallel={m['max_parallel']},fail_fast={m['fail_fast']},"
+         f"include_rows={m['include_rows']},exclude_rows={m['exclude_rows']},"
+         f"dimensions={m['dimensions']}}}")
+        for m in r["matrices"]
+    ]
     return (f"  {name}: main_cancel={r['main_cancel']} "
             f"group_has_event_name={r['group_has_event_name']} "
             f"double_run={r['double_run']} "
             f"max_parallel={r['max_parallel']} merge_group={r['merge_group']} "
+            f"path_filterable={r['path_filterable']} matrices={matrices or '-'} "
             f"publishes_hint={r['publishes_hint']} (hint, confirm by hand) "
             f"groups={r['groups'] or '-'} cancel={r['cancel'] or '-'}")
 
