@@ -1,4 +1,4 @@
-# Status — 2026-12-20
+# Status — 2026-12-21
 
 Single dated source of current state for this repo. README and docs
 link here; dated research docs keep their original figures as
@@ -43,7 +43,23 @@ status across docs.
   completed-job maxima cannot measure the oldest live queued jobs, so
   the measurement gate remains open, so issue #2 is still open. The
   collector retains `peak_queued` in append-only measurement JSONL as
-  well as summary output.
+  well as summary output. The two-day per-job remeasurement
+  (ci-measure run 50781791869, 2026-12-18..19 UTC) is recorded in
+  docs/measurement.md: the requested `summaries/2026-12-21.json` was
+  absent from the fetched data branch, so only installer figures from
+  the maintainer's ruling are recorded (1,355 runs, 4,320 jobs,
+  wait p50/p90/max 4.2/64.5/154.8 min, no truncated days). Other repo
+  figures and the hourly concurrency series are unavailable; therefore
+  per-job data still does not establish waits while running jobs stayed
+  below 180. The run's public metadata confirms it uploaded artifact
+  `ci-measure` (ID 17432992427) and skipped the append step, consistent
+  with a partial measurement (inferred, not verified); its archive
+  requires authentication (HTTP 401 here), so
+  exact `partial_reason`, `read_errors`, other repo rows, and concurrency
+  values remain pending rather than inferred. The installer figures are
+  recorded in docs/measurement.md. Per-job evidence still does not show
+  whether jobs waited while running stayed below 180; throttling remains
+  unproven and Support ticket #5167528 remains pending.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
