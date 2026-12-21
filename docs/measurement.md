@@ -293,10 +293,11 @@ percentiles across all sampled jobs:
 
 The run reports all-event concurrency peak 140 and `peak_queued` 2074;
 pull-request concurrency peak 104 and `peak_queued` 1852. Its summary is
-marked `partial: true` with 15 job-list read errors, all on tunaOS runs,
-so the tunaOS job count and both concurrency peaks are lower bounds. The
-tunaOS wait percentiles use incomplete job data and may be higher or
-lower than percentiles from a complete result.
+marked `partial: true` with 15 job-list read errors, all on tunaOS runs.
+Those failed reads can omit running and queued jobs, so both concurrency
+peaks and both `peak_queued` values are lower bounds; the tunaOS job count
+is also a lower bound. The tunaOS wait percentiles use incomplete job data
+and may be higher or lower than percentiles from a complete result.
 
 | repo | pull_request jobs | wait p50 / p90 (min) |
 |---|---:|---:|
