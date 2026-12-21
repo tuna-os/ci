@@ -183,49 +183,58 @@ Requested source: `ci-measure-data:summaries/2026-12-21.json`, from
 `ci-measure.yml` run
 [50781791869](https://github.com/tuna-os/ci/actions/runs/50781791869)
 (main, success; `max_runs_per_day=0`). The public `ci-measure-data`
-branch was fetched, but its tree contains only
-`summaries/2026-12-20.json`; the requested summary file is unavailable.
-Per the maintainer's ruling, only the installer figures quoted there are
-recorded below. Other repository figures are pending, not inferred from
-the different-date summary.
+branch contains no `summaries/2026-12-21.json` (its latest file is
+`summaries/2026-12-20.json`). The run's public metadata shows that it
+uploaded the `ci-measure` artifact (ID `17432992427`, 13,199 bytes) and
+that the append-to-branch step was skipped. This indicates a partial run,
+consistent with the workflow's partial-measurement condition; the public
+job metadata does not expose which append gate caused the skip, so
+`partial` is inferred, not verified. The artifact archive request returned
+HTTP 401 without authentication, and the environment has no `GH_TOKEN`.
+Therefore the artifact's exact `partial_reason`, `read_errors`, repository
+rows, and concurrency series could not be recovered. The skipped step and
+missing branch file alone do not establish the exact partial reason. Per
+the maintainer's ruling, only the installer figures quoted there are
+recorded below; no values are inferred from the different-date summary.
 
 | repo | runs sampled | jobs | wait p50 / p90 / max (min) | truncated days |
 |---|---:|---:|---|---|
 | installer | 1,355 | 4,320 | 4.2 / 64.5 / 154.8 | [] |
-| other repositories (names unavailable) | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| other repositories (names pending, artifact of run 50781791869) | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
 
 The hourly concurrency series for 2026-12-18 21:00 through 2026-12-19
-12:00 UTC is not available because the requested summary file could not
-be fetched. The cap for comparison is 180 hosted jobs, from the
+12:00 UTC is pending, artifact of run 50781791869, because its summary
+could not be read from the data branch and the uploaded artifact archive
+was inaccessible. The cap for comparison is 180 hosted jobs, from the
 2026-12-17 settings-page screenshot.
 
 | UTC hour | Peak running jobs | peak_queued | intervals_over_cap (cap 180) |
 |---|---|---|---|
-| 2026-12-18 21:00-22:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-18 22:00-23:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-18 23:00-2026-12-19 00:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 00:00-01:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 01:00-02:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 02:00-03:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 03:00-04:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 04:00-05:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 05:00-06:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 06:00-07:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 07:00-08:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 08:00-09:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 09:00-10:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 10:00-11:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
-| 2026-12-19 11:00-12:00 | not in summary (file unavailable) | not in summary (file unavailable) | not in summary (file unavailable) |
+| 2026-12-18 21:00-22:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-18 22:00-23:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-18 23:00-2026-12-19 00:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 00:00-01:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 01:00-02:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 02:00-03:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 03:00-04:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 04:00-05:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 05:00-06:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 06:00-07:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 07:00-08:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 08:00-09:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 09:00-10:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 10:00-11:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
+| 2026-12-19 11:00-12:00 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 | pending, artifact of run 50781791869 |
 
 ### Saturation vs excess wait
 
 The available two-day per-job figures do not show whether jobs waited
 while hosted concurrency stayed far below 180: installer completed-job
 wait reached 154.8 minutes, but the matching hourly running and queued
-series is unavailable. This is a completed-job sample; cancelled or
-unstarted jobs are excluded, so these figures alone cannot establish
-excess wait or rule out saturation. The per-job evidence therefore
-still cannot prove throttling.
+series is pending with the inaccessible artifact. This is a
+completed-job sample; cancelled or unstarted jobs are excluded, so
+these figures alone cannot establish excess wait or rule out saturation.
+The per-job evidence therefore still cannot prove throttling.
 
 | Time (EST) | Jobs running | Real waiting runs | Queued jobs | Oldest wait |
 |---|---|---|---|---|

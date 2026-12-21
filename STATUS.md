@@ -51,8 +51,15 @@ status across docs.
   wait p50/p90/max 4.2/64.5/154.8 min, no truncated days). Other repo
   figures and the hourly concurrency series are unavailable; therefore
   per-job data still does not establish waits while running jobs stayed
-  below 180. Throttling remains unproven and Support ticket #5167528
-  remains pending.
+  below 180. The run's public metadata confirms it uploaded artifact
+  `ci-measure` (ID 17432992427) and skipped the append step, consistent
+  with a partial measurement (inferred, not verified); its archive
+  requires authentication (HTTP 401 here), so
+  exact `partial_reason`, `read_errors`, other repo rows, and concurrency
+  values remain pending rather than inferred. The installer figures are
+  recorded in docs/measurement.md. Per-job evidence still does not show
+  whether jobs waited while running stayed below 180; throttling remains
+  unproven and Support ticket #5167528 remains pending.
   The 30-min queue watch also checks the hosted-runners page for
   the limit moving off 180.
 
