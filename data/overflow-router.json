@@ -1,0 +1,32 @@
+{
+  "repos": ["tuna-os/escape-hatch"],
+  "probe_repos": [
+    "tuna-os/escape-hatch",
+    "tuna-os/tuna-desktop",
+    "tuna-os/tunaOS",
+    "tuna-os/installer",
+    "tuna-os/tunaos-packages",
+    "tuna-os/gtk-office-suite"
+  ],
+  "hosted_labels": ["ubuntu-latest", "ubuntu-24.04", "ubuntu-26.04"],
+  "max_job_calls": 12,
+  "recent_minutes": 15,
+  "min_samples": 3,
+  "min_api_remaining": 1500,
+
+  "kube_context": "karnataka-k3s",
+  "node": "bihar",
+  "scale_set": "tuna-ci-bihar",
+  "start_seconds": 30,
+  "full_seconds": 120,
+  "max_cpu_fraction": 0.7,
+  "max_io_some_avg60": 30,
+  "listener_settle_seconds": 300,
+
+  "overflow_at_seconds": 120,
+  "return_below_seconds": 60,
+  "margin_seconds": 60,
+  "ticks_to_switch": 2,
+  "cooldown_seconds": 900,
+  "stale_seconds": 900
+}
