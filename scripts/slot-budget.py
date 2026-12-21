@@ -37,6 +37,8 @@ DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
 HOSTED_GROUP = "GitHub Actions"
 RETRY_DELAYS = (2, 5, 10)
 RATE_DELAYS = (10, 30, 60)  # rate-limit (403/429) backoff, <= ~60s
+MAX_ANNOTATION_LENGTH = 5000
+MAX_SETUP_ANNOTATIONS = 6
 
 
 class FetchError(Exception):
@@ -261,6 +263,74 @@ def render(a):
     return "\n\n".join(note + sections)
 
 
+def annotation(title, message):
+    encoded = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return f"::notice title={title}::{encoded}"
+
+
+def render_annotations(report, run_date=None):
+    """Render compact check-run notices, reserving room for status."""
+    repos = ["repo | runs | jobs/run median | jobs/run p90"]
+    for repo, values in sorted(report.get("repos", {}).items()):
+        repos.append(f"{repo} | {values['runs']} "
+                     f"| {values['jobs_per_run_median']} "
+                     f"| {values['jobs_per_run_p90']}")
+    notices = [annotation("slot-budget repos", "\n".join(repos))]
+
+    title = "slot-budget setup timing"
+    header = ("workflow | jobs | time-to-first-step p50 (min) "
+              "| job duration p50 (min) | setup_fraction_p50")
+    rows = []
+    for workflow, values in sorted(report.get("setup_timing", {}).items()):
+        rows.append(f"{workflow} | {values['jobs']} "
+                    f"| {values['time_to_first_step_p50_min']} "
+                    f"| {values['job_duration_p50_min']} "
+                    f"| {values['setup_fraction_p50']}")
+
+    chunks, current = [], []
+    truncated = any("truncat" in str(error).lower()
+                    for error in report.get("errors", []))
+    for row in rows:
+        candidate = "\n".join([header, *current, row])
+        if len(annotation(title, candidate)) > MAX_ANNOTATION_LENGTH:
+            if current:
+                chunks.append(current)
+                current = []
+                candidate = "\n".join([header, row])
+            if len(annotation(title, candidate)) > MAX_ANNOTATION_LENGTH:
+                low, high = 0, len(row)
+                while low < high:
+                    mid = (low + high + 1) // 2
+                    shortened = row[:mid] + "..."
+                    candidate = "\n".join([header, shortened])
+                    if len(annotation(title, candidate)) <= MAX_ANNOTATION_LENGTH:
+                        low = mid
+                    else:
+                        high = mid - 1
+                row = row[:low] + "..."
+                truncated = True
+            current.append(row)
+        else:
+            current.append(row)
+    if current:
+        chunks.append(current)
+    if not chunks:
+        chunks = [["No setup timing rows"]]
+    if len(chunks) > MAX_SETUP_ANNOTATIONS:
+        chunks = chunks[:MAX_SETUP_ANNOTATIONS]
+        truncated = True
+    notices.extend(annotation(title, "\n".join([header, *chunk]))
+                    for chunk in chunks)
+
+    errors = report.get("errors", [])
+    partial = bool(errors or report.get("partial_reason"))
+    date = run_date or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    status = (f"Run date: {date}; partial: {'yes' if partial else 'no'}; "
+              f"truncated: {'yes' if truncated else 'no'}")
+    notices.append(annotation("slot-budget status", status))
+    return notices
+
+
 def gh(path, budget_start=None, budget_minutes=0):
     transient, limited = list(RETRY_DELAYS), list(RATE_DELAYS)
     while True:
@@ -366,6 +436,8 @@ def main(argv=None):
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--cap", type=int, default=180)
     ap.add_argument("--jobs-file", help="offline JSONL input (see module doc)")
+    ap.add_argument("--annotations", nargs="?", const="slot-budget.json",
+                    help="print check-run notices from a report JSON file")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--out-md", help="write the markdown report to FILE")
     ap.add_argument("--out-json", help="write the JSON report to FILE")
@@ -376,6 +448,12 @@ def main(argv=None):
                     help="stop fetching after N minutes (0 = unlimited)")
     args = ap.parse_args(argv)
     budget_start = time.monotonic()
+    if args.annotations is not None:
+        with open(args.annotations) as f:
+            report = json.load(f)
+        for line in render_annotations(report):
+            print(line)
+        return 0
     errors, jobs = [], []
     if args.jobs_file:
         with open(args.jobs_file) as f:

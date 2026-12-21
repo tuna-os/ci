@@ -38,6 +38,64 @@ class Defaults(unittest.TestCase):
         self.assertIn("Tavern", sb.DEFAULT_REPOS.split(","))
 
 
+class Annotations(unittest.TestCase):
+    def test_notices_encode_lines_include_tavern_and_stay_under_cap(self):
+        setup_timing = {
+            f"repo/workflow-{i:02d}-" + "x" * 80: {
+                "jobs": 2,
+                "time_to_first_step_p50_min": 1.5,
+                "job_duration_p50_min": 10.0,
+                "setup_fraction_p50": 0.15,
+            }
+            for i in range(500)
+        }
+        setup_timing["repo/workflow%\nwith-newline"] = {
+            "jobs": 1,
+            "time_to_first_step_p50_min": 2.0,
+            "job_duration_p50_min": 10.0,
+            "setup_fraction_p50": 0.2,
+        }
+        setup_timing["repo/" + "%" * 10_000] = {
+            "jobs": 1,
+            "time_to_first_step_p50_min": 2.0,
+            "job_duration_p50_min": 10.0,
+            "setup_fraction_p50": 0.2,
+        }
+        report = {
+            "repos": {
+                "Tavern": {
+                    "runs": 3,
+                    "jobs_per_run_median": 2,
+                    "jobs_per_run_p90": 4,
+                }
+            },
+            "setup_timing": setup_timing,
+            "errors": ["partial results"],
+            "partial_reason": None,
+        }
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump(report, f)
+            f.flush()
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = sb.main(["--annotations", f.name])
+
+        self.assertEqual(rc, 0)
+        notices = buf.getvalue().splitlines()
+        self.assertLessEqual(len(notices), 8)
+        for notice in notices:
+            self.assertLessEqual(len(notice), sb.MAX_ANNOTATION_LENGTH)
+        repos_notice = next(n for n in notices if "title=slot-budget repos" in n)
+        self.assertIn("Tavern | 3 | 2 | 4", repos_notice)
+        setup_notices = [n for n in notices if "title=slot-budget setup timing" in n]
+        self.assertGreater(len(setup_notices), 1)
+        self.assertTrue(any("%25" in n and "%0A" in n for n in setup_notices))
+        status_notice = next(n for n in notices if "title=slot-budget status" in n)
+        self.assertRegex(status_notice, r"Run date: \d{4}-\d{2}-\d{2}")
+        self.assertIn("partial: yes", status_notice)
+        self.assertIn("truncated: yes", status_notice)
+
+
 class WorkflowPermissions(unittest.TestCase):
     def test_report_artifact_does_not_grant_write_permissions(self):
         workflow = (pathlib.Path(__file__).resolve().parent.parent /
