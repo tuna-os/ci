@@ -4,6 +4,7 @@ name: Slot budget
 #
 # Auth: default github.token only, no secrets. Repos it cannot read are
 # reported as ERROR lines (partial results, exit 2) plus a run warning.
+# Complete reports from main are dated on ci-measure-data; duplicate dates fail.
 on:
   schedule:
     - cron: "23 14 * * 1"  # Mondays 14:23 UTC
@@ -33,6 +34,9 @@ jobs:
   slot-budget:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      partial: ${{ steps.slot-budget.outputs.partial }}
+      report_ready: ${{ steps.slot-budget.outputs.report_ready }}
     permissions:
       actions: read
       contents: read
@@ -41,6 +45,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run slot budget (report only)
+        id: slot-budget
         env:
           GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '7' }}
@@ -53,7 +58,11 @@ jobs:
             --max-runs-per-repo "$MAX_RUNS_PER_REPO" --budget-minutes "$BUDGET_MINUTES" \
             --out-md slot-budget.md --out-json slot-budget.json \
             --dump-jobs slot-budget-jobs.jsonl || rc=$?
+          if [ -f slot-budget.md ] && [ -f slot-budget.json ]; then
+            echo "report_ready=true" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$rc" -eq 2 ]; then
+            echo "partial=true" >> "$GITHUB_OUTPUT"
             echo "::warning::slot-budget: some reads failed or were truncated; results are partial"
             exit 0
           fi
@@ -77,3 +86,42 @@ jobs:
             slot-budget-jobs.jsonl
           retention-days: 90
           if-no-files-found: ignore
+  publish-slot-budget:
+    needs: slot-budget
+    if: github.ref == 'refs/heads/main' && needs.slot-budget.outputs.partial != 'true' && needs.slot-budget.outputs.report_ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: slot-budget
+      - name: Publish dated reports to ci-measure-data
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          d=$(mktemp -d)
+          cp slot-budget.md "$d/slot-budget.md"
+          cp slot-budget.json "$d/slot-budget.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin ci-measure-data >/dev/null; then
+            git fetch --depth=1 origin ci-measure-data
+            git checkout -B ci-measure-data FETCH_HEAD
+          else
+            git checkout --orphan ci-measure-data
+            git rm -rf -q . || true
+            git clean -fdxq -e slot-budget.md -e slot-budget.json -e slot-budget-jobs.jsonl
+          fi
+          mkdir -p summaries
+          if [ -e "summaries/slot-budget-$day.md" ] || [ -e "summaries/slot-budget-$day.json" ]; then
+            echo "::error::summaries/slot-budget-$day report already exists on ci-measure-data; refusing to overwrite"
+            exit 1
+          fi
+          cp "$d/slot-budget.md" "summaries/slot-budget-$day.md"
+          cp "$d/slot-budget.json" "summaries/slot-budget-$day.json"
+          git add "summaries/slot-budget-$day.md" "summaries/slot-budget-$day.json"
+          git commit -q -m "data: slot-budget $day"
+          git push origin ci-measure-data

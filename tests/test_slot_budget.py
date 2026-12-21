@@ -1,4 +1,5 @@
 import importlib.util, json, pathlib, tempfile, unittest, contextlib, io
+import yaml
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "slot-budget.py"
 _s = importlib.util.spec_from_file_location("slot_budget", _p)
@@ -39,14 +40,26 @@ class Defaults(unittest.TestCase):
 
 
 class WorkflowPermissions(unittest.TestCase):
-    def test_report_artifact_does_not_grant_write_permissions(self):
-        workflow = (pathlib.Path(__file__).resolve().parent.parent /
-                    ".github" / "workflows" / "slot-budget.yml").read_text()
-        self.assertIn("persist-credentials: false", workflow)
-        self.assertIn("contents: read", workflow)
-        self.assertNotIn("contents: write", workflow)
-        self.assertNotIn("publish-slot-budget:", workflow)
-        self.assertIn("actions/upload-artifact@", workflow)
+    def test_durable_report_publisher_is_main_only_and_refuses_duplicate_dates(self):
+        path = (pathlib.Path(__file__).resolve().parent.parent /
+                ".github" / "workflows" / "slot-budget.yml")
+        workflow = yaml.safe_load(path.read_text())
+        jobs = workflow["jobs"]
+        self.assertEqual(jobs["slot-budget"]["permissions"],
+                         {"actions": "read", "contents": "read"})
+        publisher = jobs["publish-slot-budget"]
+        self.assertEqual(publisher["permissions"],
+                         {"actions": "read", "contents": "write"})
+        self.assertEqual(publisher["if"],
+                         "github.ref == 'refs/heads/main' && needs.slot-budget.outputs.partial != 'true' && needs.slot-budget.outputs.report_ready == 'true'")
+        self.assertEqual(publisher["needs"], "slot-budget")
+        self.assertIn("report_ready", jobs["slot-budget"]["outputs"])
+        script = publisher["steps"][-1]["run"]
+        self.assertIn("summaries/slot-budget-$day.md", script)
+        self.assertIn("summaries/slot-budget-$day.json", script)
+        self.assertIn("already exists on ci-measure-data; refusing to overwrite", script)
+        self.assertIn("actions/download-artifact@", publisher["steps"][1]["uses"])
+        self.assertIn("actions/upload-artifact@", str(jobs["slot-budget"]["steps"]))
 
 
 class SelfHosted(unittest.TestCase):

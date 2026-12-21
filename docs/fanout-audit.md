@@ -29,8 +29,10 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   p50 setup timing by workflow. GitHub's generated `Set up job`,
   `Complete job`, and `Post ...` steps are excluded. The Markdown, JSON,
   and job-detail reports are uploaded as the `slot-budget` artifact on each
-  run and retained for 90 days; the run date and Actions run ID identify a
-  dated setup-timing report.
+  run and retained for 90 days. Complete reports from `main` are also
+  published as `ci-measure-data:summaries/slot-budget-YYYY-MM-DD.md` and
+  `.json`; a second successful publication for the same UTC date is rejected.
+  The run date and Actions run ID identify the detailed setup-timing artifact.
 - Per-repo jobs/run median and p90, plus the available per-workflow results,
   from the 2026-12-21 slot-budget run are recorded below. The gtk-office-suite,
   spindle, and tunaos-packages figures in the audit table are repo aggregates,
@@ -99,7 +101,8 @@ Org-wide hosted concurrency: cap 180; peak 179 at
 `2026-12-21T03:49:15Z`; time-weighted p95 84.
 
 Setup fraction cells remain `gap (pending next slot-budget run)`; the
-dated output is in the `slot-budget` artifact of each run (90-day retention).
+dated output is in the `slot-budget` artifact of each run (90-day retention),
+with complete main-branch reports preserved on `ci-measure-data`.
 Tavern was not included in this run, so its jobs/run remains
 `gap (pending next slot-budget run)`.
 
