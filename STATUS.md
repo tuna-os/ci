@@ -8,6 +8,8 @@ status across docs. Readings are from 2026-12-22 04:00–04:30 UTC
 unless a line says otherwise.
 
 Why each kind of work runs where it does:
+[decision 0007](docs/decisions/0007-runner-groups.md) (three runner groups, with
+test results), which builds on
 [decision 0005](docs/decisions/0005-where-jobs-run.md).
 
 ## GitHub-hosted runners
@@ -32,6 +34,11 @@ Why each kind of work runs where it does:
 - `PACKAGE_FACTORY_RUNNER` in tunaos-packages is `runs-on`, so the weekly
   schedule (Sunday 03:00 UTC) also uses AWS. Delete the variable to go back to
   hosted runners.
+- **VM tests:** `VM_TEST_RUNNER` in tunaOS is `runs-on` since 12:24 UTC, so the
+  nightly and push Image installer tests use AWS. Expect about $12 a night.
+- **Tested, not switched:** tromso as one job
+  ([results](docs/buildstream-cache-aws.md#result-on-2026-12-22)) and Utah
+  packages ([decision 0008](docs/decisions/0008-konflux-overflow-on-aws.md)).
 - A new dispatch of a chain on `main` cancels the run of that chain in progress.
 - Fork pull requests never run on AWS.
 

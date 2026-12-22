@@ -2,10 +2,39 @@
 
 Researched 2026-12-22 for tromso, brussels, ohio and athens.
 
-**Answer: no shared cache server for now.** Instead, try running tromso's whole
-build on one AWS machine, with its cache in S3 in the same region. The four
-repositories share little, and an AWS cache read from GitHub's runners would
-cost more than the builds.
+**Answer: no shared cache server, and no S3 either.** One machine built all of
+tromso in 28.5 minutes on AWS and 37 minutes on karnataka, using only the
+element cache already in GHCR. The four repositories share little, and an AWS
+cache read from GitHub's runners would cost more than the builds.
+
+## Result on 2026-12-22
+
+[`scripts/bst-one-machine.sh`](../scripts/bst-one-machine.sh) built the whole
+image from one tromso commit (`d21c3c56`). It published nothing.
+
+| | Get the cache | Build | Total | Cost |
+|---|---:|---:|---:|---:|
+| AWS, 16 vCPUs, spot ([run 51050944513](https://github.com/tuna-os/ci/actions/runs/51050944513)) | 201 s | 1,497 s | **1,711 s** | $0.22 |
+| karnataka, 12 CPUs, empty cache | 379 s | 1,844 s | **2,241 s** | none per job |
+| karnataka again, cache kept, same commit | 3 s | 47 s | **71 s** | none per job |
+
+- **Almost everything was already in GHCR:** 1,204 of 1,259 elements, 22 GB.
+  Only 55 were not there. The 43.8 GB archive that each job fetches today is
+  not needed.
+- **Moving the cache was the slow part, not building.** In hosted
+  [run 50939054285](https://github.com/tuna-os/tromso/actions/runs/50939054285)
+  the core job spent 647 s fetching and 1,515 s saving. Chunk jobs fetched for
+  498 to 1,279 s to build for 148 to 220 s.
+- **karnataka coped.** Tasks were all blocked on its disk at most 6% of the
+  time.
+
+**Limits.** One sample each. Export, signing and scanning are not included. The
+71 seconds is for an unchanged commit; a normal day's change takes longer. All
+recent hosted runs we looked at failed, so there is no finished hosted run to
+compare with, only 8 h 7 min in a run that failed.
+
+**Next:** replace tromso's jobs with one job on karnataka that keeps its cache,
+and use AWS when karnataka is busy. Then brussels.
 
 ## What the build logs show
 
@@ -52,7 +81,9 @@ than the time on the clock.
   machine that is reclaimed takes the server away in the middle of every build,
   and the disk has to be kept and attached again.
 
-## What to try instead
+## The plan before the test
+
+Kept for the reasoning. The test above replaced it: S3 was not needed.
 
 One 16-CPU AWS machine builds all of tromso: no chunks, no overflow jobs, one
 cache fetch and one save, both in S3 in us-east-2.
@@ -61,7 +92,7 @@ cache fetch and one save, both in S3 in us-east-2.
 |---|---|---|
 | Machines | up to 17 hosted jobs, each waiting in the queue | 1 |
 | Cache moves | up to 16 fetches of 43.8 GB | 1 |
-| Clock time | 8 h 7 min in run 50653833217, which failed | Not known; the trial measures it |
+| Clock time | 8 h 7 min in run 50653833217, which failed | 28.5 min, without export |
 | Cost | free | about $0.39 an hour, so $3 for 8 hours, plus about $1 a month for each 44 GB kept |
 
 - **Spot is fine here** if each element is saved as it is built, as it is now. A

@@ -17,7 +17,7 @@ than 6 hours. Pricing background: [pricing.md](pricing.md).
 | Job | AWS? | Why |
 |---|---|---|
 | Package Factory build chains | First | Compile-bound. Hosted legs ran 281-361 min and two of six were cancelled at the cap ([run 50654425680](https://github.com/tuna-os/tunaos-packages/actions/runs/50654425680)); 4 vCPU gives about 1.9x real parallelism (tunaos-packages#615) |
-| BuildStream core builds (tromso) | Next, after the pilot | 348 min longest job ([self-hosted-bang-for-buck.md](self-hosted-bang-for-buck.md)) |
+| BuildStream core builds (tromso) | Tested: 28.5 min for $0.22 ([results](buildstream-cache-aws.md#result-on-2026-12-22)) | 348 min longest job ([self-hosted-bang-for-buck.md](self-hosted-bang-for-buck.md)) |
 | VM tests that need KVM | Possible | Intel 7th and 8th generation instances expose `/dev/kvm` with the `nested-virt` label; x86 only. Older notes here saying only metal has KVM predate this |
 | tunaOS image builds | No | 11-26 min per image on hosted (Build Albacore, 2026-12-21), and each push leaves AWS at $0.09/GB. Eight images measured 1.6-3.9 GB |
 | tuna-desktop `ci` | Trial, merge queue only | Mostly short jobs, but the merge queue has some over 30 min ([decision 0004](decisions/0004-runs-on-rollout.md)) |

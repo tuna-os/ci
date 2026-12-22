@@ -91,12 +91,40 @@ Hosted hours come from sampled runs of 48 hours to 2026-12-22 10:45 UTC.
 
 | Work | Hosted hours in 48 h | To | State |
 |---|---:|---|---|
-| tunaOS Image installer, nightly and push | 77 | `kvm-amd64` | [tunaOS#5997](https://github.com/tuna-os/tunaOS/pull/5997), waits for one passing cell on AWS |
-| Package Factory, weekly schedule | 32 | `chain-*` | On. Results were spoiled by a stalled download, [tunaos-packages#1466](https://github.com/tuna-os/tunaos-packages/pull/1466) |
-| Build-chain fan-out, dispatch | 125 | `chain-*` | Needs a switch. First compare one chain after #1466 |
-| BuildStream long jobs (tromso, brussels) | 35 | `bst-amd64` | Trial: [brussels run 51039172911](https://github.com/tuna-os/brussels/actions/runs/51039172911) against 39 minutes hosted on the same commit |
+| tunaOS Image installer, nightly and push | 77 | `kvm-amd64` | On since 12:24 UTC on 2026-12-22 ([tunaOS#5997](https://github.com/tuna-os/tunaOS/pull/5997)). See the result below |
+| Package Factory, weekly schedule | 32 | `chain-*` | On. The stalled download is fixed by [tunaos-packages#1466](https://github.com/tuna-os/tunaos-packages/pull/1466) |
+| Build-chain fan-out, dispatch | 125 | `chain-*` | Needs a switch. The same chain is running on [AWS](https://github.com/tuna-os/tunaos-packages/actions/runs/51056798123) and [hosted](https://github.com/tuna-os/tunaos-packages/actions/runs/51056818072) to compare |
+| BuildStream long jobs (tromso, brussels) | 35 | `bst-amd64` or karnataka | Tested. See the results below |
 | iso-builder full matrix, dispatch | 37 | `kvm-amd64` | Not started |
 | tuna-desktop `ci`, merge queue and dispatch | 150 | split first | Mostly short jobs; see 0005 |
+
+### Results on 2026-12-22
+
+**VM test, passed.** [tunaOS run 51041909068](https://github.com/tuna-os/tunaOS/actions/runs/51041909068)
+ran one image (`bonito:niri`): all 14 install tests passed in 38 minutes for
+$0.16, against 61 minutes hosted. A night has 76 of these, 8 at a time, so
+expect about 6 hours and $12 a night. The last four nightly runs failed on
+hosted runners; a faster machine does not fix those failures.
+
+**tromso on one machine, passed.** The whole image built in 28.5 minutes for
+$0.22 on AWS, and in 37 minutes on karnataka
+([details](../buildstream-cache-aws.md#result-on-2026-12-22)).
+
+**brussels final image, not passing yet.** Building was faster on AWS, but the
+export step failed:
+
+| Step | AWS ([run 51039172911](https://github.com/tuna-os/brussels/actions/runs/51039172911)) | Hosted ([run 51022327225](https://github.com/tuna-os/brussels/actions/runs/51022327225)) |
+|---|---:|---:|
+| Fetch the cache | 176 s | 331 s |
+| Build the main element | 558 s | 660 s |
+| Check out the image | 34 s | 145 s |
+| Export | failed after 124 s | 440 s |
+
+The likely cause is podman 4.9 on AWS's Ubuntu 24.04; hosted uses Ubuntu 26.04
+with podman 5.7. [Run 51057869777](https://github.com/tuna-os/brussels/actions/runs/51057869777)
+tests AWS with Ubuntu 26.04.
+
+**Utah packages** on AWS are in [0008](0008-konflux-overflow-on-aws.md).
 
 **Not everything fits.** RunsOn's budget is $40 a day and the quota is 8
 machines of 16 vCPUs. Keep the order above and stop when spend passes $30 a day.
