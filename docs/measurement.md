@@ -914,8 +914,31 @@ At 16:38 UTC, before the tunaOS changes were merged, 181 hosted jobs ran and 873
 waited (median 15 minutes, longest 163). 147 of those were Tuna PR images and 80
 were Icefish. AWS ran 2 and had none waiting. At home nothing waited at 16:10.
 
-The effect on waits is still to be measured, with the same scripts over the same
-8 hours of a working day.
+At 19:14 UTC 180 hosted jobs ran and 719 waited (median 22 minutes, longest
+317). The queue is shorter, but its oldest jobs wait longer. All 180 slots are
+still full, so waits fall only when there is less work.
+
+| UTC hour | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pull requests merged | 19 | 25 | 26 | 38 | 55 | 36 | 40 |
+
+Several sessions changed CI in these hours, so this is not the effect of one
+change.
+
+- **tuna-desktop:** a pull request's run takes 41 to 68 minutes. The proof
+  battery now runs in the merge queue, where it does not block merges. It failed
+  there in the first two finished runs. tuna-desktop #2290 fixed most causes, and
+  #2303 fixes the last one we know of.
+- **Icefish:** the comparison job takes 4 to 5 minutes with its downloads. Two
+  pull requests needed none of the 8 flavors.
+- **Source seed:** 190 of 191 are stored. `invent.kde.org` refuses GitHub's and
+  AWS's machines (HTTP 403) but not ours, so `plasma-setup` is missing.
+
+**Next candidate:** Icefish on pushes to `main`. One run is about 430 minutes in 8
+image jobs, which waited 36 to 54 minutes. Decision 0004 allows it on AWS.
+
+The effect on waits is still to be measured over the same 8 hours of a working
+day.
 
 ## Weekly run
 
