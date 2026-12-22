@@ -3,10 +3,13 @@
 Decision record, measured 2026-12-21 (partial). Source: tuna-os/ci#26
 (James direction, 2026-12-18), the maintainer ruling, and the successful
 [`slot-budget` run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982).
-Repository figures cover each included repository's latest 200 runs;
-Tavern was not included. Hosted runner-minutes are partial-sample sums,
-not seven-day totals. Concurrency figures are observations from the
-capped sample, not complete org-wide measurements.
+Its repository figures cover each included repository's latest 200 runs.
+It did not include Tavern; Tavern's jobs/run comes from the later
+[run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816)
+(2026-12-21, latest 300 runs per repo, also partial). Hosted
+runner-minutes are partial-sample sums, not seven-day totals.
+Concurrency figures are observations from the capped sample, not
+complete org-wide measurements.
 The table is filled from the `slot-budget` workflow (`workflow_dispatch`
 or the weekly Monday run). Markdown, JSON, and job-detail reports are
 uploaded as the `slot-budget` artifact on each run and retained for 90
@@ -74,7 +77,12 @@ escape-hatch (47 jobs/run; PR workflow p90 49, median 47).
 | tuna-mail | 1 / 6 | | 2,646.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
 | tunaOS | 2 / 16 | | 8,351.6 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
 | tunaos-packages | 3 / 12 | | 3,391.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| Tavern | gap | | gap | | 2026-12-21 | gap: not included in run 50813059982 |
+| Tavern | 1 / 3 | | gap | | 2026-12-21 | [slot-budget run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816); partial (latest 300 runs per repo); hosted runner-min not recorded in-repo |
+
+Except for Tavern, the rows keep run 50813059982 as the "before"
+snapshot. Run 50864258816 also has newer jobs/run figures for the other
+repos (for example p90 42 for escape-hatch and 7 for tunaOS); see
+[fanout-audit.md](fanout-audit.md).
 
 The separate 2026-12-17 wall-time baseline is recorded in
 [measurement.md](measurement.md) and the historical audit/context in
@@ -87,7 +95,7 @@ exist yet.
 - Record after-numbers once ci#17 and ci#20-#24 land.
 - Track per-candidate internal-parallelism, larger-runner or self-hosted
   trials in ci#25.
-- Add Tavern coverage.
+- Record Tavern's hosted runner-minutes (its jobs/run is measured).
 
 To fill the table (read-only, needs `gh`; exit 2 on partial read errors):
 
