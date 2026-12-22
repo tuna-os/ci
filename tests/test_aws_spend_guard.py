@@ -10,7 +10,7 @@ _s.loader.exec_module(g)
 NOW = dt.datetime(2027, 1, 10, 12, tzinfo=g.UTC)
 CFG = {"org": "o", "credit_usd": 1000, "stop_percent": 85,
        "must_last_until": "2027-06-22", "credits_expire": "2027-12-21",
-       "fixed_usd_per_day": 0}
+       "fixed_usd_per_day": 0, "monthly_budget_usd": 1e6}
 
 
 def state(spent=0.0, days_ago=30, last_min=10, **days):
@@ -202,3 +202,60 @@ def test_a_crash_while_stopping_sends_an_alert(world, monkeypatch, tmp_path):
 @pytest.mark.parametrize("today", [0.0, 1e-12, 1e9])
 def test_over_the_level_stops_at_any_pace(today):
     assert g.judge(CFG, state(900, d10=today), NOW)["stop"]
+
+
+def month(state_, budget, now=NOW):
+    return g.judge_month({**CFG, "monthly_budget_usd": budget}, state_, now)
+
+
+def test_month_forecast_is_spent_plus_pace_times_days_left():
+    s = state(0, **{f"d{d:02d}": 10.0 for d in range(1, 11)})
+    s["days"]["2026-12-31"] = 500.0  # last month does not count
+    m = month(s, 1000)
+    assert m["spent"] == 100
+    assert m["forecast"] == pytest.approx(100 + g.pace(s, NOW) * 21.5)
+    assert m["warn"] is None and m["over"] is None
+
+
+def test_month_heading_over_and_over():
+    s = state(0, **{f"d{d:02d}": 10.0 for d in range(1, 11)})
+    assert "heading for" in month(s, 200)["warn"]
+    m = month(s, 90)
+    assert "over budget" in m["over"] and m["warn"] is None
+
+
+def test_month_ends_in_december_too():
+    now = dt.datetime(2026, 12, 31, 12, tzinfo=g.UTC)
+    s = g.new_state(20, now - dt.timedelta(days=2))
+    s["days"] = {"2026-12-31": 30.0}
+    m = month(s, 1000, now)
+    assert m["spent"] == 50  # the starting sum belongs to the first month
+    assert m["forecast"] == pytest.approx(50 + g.pace(s, now) / 2)
+
+
+def test_month_alerts_repeat_slowly_and_turn_nothing_off(world):
+    s = state(0, **{f"d{d:02d}": 1.0 for d in range(1, 11)})
+    cfg = {**CFG, "monthly_budget_usd": 25}
+    for i in range(3):
+        g.check(cfg, s, NOW + dt.timedelta(minutes=10 * i))
+    assert [t for t, _ in world["sent"]] == [
+        "AWS is heading over this month's budget"]
+    s["days"]["2027-01-10"] = 30.0
+    g.check(cfg, s, NOW + dt.timedelta(minutes=40))
+    assert world["sent"][-1][0] == "AWS is over this month's budget"
+    assert not world["deleted"]
+
+
+def test_correction_fixes_total_and_month_but_not_pace(world, monkeypatch, tmp_path):
+    c = tmp_path / "c.json"
+    c.write_text(json.dumps(CFG))
+    monkeypatch.setattr(g, "CONFIG", c)
+    now = dt.datetime.now(g.UTC)
+    s = g.new_state(20, now - dt.timedelta(days=60))
+    s["days"] = {now.date().isoformat(): 10.0}
+    g.write_state(s)
+    g.main(["--set-spent", "25"])
+    s = json.loads(g.STATE.read_text())
+    assert g.spent(s) == pytest.approx(25)
+    assert g.judge_month(CFG, s, now)["spent"] == pytest.approx(5)
+    assert s["days"] == {now.date().isoformat(): 10.0}

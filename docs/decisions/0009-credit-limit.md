@@ -35,6 +35,14 @@ already running, which RunsOn ends after 12 hours at most.
 7 days would reach the stop level before 2027-06-22. The alert says what daily
 amount would last. It does not slow anything down.
 
+**Monthly forecast.** The guard also adds this month's spend to the recent pace
+times the days left. If that is over `monthly_budget_usd` it sends an alert, at
+most every 3 days, and once the month is really over, at most every 7 days.
+These alerts turn nothing off: only the credit total does. The budget starts
+at $1,300, the month-one plan ($900 for builds, $400 for Kiro). AWS sends its
+own forecast mail for the same amount, but on 2026-12-22 it forecast $0.12:
+it has almost no history to work from yet.
+
 **Broken guard.** Three checks in a row that cannot read a repository, a
 missing total or a broken config also send an alert. The guard never starts
 again from zero by itself. If karnataka is off, the gap is charged at the
