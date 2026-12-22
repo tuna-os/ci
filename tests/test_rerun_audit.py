@@ -142,6 +142,106 @@ class Audit(unittest.TestCase):
                 ra.gh("repos/tuna-os/x/actions/runs")
 
 
+BOT = {"login": "github-actions[bot]", "type": "Bot"}
+PERSON = {"login": "alice", "type": "User"}
+
+
+class RerunDetail(unittest.TestCase):
+    """Per-run detail lines: attempts, actors and every attempt pair."""
+
+    def report(self, concls, actors, bad_jobs=()):
+        """Audit one run. concls: conclusion of job t per attempt;
+        actors: {attempt: triggering_actor}, absent = fetch fails."""
+        def src(repo, days):
+            def get(r, attempt):
+                if attempt in bad_jobs:
+                    raise ra.FetchError("502")
+                return [job("t", concls[attempt - 1], attempt)]
+
+            def get_attempt(r, attempt):
+                if attempt not in actors:
+                    raise ra.FetchError("404")
+                return {"run_attempt": attempt, "triggering_actor": actors[attempt]}
+            return [run(10, "2026-12-10T10:00:00Z", attempt=len(concls))], get, get_attempt
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(ra.main(["--repos", "x"], source=src), 0)
+        return out.getvalue(), err.getvalue()
+
+    def test_two_attempts_by_bot(self):
+        out, err = self.report(["failure", "success"], {2: BOT})
+        self.assertIn("    run 10: 2 attempts; #2 by github-actions[bot] (auto): "
+                      "flake-recovered\n", out)
+        self.assertIn("  rerun automatically more than once: 0 runs\n", out)
+        self.assertIn("  with a deterministic-red rerun in any attempt: 0 runs\n", out)
+        self.assertNotIn("incomplete", out)
+        self.assertNotIn("WARNING", err)
+
+    def test_three_attempts_by_bot(self):
+        app = {"login": "retry-app", "type": "Bot"}
+        out, _ = self.report(["failure", "cancelled", "success"], {2: BOT, 3: app})
+        self.assertIn("run 10: 3 attempts; #2 by github-actions[bot] (auto): other; "
+                      "#3 by retry-app (auto): other\n", out)
+        self.assertIn("  rerun automatically more than once: 1 runs (10)\n", out)
+
+    def test_manual_rerun_by_person(self):
+        out, _ = self.report(["failure", "failure", "failure"], {2: PERSON, 3: BOT})
+        self.assertIn("#2 by alice (manual): deterministic-red; "
+                      "#3 by github-actions[bot] (auto): deterministic-red\n", out)
+        self.assertIn("  rerun automatically more than once: 0 runs\n", out)
+
+    def test_fail_fail_pass_has_deterministic_red(self):
+        out, _ = self.report(["failure", "failure", "success"], {2: PERSON, 3: PERSON})
+        self.assertIn("#2 by alice (manual): deterministic-red; "
+                      "#3 by alice (manual): flake-recovered\n", out)
+        self.assertIn("  with a deterministic-red rerun in any attempt: 1 runs (10)\n", out)
+        # The summary line and total still compare only the last two attempts.
+        self.assertIn("  ci: 1 runs; 1 reruns (deterministic-red 0 / 0.0 min, "
+                      "flake-recovered 1 / 3.0 min, other 0)", out)
+        self.assertIn("deterministic-red reruns total: 0", out)
+
+    def test_failed_actor_fetch_keeps_run(self):
+        for actors in ({}, {2: None}):
+            with self.subTest(actors=actors):
+                out, err = self.report(["failure", "failure"], actors)
+                self.assertIn("  ci: 1 runs; 1 reruns (deterministic-red 1 / 2.0 min", out)
+                self.assertIn("run 10: 2 attempts; #2 by unknown: deterministic-red\n", out)
+                self.assertIn("  incomplete rerun detail (unknown above): 1 runs (10)\n", out)
+                self.assertIn("WARNING: x: run 10 attempt 2: actor unknown", err)
+
+    def test_failed_early_jobs_fetch_keeps_run(self):
+        out, err = self.report(["failure", "failure", "success"],
+                               {2: BOT, 3: BOT}, bad_jobs=(1,))
+        self.assertIn("  ci: 1 runs; 1 reruns", out)
+        self.assertIn("#2 by github-actions[bot] (auto): unknown; "
+                      "#3 by github-actions[bot] (auto): flake-recovered\n", out)
+        self.assertIn("incomplete rerun detail (unknown above): 1 runs (10)\n", out)
+        self.assertIn("WARNING: x: run 10 attempt 2: category unknown", err)
+        self.assertNotIn("skipped", err)
+
+    def test_skipped_run_still_listed(self):
+        out, err = self.report(["failure", "success"], {2: BOT}, bad_jobs=(2,))
+        self.assertIn("  ci: 1 runs; 0 reruns", out)
+        self.assertIn("run 10: 2 attempts; #2 by github-actions[bot] (auto): unknown\n", out)
+        self.assertIn("skipped 1 runs", err)
+
+    def test_live_attempt_path(self):
+        from unittest import mock
+        with mock.patch.object(ra, "gh", return_value={}) as gh:
+            ra.live_attempt("x")({"id": 10}, 2)
+        gh.assert_called_once_with("repos/tuna-os/x/actions/runs/10/attempts/2")
+
+    def test_offline_attempt_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / "x"
+            p.mkdir()
+            (p / "attempt-10-2.json").write_text(json.dumps({"triggering_actor": BOT}))
+            get_attempt = ra.dir_source(pathlib.Path(d), "x")[2]
+            self.assertEqual(get_attempt({"id": 10}, 2)["triggering_actor"], BOT)
+            with self.assertRaises(ra.FetchError):
+                get_attempt({"id": 10}, 3)
+
+
 class GhRetry(unittest.TestCase):
     def _gh(self, results):
         from unittest import mock
