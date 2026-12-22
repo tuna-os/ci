@@ -33,8 +33,12 @@ image from one tromso commit (`d21c3c56`). It published nothing.
 recent hosted runs we looked at failed, so there is no finished hosted run to
 compare with, only 8 h 7 min in a run that failed.
 
-**Next:** replace tromso's jobs with one job on karnataka that keeps its cache,
-and use AWS when karnataka is busy. Then brussels.
+**Next:** AWS runs tromso's build as one job; the hosted jobs stay as the
+fallback ([tromso#748](https://github.com/tuna-os/tromso/pull/748)). Not
+karnataka: its GitHub runners are unprivileged and have 4 CPUs, so this would
+need a new privileged runner on the home server with a token that can publish.
+That is too much risk to save about $0.22 a night. After tromso, look at one job
+for all of brussels; today only its final image is on AWS.
 
 ## What the build logs show
 
