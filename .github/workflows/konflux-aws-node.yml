@@ -33,6 +33,30 @@ jobs:
             tailscale_1.106.3_amd64/tailscale tailscale_1.106.3_amd64/tailscaled
           sudo mkdir -p /var/lib/konflux-scratch /var/lib/konflux-cache/cache
           sudo chmod 0777 /var/lib/konflux-cache/cache
+      - name: Load the factory packages
+        # Utah's packages build against each other: without this folder a build
+        # fails, or silently takes Hummingbird's version of a dependency. It must
+        # be the image that the home machines have in /var/lib/konflux-cache/cache/factory:
+        # change both together. In memory, because the disk would be the slow part.
+        env:
+          BLOB: sha256:30115772722a2a6d8c0b7c6ff46e3b6acbb06d54c261520faadd806aeaed9544  # utah-packages@sha256:9b966f62b2fc, 2026-12-12
+          REPOMD: be0d7e9759cfe193208bd6d0e648c34862eda37dbcf0636703b820978f497712
+        run: |
+          set -euo pipefail
+          image=projectbluefin/utah-packages
+          factory=/var/lib/konflux-cache/cache/factory
+          sudo mkdir -p "$factory"
+          sudo mount -t tmpfs -o size=8g,mode=0755 tmpfs "$factory"
+          token=$(curl -fsS --retry 5 "https://ghcr.io/token?service=ghcr.io&scope=repository:$image:pull" | jq -r .token)
+          printf 'header = "Authorization: Bearer %s"\n' "$token" > "$RUNNER_TEMP/ghcr"
+          curl -fsSL -K "$RUNNER_TEMP/ghcr" "https://ghcr.io/v2/$image/blobs/$BLOB" \
+            | tee >(sha256sum > "$RUNNER_TEMP/blob.sum") \
+            | sudo tar -xzf - -C "$factory" --strip-components=1
+          rm -f "$RUNNER_TEMP/ghcr"
+          for _ in $(seq 20); do [ -s "$RUNNER_TEMP/blob.sum" ] && break; sleep 0.5; done
+          grep -q "^${BLOB#sha256:} " "$RUNNER_TEMP/blob.sum"
+          echo "$REPOMD  $factory/repodata/repomd.xml" | sha256sum -c -
+          echo "$(find "$factory" -name '*.rpm' | wc -l) factory packages in $SECONDS s"
       - name: Keep builds away from the AWS metadata service
         run: |
           set -euo pipefail

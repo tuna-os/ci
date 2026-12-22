@@ -100,14 +100,19 @@ $0.34 to $0.40 an hour) that joins the home cluster as node `aws-utah`.
   minutes. An idle machine ends itself after 15 minutes.
 - **Every package builds in memory there**, up to 8 GB each, except
   `linux-firmware` and `webkitgtk`.
+- **It loads the factory packages before it joins:** the same image as the home
+  machines (2,950 packages, published on 2026-12-12), checked by checksum and kept
+  in memory. The first trial machine lacked them, so `gtk4` and `python-pydantic`
+  failed and other builds may have used another version of a dependency. Whoever
+  updates the folder at home must update the workflow too.
 - **Switch:** variable `KONFLUX_OVERFLOW_RUNNER=runs-on` in this repository. The
   spend guard deletes it at the credit limit.
 
 **What a break-in could reach.** Package scripts run as root on the machine, as
 they do on bihar. From there they can act as this one node, read what its builds
 can read (the registry login of `default-tenant`), and reach pods on karnataka.
-The Tailscale policy must allow the machine to reach karnataka only, on ports
-6443, 8472 and 10250. The Tailscale key works once and the cluster token ends
+The Tailscale policy lets the machine reach karnataka only, on ports 6443 and
+8472. The Tailscale key works once and the cluster token ends
 after an hour.
 
 **When AWS takes the machine back**, its builds fail and need a new run.
