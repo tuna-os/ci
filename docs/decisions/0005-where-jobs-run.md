@@ -19,6 +19,8 @@ is expected; no date is known.
 
 ## Decision
 
+> Replaced by the table in [0007](0007-runner-groups.md), which is measured.
+
 | Work | Runs on | Reason |
 |---|---|---|
 | Pull request checks, and anything short | GitHub-hosted | Free for public repositories. More parallel jobs is what the 500 limit gives, so split long checks into parallel jobs |

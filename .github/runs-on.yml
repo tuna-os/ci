@@ -39,3 +39,12 @@ runners:
     volume: 150gb:gp3:500mbs:6000iops
     spot: price-capacity-optimized
     retry: when-interrupted
+  # Short helpers in front of an AWS job, so that it does not wait in GitHub's
+  # queue first. Not for general use (docs/decisions/0007-runner-groups.md).
+  small-amd64:
+    family: ["c7i", "c7a", "m7i", "m7a"]
+    cpu: [2]
+    image: ubuntu24-full-x64
+    volume: 40gb:gp3
+    spot: price-capacity-optimized
+    retry: when-interrupted

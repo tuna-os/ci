@@ -1,0 +1,110 @@
+# 0007 — Three runner groups: what each is good and bad at
+
+- **Status:** accepted, 2026-12-22. James asked for the strengths and
+  weaknesses of the three groups, which jobs suit each, and a test.
+- **Replaces** the "Decision" table in [0005](0005-where-jobs-run.md). The
+  trust rules and the switches in [0004](0004-runs-on-rollout.md) still hold.
+- **Reversibility:** every move has a variable or a dispatch input.
+
+## Which group for which job
+
+Take the first line that fits.
+
+| The job | Group | Why |
+|---|---|---|
+| Runs a fork's code | GitHub-hosted | A fresh, isolated machine for every job. The other two are never allowed |
+| Pull request check, under about 10 minutes, runs often | Konflux | Starts at once most of the time, and takes no GitHub slot |
+| Any other pull request check | GitHub-hosted | Free, and up to 180 run at once. AWS never runs pull requests |
+| Utah RPM packages | Konflux | Needs its signing and its cache; 254 of 256 finished builds passed |
+| Compiles on all cores for more than 30 minutes | AWS, 16 vCPUs | About 3.5 times faster, no 6-hour limit |
+| Boots a VM, on a schedule or on `main` | AWS, `kvm-amd64` | KVM works and there is no queue |
+| A short helper in front of an AWS job | AWS, `small-amd64` | Otherwise the AWS job waits in GitHub's queue anyway |
+| Pushes several GB out, or uses one core | GitHub-hosted | AWS charges $0.09/GB, and one core is no faster there |
+
+## Strengths and weaknesses
+
+| | GitHub-hosted | AWS (RunsOn) | Konflux (karnataka, bihar) |
+|---|---|---|---|
+| **Good** | Free; 180 at once; isolated, so safe for forks | Ready in 20 s; 16 cores; no 6-hour limit; KVM | No bill per job; often starts at once; local cache; signed builds |
+| **Bad** | Queue; 4 cores; 6-hour limit | Costs money; 8 big machines at most; can be reclaimed mid-job | Two shared machines; bihar's slow internet; no KVM in a normal pod |
+| **Runs out of** | Slots | Money, then the 128-vCPU quota | CPU, disk writes, and bihar's network |
+| **Fails by** | Being cancelled at 6 hours | Losing the machine: 2 of 4 long builds | Overload: karnataka's Kubernetes restarted under heavy disk use on 2026-12-22 ([0005](0005-where-jobs-run.md#limits-we-hit)) |
+
+## The test
+
+One script, [`scripts/runner-bench.sh`](../../scripts/runner-bench.sh), ran
+unchanged in the same Fedora image on every group, all requested within two
+seconds at 10:50:51 UTC on 2026-12-22:
+[run 51038582164](https://github.com/tuna-os/ci/actions/runs/51038582164) and
+four PipelineRuns. Two samples each; both are shown. Seconds, lower is better.
+
+| Runner | Cores | Wait to start | One-core unpack | All-core compile | 148 MB download | KVM | Cost |
+|---|---:|---:|---:|---:|---:|---|---:|
+| `ubuntu-24.04` | 4 | 318, 544 | 5.5, 6.8 | 51.3, 55.3 | 0.8, 0.5 | yes | free |
+| `ubuntu-24.04-arm` | 4 | 490, 519 | 7.4, 7.5 | 46.7, 48.4 | 0.4, 0.5 | no | free |
+| `chain-amd64` | 16 | 20, 20 | 5.3, 5.3 | 14.2, 14.6 | 0.7, 0.7 | no | $0.012 |
+| `chain-arm64` | 16 | 22, 22 | 7.9, 7.8 | 13.0, 12.3 | 0.7, 0.6 | no | $0.012 |
+| `bst-amd64` | 16 | 23, 23 | 5.3, 5.3 | 14.5, 14.3 | 0.7, 0.5 | no | $0.013, $0.044 |
+| `kvm-amd64` | 8 | 20, 19 | 5.1, 5.2 | 21.0, 21.5 | 0.7, 0.7 | yes | $0.008, $0.009 |
+| Konflux on karnataka | 8 of 32 | 0, 0 | 5.0, 4.6 | 19.2, 14.8 | 4.0, 2.4 | no | none per job |
+| Konflux on bihar | 8 of 24 | 1 | 7.3 | 32.0 | 75.9 | no | none per job |
+
+What it shows:
+
+- **The queue is GitHub's weakness, not its machines.** The hosted jobs waited
+  5 to 9 minutes to do about 2 minutes of work.
+- **AWS wins on cores only.** Unpacking on one core takes the same time
+  everywhere. Do not move single-threaded jobs for speed.
+- **bihar is held back by its network.** 148 MB took 76 seconds. The second
+  sample was still installing packages after 10 minutes and has no result.
+- **karnataka is fast even when busy,** but its CPU was 93% used when the test
+  was planned. Spare time there is not guaranteed.
+
+**Limits of this test.** The compile is short. The disk figures are left out:
+the AWS ones (over 5 GB/s) are faster than the disk we pay for (500 MB/s), so
+they measured memory. The second `bst-amd64` cost more because a Fedora mirror
+stalled for four minutes, which can happen on any runner.
+
+## Waits and results over a longer time
+
+| Group | Wait to start | Results |
+|---|---|---|
+| GitHub x64, 337 jobs, last 6 hours | median 9.2 min, p90 22.3 | not measured |
+| GitHub arm, 47 jobs, last 6 hours | median 17.8 min, p90 36.2 | not measured |
+| Konflux, tuna-os checks, 55 finished runs | median 0, p90 29.8 min | 44 passed; 64 more were cancelled, mostly replaced by a newer push |
+| Konflux, Utah packages, 256 finished runs | median 240 min, p90 406 | 254 passed |
+
+Utah's wait is its limit of 8 builds at a time when everything rebuilds. The
+hosted sample covers eight busy repositories. Konflux keeps only recent runs.
+
+## A helper job can undo the gain
+
+An AWS job behind a small hosted job waits in GitHub's queue first. In
+[tunaOS run 51037835036](https://github.com/tuna-os/tunaOS/actions/runs/51037835036)
+a job that needs about 10 seconds waited more than 16 minutes, and the AWS test
+behind it could not start. So `small-amd64` (2 vCPUs, about $0.03 an hour) is
+for helpers in front of AWS jobs. Not for general use: it has the same quota.
+
+## What moves next
+
+Hosted hours come from sampled runs of 48 hours to 2026-12-22 10:45 UTC.
+
+| Work | Hosted hours in 48 h | To | State |
+|---|---:|---|---|
+| tunaOS Image installer, nightly and push | 77 | `kvm-amd64` | [tunaOS#5997](https://github.com/tuna-os/tunaOS/pull/5997), waits for one passing cell on AWS |
+| Package Factory, weekly schedule | 32 | `chain-*` | On. Results were spoiled by a stalled download, [tunaos-packages#1466](https://github.com/tuna-os/tunaos-packages/pull/1466) |
+| Build-chain fan-out, dispatch | 125 | `chain-*` | Needs a switch. First compare one chain after #1466 |
+| BuildStream long jobs (tromso, brussels) | 35 | `bst-amd64` | Trial: [brussels run 51039172911](https://github.com/tuna-os/brussels/actions/runs/51039172911) against 39 minutes hosted on the same commit |
+| iso-builder full matrix, dispatch | 37 | `kvm-amd64` | Not started |
+| tuna-desktop `ci`, merge queue and dispatch | 150 | split first | Mostly short jobs; see 0005 |
+
+**Not everything fits.** RunsOn's budget is $40 a day and the quota is 8
+machines of 16 vCPUs. Keep the order above and stop when spend passes $30 a day.
+
+**Machines get reclaimed.** Two of the first four long builds lost theirs. Move
+work only if a retry is cheap or progress is saved.
+
+## Way back
+
+Delete the variable (`VM_TEST_RUNNER`, `PACKAGE_FACTORY_RUNNER`) or dispatch
+with `runner=hosted`.
