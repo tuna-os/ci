@@ -114,19 +114,19 @@ aws-spend-guard.py --init <USD spent so far>
 systemctl --user daemon-reload && systemctl --user enable --now aws-spend-guard.timer
 ```
 
-**AWS credit stop.** Not applied yet. First find the roles RunsOn starts
-machines with; the runner machines' own role is not one of them:
+**AWS credit stop.** Applied 2026-12-22. RunsOn starts machines with one role,
+`RunsOnServiceRole`; its full name changes if that stack is made again:
 
 ```sh
-aws cloudformation list-stack-resources --region us-east-2 --stack-name runs-on \
-  --query "StackResourceSummaries[?ResourceType=='AWS::IAM::Role'].[LogicalResourceId,PhysicalResourceId]" --output table
+ROLE=$(aws cloudformation describe-stack-resource --region us-east-2 --stack-name runs-on \
+  --logical-resource-id RunsOnServiceRole --query StackResourceDetail.PhysicalResourceId --output text)
 aws cloudformation deploy --region us-east-1 --stack-name tuna-os-credit-stop \
   --template-file aws/credit-stop.yaml --capabilities CAPABILITY_IAM \
-  --parameter-overrides AlertEmail="$ALERT_EMAIL" CreditTotal=<USD> LaunchRoleNames=<name,name>
+  --parameter-overrides AlertEmail="$ALERT_EMAIL" CreditTotal=<USD> LaunchRoleNames="$ROLE"
 ```
 
-Then prove that it can stop: attach the `DenyLaunchPolicy` output to the role
-by hand, start one small AWS job, see that no machine starts, and detach it.
+To start again after it has stopped: detach the `DenyLaunchPolicy` output from
+that role with `aws iam detach-role-policy`.
 
 Undo: `aws cloudformation delete-stack --region us-east-1 --stack-name tuna-os-credit-stop`
 

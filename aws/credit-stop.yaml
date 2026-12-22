@@ -23,12 +23,12 @@ Parameters:
       late, so keep at least 10 percent in hand.
   CreditStart:
     Type: String
-    Default: 12/01/26 00:00 UTC
-    Description: Count usage from here (MM/DD/YY 00:00 UTC).
+    Default: "2026-12-01T00:00:00Z"
+    Description: Count usage from here (ISO 8601, UTC).
   CreditEnd:
     Type: String
-    Default: 12/21/27 00:00 UTC
-    Description: Expiry date of the credits (MM/DD/YY 00:00 UTC).
+    Default: "2027-12-21T00:00:00Z"
+    Description: Expiry date of the credits (ISO 8601, UTC).
   LaunchRoleNames:
     Type: CommaDelimitedList
     Description: >-
