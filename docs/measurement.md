@@ -842,6 +842,30 @@ second stages were cancelled. All build commit `fbb39f3ff`.
 The three runner groups side by side:
 [decision 0007](decisions/0007-runner-groups.md#the-test).
 
+### Factory chain: the same build on AWS and on a hosted runner (2026-12-22)
+
+The hummingbird x86_64 chain in tunaos-packages:
+[51063689513](https://github.com/tuna-os/tunaos-packages/actions/runs/51063689513)
+on AWS (16 vCPUs, 8 builds at once) and
+[51063694837](https://github.com/tuna-os/tunaos-packages/actions/runs/51063694837)
+on a hosted runner (2 at once). Times count from the first package.
+
+| | AWS spot | Hosted |
+|---|---:|---:|
+| Reached layer 04 | 2 h 15 min | 4 h 24 min |
+| Furthest layer started | 06, at 4 h 12 min | 04 |
+| `python3.15` | 25 min | 76 min |
+| Ended | after 4 h 55 min: AWS took the machine back | after 5 h 3 min: its own deadline, 331 packages left |
+| Kept | nothing | 279 RPMs |
+
+- **AWS is about twice as fast, not four times.** Later layers hold few packages,
+  so 8 build slots do not fill.
+- **A chain saves its work only at its end**, so the interruption cost all 5 hours,
+  about $2.50 of machine time. RunsOn started the job again from the beginning at
+  18:26 UTC.
+- **To do:** save finished packages during the build, for example after each
+  layer. Until then a long chain on spot can lose everything.
+
 ## Auto-tuning: before (2026-12-22)
 
 For [decision 0006](decisions/0006-auto-tuning.md). hive-lite's two tuners went
