@@ -19,6 +19,31 @@ us-east-1 (N. Virginia) or eu-central-1 (Frankfurt).
 | 5. GitHub App | an org owner, in the browser | no | yes, GitHub's app permissions |
 | 6. Kiro seats | the account owner, in the console | **yes**, $400 a month for two | yes, the purchase |
 
+## Which login
+
+`aws login` works with the account's root user, and so does every step here.
+Its credentials are temporary: they renew themselves about every 15 minutes, for
+up to 12 hours.
+
+Root cannot be limited, so a mistake with it has no fence. AWS advises
+against it for everyday work. What that means per step:
+
+| Step | As root |
+|---|---|
+| 0. Look | fine |
+| 1. Alerts, 2. Quotas | works, low risk: no permissions change and nothing starts |
+| 3. License key | works; better as admin |
+| 4. RunsOn stack | works, but use an admin login: it runs an outside template that creates IAM roles, so CloudFormation should act as a principal you can log, limit and revoke |
+| 6. Kiro seats | use an admin login in the console; a seat goes to an Identity Center user, never to root |
+
+To get an admin login, the owner opens IAM Identity Center, gives their own
+user the `AdministratorAccess` permission set on this account, with
+multi-factor sign-in, and then runs `aws configure sso --profile tuna-admin`
+and `aws sso login --profile tuna-admin`. Run the steps with
+`export AWS_PROFILE=tuna-admin`, check `aws sts get-caller-identity`, and end the
+root session with `aws logout`. This is the owner's step, because it changes who
+can control the account.
+
 ## Ceiling
 
 At 128 spot vCPUs, eight 16-vCPU machines can run at once: about $77 a day. A
@@ -40,8 +65,9 @@ aws budgets describe-budgets --account-id "$(aws sts get-caller-identity --query
   --query 'Budgets[].[BudgetName,BudgetLimit.Amount,TimeUnit]' --output table
 ```
 
-Stop if the identity is the root user: sign in as an admin user first. Stop if
-an old RunsOn stack is there, and decide about it before step 4. The credit
+Every command names its region, so the profile's default region does not
+matter; look in us-east-2 even if the default is us-east-1. Stop if an old
+RunsOn stack is there, and decide about it before step 4. The credit
 balance and the products it covers show in the console, under Billing >
 Credits.
 
