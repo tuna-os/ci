@@ -869,6 +869,46 @@ Waits are for jobs started in the last four hours, from unfinished runs and
 each repository's last 25 finished ones. Jobs still queued are not in them, so
 the real waits are longer.
 
+## Where the hosted minutes go (2026-12-22)
+
+A sample of 937 of the 4,081 runs in the 8 hours to 15:32 UTC, scaled up:
+52,462 machine-minutes, or 109 of the 180 hosted slots on average. Half of the
+11,022 jobs took less than a minute. 8,552 minutes went to jobs that were
+cancelled.
+
+At 15:32 UTC, 172 hosted jobs ran and 858 waited (median 10 minutes, longest
+97). AWS ran 10 and had 1 waiting. At home 3 pipelines ran and 17 waited.
+
+| Share of minutes | Workflow | Cause | Change |
+|---:|---|---|---|
+| 26.2% | tuna-desktop `ci`, pull requests | every push ran the whole proof battery, and 40% of the minutes were cancelled by the next push | variable `CI_PROOF_LANES_AT=merge_group`: the battery runs once, in the merge queue |
+| 9.4% | tuna-desktop `ci`, dispatched | hive-lite started the same battery on `main` 13 times, once per item that asked | [hive-lite#263](https://github.com/tuna-os/hive-lite/pull/263): one run answers all items for 3 hours |
+| 8.9% | tunaOS Build Icefish, pull requests | every edit of `tunaos.toml` built all 8 flavors | [tunaOS#6027](https://github.com/tuna-os/tunaOS/pull/6027): build only the flavors whose Nix derivations differ |
+| 2.3% | tunaOS Tuna PR images | `marlin:tuna` pinned a package version that the index no longer had | [tunaOS#6024](https://github.com/tuna-os/tunaOS/pull/6024) |
+| under 1% | tunaos-packages source cache seed | one job for each of 98 packages, and no upload ever worked | [tunaos-packages#1478](https://github.com/tuna-os/tunaos-packages/pull/1478): one job, and the upload is fixed |
+
+At home, 17 gtk-office-suite pipelines waited 17 to 20 minutes for tests of 8
+to 11 minutes while bihar was at 46% CPU. Its quota went from 3 to 4
+([cluster#92](https://github.com/tuna-os/cluster/pull/92)); the IO line of 60%
+still holds.
+
+What we learned:
+
+- **Compare what a build consumes, not which files changed.** Three merged
+  tunaOS pull requests that touched shared files needed 0, 0 and 1 of the 8
+  Icefish flavors. The comparison takes 80 seconds and 4 GB, plus the download
+  of the flake inputs. It has to use one process per flavor: all flavors in one
+  process ran out of memory at 15 GB.
+- **A push run is not a full run.** tuna-desktop runs its full battery on `main`
+  once in 3 hours of pushes and 6 jobs otherwise, so a green push run is no
+  answer to a question about the battery.
+- **Measuring costs API calls.** One pass over all repositories is about 1,000
+  calls. All tools of one account share one limit, and it ran out at 16:06 UTC.
+  Measure a few times a day, not continuously.
+
+The effect on waits is still to be measured, with the same scripts over the same
+8 hours of a working day.
+
 ## Weekly run
 
 `.github/workflows/ci-measure.yml` runs `scripts/measure.py` weekly
