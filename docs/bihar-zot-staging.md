@@ -1,7 +1,11 @@
 # Bihar zot mirror + staging registry (ci#14)
 
 Design: [local-cache-bihar.md](local-cache-bihar.md) §2–§5. This is the
-first slice: manifests and config only. Nothing here is deployed yet.
+first slice: manifests and config only.
+
+> **2026-12-22:** the pull-through mirror runs on bihar from tuna-os/cluster
+> `infrastructure/registry-cache/`, not from the files here. The staging
+> registry, warming and sync jobs below are not deployed.
 
 | Piece | File |
 |---|---|
