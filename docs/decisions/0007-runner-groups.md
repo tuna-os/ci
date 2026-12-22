@@ -94,7 +94,7 @@ Hosted hours come from sampled runs of 48 hours to 2026-12-22 10:45 UTC.
 | tunaOS Image installer, nightly and push | 77 | `kvm-amd64` | On since 12:24 UTC on 2026-12-22 ([tunaOS#5997](https://github.com/tuna-os/tunaOS/pull/5997)). See the result below |
 | Package Factory, weekly schedule | 32 | `chain-*` | On. The stalled download is fixed by [tunaos-packages#1466](https://github.com/tuna-os/tunaos-packages/pull/1466) |
 | Build-chain fan-out, dispatch | 125 | `chain-*` | Needs a switch. The same chain is running on [AWS](https://github.com/tuna-os/tunaos-packages/actions/runs/51056798123) and [hosted](https://github.com/tuna-os/tunaos-packages/actions/runs/51056818072) to compare |
-| BuildStream long jobs (tromso, brussels) | 35 | `bst-amd64` or karnataka | brussels: on for its final image. tromso: [tromso#748](https://github.com/tuna-os/tromso/pull/748) |
+| BuildStream long jobs (tromso, brussels) | 35 | `bst-amd64` or karnataka | On: brussels for its final image, tromso for the whole image |
 | iso-builder full matrix, dispatch | 37 | `kvm-amd64` | Not started |
 | tuna-desktop `ci`, merge queue and dispatch | 150 | split first | Mostly short jobs; see 0005 |
 
@@ -114,7 +114,14 @@ Its real workflow, with the export, also passed
 ([run 51060224235](https://github.com/tuna-os/tromso/actions/runs/51060224235)),
 after AWS took the first machine back at 27 minutes. That machine had already
 saved 55 of the 60 missing elements. RunsOn retried on its own, on demand and
-not on spot: 27.5 minutes, $0.39.
+not on spot: 27.5 minutes, $0.39. A later run on spot built 14 elements and
+took 25.7 minutes for $0.19
+([run 51076340128](https://github.com/tuna-os/tromso/actions/runs/51076340128)).
+The nightly uses AWS since 2026-12-22: `BST_RUNNER=runs-on` in tromso.
+
+**Some servers refuse AWS addresses.** invent.kde.org answered 403 to one
+machine and not to others. Do not fetch from such a server in every run: keep
+the sources in the Actions cache, as tromso's job does now.
 
 **brussels final image, passed on Ubuntu 26.04.** On the pool's Ubuntu 24.04
 the export failed, most likely because of podman 4.9; 26.04 has 5.7. One run
