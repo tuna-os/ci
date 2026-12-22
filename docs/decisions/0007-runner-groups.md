@@ -85,6 +85,54 @@ a job that needs about 10 seconds waited more than 16 minutes, and the AWS test
 behind it could not start. So `small-amd64` (2 vCPUs, about $0.03 an hour) is
 for helpers in front of AWS jobs. Not for general use: it has the same quota.
 
+## Checks that take seconds run on bihar
+
+Since 2026-12-22 the `actions-security` checks (`lockfile`, `zizmor` and, where
+a repository has them, `pinned-installs`, `job-installs` and `timeout-audit`)
+run on bihar for a repository's own pull requests.
+
+| | GitHub-hosted | Cluster, on bihar |
+|---|---|---|
+| Wait to start | 2 to 32 min | 0 to 1 s |
+| Run time | 9 to 17 s per job | 19 to 36 s for all of them |
+
+How it is built, so the next light check can copy it:
+
+- **Own queue.** A PipelineRun labelled `tuna-os/light: "true"` takes one of six
+  `pac-light` slots, not its repository's slot
+  ([cluster#95](https://github.com/tuna-os/cluster/pull/95)). Without this it
+  would wait behind that repository's 15-minute tests.
+- **Never a fork.** The trigger needs `source_url == target_url`, and the file
+  is read from the default branch. Each step checks the same thing again,
+  because a maintainer's `/test <pipeline>` comment skips the trigger. Forks,
+  the merge queue and pushes still use the GitHub jobs.
+- **The token goes to pinned tools only.** `job-installs` and `timeout-audit`
+  run scripts from the pull request, so they are a separate task with no token.
+- **A git mirror on bihar's NVMe disk** (`/var/lib/tuna-ci-cache/actions-security`).
+  A plain shallow fetch took 60 to 120 seconds while the machine was busy. The
+  first run in a repository fills the mirror and takes 2 to 4 minutes.
+- **Not for required checks yet.** The tunaOS required checks came back from
+  the cluster on 2026-12-21, after it was overloaded and stopped reporting for
+  over an hour. `actions-security` is required nowhere, so an outage delays a
+  result and blocks nothing; `main` and the merge queue still check on GitHub.
+
+Way back: delete the `if:` lines in `.github/workflows/actions-security.yml`.
+
+Same result on both sides at the same commit: tunaOS #6020, #6024 and #6034,
+installer #667, gtk-office-suite #3302, tunaos-packages #1468. In #6034 the
+cluster answered 30 seconds after the push and GitHub after 31 and 32 minutes.
+A broken lockfile and an unsafe workflow, added on purpose, both failed.
+
+| Repository | Cluster check added | GitHub jobs off for own pull requests |
+|---|---|---|
+| tunaOS | [#6032](https://github.com/tuna-os/tunaOS/pull/6032) | [#6033](https://github.com/tuna-os/tunaOS/pull/6033) |
+| installer | [#668](https://github.com/tuna-os/installer/pull/668) | [#669](https://github.com/tuna-os/installer/pull/669) |
+| gtk-office-suite | [#3306](https://github.com/tuna-os/gtk-office-suite/pull/3306) | [#3307](https://github.com/tuna-os/gtk-office-suite/pull/3307) |
+| tunaos-packages | [#1479](https://github.com/tuna-os/tunaos-packages/pull/1479) | [#1480](https://github.com/tuna-os/tunaos-packages/pull/1480) |
+
+Not moved: tuna-desktop, where `ci-gate` needs the jobs, and Ratchet, which has
+to run again when the `ratchet-raise` label changes.
+
 ## What moves next
 
 Hosted hours come from sampled runs of 48 hours to 2026-12-22 10:45 UTC.
