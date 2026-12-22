@@ -14,8 +14,10 @@ The table is filled from the `slot-budget` workflow (`workflow_dispatch`
 or the weekly Monday run). Markdown, JSON, and job-detail reports are
 uploaded as the `slot-budget` artifact on each run and retained for 90
 days. The run date and Actions run ID identify each report.
-Headline per-repo jobs/run and setup-timing figures are also published as
-run annotations, readable without authentication through the public
+Headline figures are also published as run annotations: per-repo jobs/run
+and hosted runner-minutes, setup timing, and the sampled repositories'
+concurrency (cap, peak and its time, time-weighted p95, headroom) with the
+read-error count. They are readable without authentication through the public
 [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
 
 ## Principle
@@ -96,6 +98,34 @@ exist yet.
 - Track per-candidate internal-parallelism, larger-runner or self-hosted
   trials in ci#25.
 - Record Tavern's hosted runner-minutes (its jobs/run is measured).
+- Run the [complete-window concurrency](#complete-window-concurrency)
+  measurement and use it for the GUI-lane headroom gate.
+
+## Complete-window concurrency
+
+Dispatch `slot-budget.yml` with an uncapped, short window:
+
+```sh
+gh workflow run slot-budget.yml --repo tuna-os/ci --ref main \
+  -f days=1 -f max_runs_per_repo=0 -f budget_minutes=70
+```
+
+Read the `slot-budget status` annotation. Use its concurrency figures for
+the GUI-lane headroom gate only if it says `partial: no` and
+`truncated: no`. Even then it is a lower bound on org-wide concurrency,
+because the fetch leaves out:
+
+- repositories not in `DEFAULT_REPOS` (`scripts/slot-budget.py`);
+- runs still in progress at dispatch (it lists completed runs only);
+- runs created before the window whose jobs were still running inside it
+  (it selects runs by creation date);
+- jobs from earlier attempts of a rerun (the jobs API returns the latest
+  attempt by default).
+
+With `days=1` (yesterday and today so far, UTC) the two window edges are a
+large share of the window, and long runs are the most likely to be missed.
+
+## Running the measurement
 
 To fill the table (read-only, needs `gh`; exit 2 on partial read errors):
 
@@ -116,6 +146,10 @@ retried with 10/30/60s backoff; other failures are not.
 `--max-runs-per-repo N` (default 0 = all) caps the jobs calls per repo;
 truncation is recorded as an error, written to the dump, and the report
 is headed "PARTIAL RESULTS" (exit 2).
+GitHub returns at most 1,000 runs per list query. A day that reaches this
+cap is fetched again by hour; an hour that still reaches it is recorded
+as truncated in the same way. The hourly step is skipped when
+`--max-runs-per-repo` already truncates that repo.
 
 It reports per-repo/workflow runs, hosted jobs, jobs/run (median, p90),
 hosted runner-minutes, org-wide peak concurrency with its timestamp,

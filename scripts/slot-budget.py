@@ -20,7 +20,8 @@ Usage: scripts/slot-budget.py [--org tuna-os] [--repos a,b] [--days 7]
 One live invocation fetches once and can write all three outputs.
 --dump-jobs appends each record to FILE as it is fetched (flushed per
 repo) so a cut-short run still leaves data; re-read it with --jobs-file.
-Fetch problems (including --max-runs-per-repo truncation) are written to
+Fetch problems (including truncation by --max-runs-per-repo or by the
+1,000-run API cap) are written to
 the dump as {"error": "..."} lines and shown in the report as partial.
 Progress goes to stderr.
 Offline input: one JSON object per line with repo, workflow, run_id,
@@ -39,6 +40,7 @@ RETRY_DELAYS = (2, 5, 10)
 RATE_DELAYS = (10, 30, 60)  # rate-limit (403/429) backoff, <= ~60s
 MAX_ANNOTATION_LENGTH = 5000
 MAX_SETUP_ANNOTATIONS = 6
+RUN_CAP = 1000  # GitHub returns at most 1,000 results per runs-list query
 
 
 class FetchError(Exception):
@@ -268,13 +270,20 @@ def annotation(title, message):
     return f"::notice title={title}::{encoded}"
 
 
+def or_na(mapping, key):
+    """Value for key, or 'n/a' (never 0) when it is missing or None."""
+    value = mapping.get(key)
+    return "n/a" if value is None else value
+
+
 def render_annotations(report, run_date=None):
     """Render compact check-run notices, reserving room for status."""
-    repos = ["repo | runs | jobs/run median | jobs/run p90"]
+    repos = ["repo | runs | jobs/run median | jobs/run p90 | hosted runner-min"]
     for repo, values in sorted(report.get("repos", {}).items()):
         repos.append(f"{repo} | {values['runs']} "
                      f"| {values['jobs_per_run_median']} "
-                     f"| {values['jobs_per_run_p90']}")
+                     f"| {values['jobs_per_run_p90']} "
+                     f"| {or_na(values, 'hosted_min')}")
     notices = [annotation("slot-budget repos", "\n".join(repos))]
 
     title = "slot-budget setup timing"
@@ -325,8 +334,19 @@ def render_annotations(report, run_date=None):
     errors = report.get("errors", [])
     partial = bool(errors or report.get("partial_reason"))
     date = run_date or dt.datetime.now(dt.timezone.utc).date().isoformat()
-    status = (f"Run date: {date}; partial: {'yes' if partial else 'no'}; "
-              f"truncated: {'yes' if truncated else 'no'}")
+    org = report.get("org") or {}
+    read_errors = len(errors) if "errors" in report else "n/a"
+    otherwise = "no" if "errors" in report else "n/a"  # unknown is not "no"
+    status = (f"Run date: {date}; partial: {'yes' if partial else otherwise}; "
+              f"truncated: {'yes' if truncated else otherwise}; "
+              f"read errors (incl. truncation): {read_errors}\n"
+              "Hosted concurrency (sampled repositories only, not org-wide): "
+              f"cap: {or_na(org, 'cap')}; "
+              f"peak: {or_na(org, 'peak')} at {or_na(org, 'peak_at')}; "
+              f"p95 (time-weighted): {or_na(org, 'p95')}; "
+              f"headroom at peak: {or_na(org, 'headroom')} slots "
+              f"({or_na(org, 'headroom_pct')}%); "
+              f"headroom at p95: {or_na(org, 'p95_headroom')} slots")
     notices.append(annotation("slot-budget status", status))
     return notices
 
@@ -385,24 +405,38 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
               budget_start=None, budget_minutes=0):
     progress = progress or (lambda m: None)
     today = dt.datetime.now(dt.timezone.utc).date()
-    runs = {}
-    for i in range(days + 1):  # one query per UTC day (API caps each query)
+    runs, more = {}, ""
+    # One query per UTC day; a day at RUN_CAP is split into hours, newest first.
+    pending = [(today - dt.timedelta(days=i)).isoformat() for i in range(days + 1)]
+    while pending:
         if budget_start is not None and budget_spent(budget_start, budget_minutes):
             budget_error(errors, budget_minutes)
             return
-        day = (today - dt.timedelta(days=i)).isoformat()
+        created = pending.pop(0)
         try:
-            for r in paged(f"repos/{org}/{repo}/actions/runs?status=completed&created={day}",
-                           "workflow_runs", budget_start, budget_minutes):
-                runs.setdefault(r["id"], r)
+            found = paged(f"repos/{org}/{repo}/actions/runs?status=completed&created={created}",
+                          "workflow_runs", budget_start, budget_minutes)
         except BudgetExceeded:
             budget_error(errors, budget_minutes)
             return
         except FetchError as e:
             errors.append(str(e))
+            continue
+        for r in found:
+            runs.setdefault(r["id"], r)
+        if len(found) < RUN_CAP:
+            continue
+        if ".." in created:
+            errors.append(f"{repo}: {created[:13]} truncated at the "
+                          f"{RUN_CAP}-run API cap (partial)")
+        elif max_runs and len(runs) > max_runs:
+            more = "+"  # truncated to max_runs below anyway; save the queries
+        else:
+            pending[:0] = [f"{created}T{h:02d}:00:00Z..{created}T{h:02d}:59:59Z"
+                           for h in reversed(range(24))]
     total = len(runs)
     if max_runs and total > max_runs:
-        errors.append(f"{repo}: truncated to {max_runs} of {total} runs (partial)")
+        errors.append(f"{repo}: truncated to {max_runs} of {total}{more} runs (partial)")
     progress(f"{repo}: {min(total, max_runs) if max_runs else total} runs to fetch")
     for n, r in enumerate(list(runs.values())[:max_runs or None], 1):
         if budget_start is not None and budget_spent(budget_start, budget_minutes):
