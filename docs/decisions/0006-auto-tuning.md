@@ -61,8 +61,8 @@ waiting and none admitted, while its node bihar had CPU to spare.
 
 | Limit | Tuned by | State |
 |---|---|---|
-| Agents at once | hive-lite `[tune] enabled`: rules 3 and 4 | merged, tuna-os/hive-lite#243; off by default |
-| Open PRs per repository | hive-lite `[tune] open_prs`: fewer new PRs in the heaviest repository while jobs wait over 15 minutes | tuna-os/hive-lite#244; off by default |
+| Agents at once | hive-lite `[tune] enabled`: rules 3 and 4 | on for school since 2026-12-22 06:02 UTC, between 6 and 14 (tuna-os/hive-lite#243) |
+| Open PRs per repository | hive-lite `[tune] open_prs`: fewer new PRs in the heaviest repository while jobs wait over 15 minutes | on for school since 2026-12-22 06:02 UTC (tuna-os/hive-lite#244) |
 | Cluster quotas (Kueue) | `sched-opt` on karnataka recommends every 6 hours | reports only. Its error on the last day was 44%, so it must not apply changes yet. The PR queue is not full, so there is little to gain now |
 | Hosted or AWS, per wave | nothing yet | waits for the pilot's numbers (decision 0004) |
 | Test shards and `max-parallel` | nothing yet | [slot-budget.md](../slot-budget.md): no new shards while p95 is above 153 |
