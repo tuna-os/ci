@@ -12,7 +12,7 @@
   [../../STATUS.md](../../STATUS.md). Builds on
   [0001-build-farm.md](0001-build-farm.md).
 
-## Findings (2026-12-17, from STATUS.md)
+## Findings (2026-12-17; for today see STATUS.md)
 
 - **karnataka:** `/var` at 96%, scratch at 83%, ARC listeners
   Pending under DiskPressure. Scale sets `tuna-ci-24.04`,

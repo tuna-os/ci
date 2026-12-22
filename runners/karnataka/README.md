@@ -1,5 +1,10 @@
 # karnataka ARC scale sets (revival, ci#93)
 
+> **2026-12-22:** these files were never applied. The live scale sets run with
+> lower limits (2, 2 and 1 runners) and are described in tuna-os/cluster
+> `infrastructure/arc-runners/`; change them there. Current state:
+> [STATUS.md](../../STATUS.md).
+
 Repo-side manifests to revive the existing `tuna-ci-24.04` and
 `tuna-ci-26.04` scale sets (decision:
 [0002](../../docs/decisions/0002-arc-revive-vs-rebuild.md); sizing:

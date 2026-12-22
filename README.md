@@ -40,17 +40,9 @@ This repo owns:
 
 ## Current state
 
-**[STATUS.md](STATUS.md)** is the single dated status file
-(2026-12-17); this section is a summary and STATUS.md wins on
-conflict. Headlines: Enterprise upgrade done, hosted concurrency
-limit **180** (not the documented 500; support ticket #5167528
-submitted); bihar ARC scale set `tuna-ci-bihar` live (max 4
-ephemeral, smoke passed) with a selected-repos runner group created
-— moving the scale set out of the Default group is the pending
-on-host step in STATUS.md; karnataka ARC listeners Pending under
-DiskPressure (/var 96%). Baseline: 2,335 completed runs / 7 days /
-8 repos, ~117 runner-hours/day, tuna-desktop heaviest
-([docs/measurement.md](docs/measurement.md)).
+**[STATUS.md](STATUS.md)** is the single dated status file: hosted runner
+limits, AWS runners, the home cluster and known problems. This README keeps no
+figures of its own.
 
 ## Coordination model
 
@@ -142,3 +134,27 @@ and the 2026-12-17 concurrency correction.
   persistent cache PVCs under ephemeral runners, zot pull-through
   mirror, staging registry + async GHCR sync, warming, bandwidth
   fallback, eviction caps on 1.7 TB.
+
+Policies, audits and runbooks:
+
+- [slot-budget.md](docs/slot-budget.md): how many hosted jobs each repo may use
+- [cache-strategy.md](docs/cache-strategy.md): actions/cache or ORAS on GHCR
+- [cache-key-fixes.md](docs/cache-key-fixes.md): cache key fixes and the ORAS pilot
+- [fanout-audit.md](docs/fanout-audit.md): job fan-out audit
+- [workflow-consolidation.md](docs/workflow-consolidation.md): which workflows to merge
+- [rerun-policy.md](docs/rerun-policy.md): when to rerun a job
+- [schedule-policy.md](docs/schedule-policy.md): scheduled workflows; rollout: [schedule-rollout.md](docs/schedule-rollout.md)
+- [timeout-policy.md](docs/timeout-policy.md): job timeouts
+- [wait-polling.md](docs/wait-polling.md): jobs that wait on other jobs
+- [main-cancel-superseded.md](docs/main-cancel-superseded.md): cancelling outdated runs on main
+- [larger-runner-trial.md](docs/larger-runner-trial.md): larger GitHub runners: trial and decision
+- [ci-wins-2026-12-18.md](docs/ci-wins-2026-12-18.md): speed-ups of 2026-12-18, before and after
+- [org-settings.md](docs/org-settings.md): org Actions settings, runner groups and rulesets
+- [aws-setup-commands.md](docs/aws-setup-commands.md): AWS setup from the command line
+- [self-hosted-drain-plan.md](docs/self-hosted-drain-plan.md): moving work to the home runners
+- [bihar-baked-runner.md](docs/bihar-baked-runner.md): runner image for bihar
+- [bihar-android-experiment.md](docs/bihar-android-experiment.md): Android builds on bihar
+- [bihar-zot-staging.md](docs/bihar-zot-staging.md): image mirror and staging registry on bihar
+- [buzzsaw-snapshot.md](docs/buzzsaw-snapshot.md): the Buzzsaw snapshot workflow
+- [0001-build-farm.md](docs/decisions/0001-build-farm.md): decision: build farm architecture
+- [0002-arc-revive-vs-rebuild.md](docs/decisions/0002-arc-revive-vs-rebuild.md): decision: revive the home runners, not rebuild
