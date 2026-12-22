@@ -1,0 +1,7 @@
+[Unit]
+Description=Count AWS runner spend and stop before the credits run out
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/notify-failure.env
+ExecStart=/usr/bin/python3 %h/.local/bin/aws-spend-guard.py
+TimeoutStartSec=5min

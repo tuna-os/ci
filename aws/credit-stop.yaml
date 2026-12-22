@@ -1,0 +1,128 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Stops new EC2 machines when the AWS credits are nearly used up. One budget
+  over the whole life of the credits, whose action attaches a deny policy to
+  the RunsOn roles without asking anyone. Decision 0009 in tuna-os/ci.
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Who is told when the stop runs.
+    AllowedPattern: '[^@\s]+@[^@\s]+\.[^@\s]+'
+  CreditTotal:
+    Type: Number
+    MinValue: 1
+    Description: Size of the credits in USD, from Billing > Credits.
+  StopPercent:
+    Type: Number
+    Default: 90
+    MinValue: 1
+    MaxValue: 95
+    Description: >-
+      Stop at this share of the credits. AWS learns of spending up to a day
+      late, so keep at least 10 percent in hand.
+  CreditStart:
+    Type: String
+    Default: 12/01/26 00:00 UTC
+    Description: Count usage from here (MM/DD/YY 00:00 UTC).
+  CreditEnd:
+    Type: String
+    Default: 12/21/27 00:00 UTC
+    Description: Expiry date of the credits (MM/DD/YY 00:00 UTC).
+  LaunchRoleNames:
+    Type: CommaDelimitedList
+    Description: >-
+      Names (not ARNs) of the IAM roles that RunsOn starts machines with.
+
+Resources:
+  DenyLaunch:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Attached by the credit-stop budget. Detach it to go on.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # Launching only: RunsOn must still be able to stop machines.
+          - Sid: NoNewMachines
+            Effect: Deny
+            Action:
+              - ec2:RunInstances
+              - ec2:CreateFleet
+              - ec2:StartInstances
+              - ec2:RequestSpotInstances
+              - ec2:RequestSpotFleet
+            Resource: '*'
+
+  BudgetActionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/*
+      Policies:
+        - PolicyName: attach-only-the-deny-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource: '*'
+                Condition:
+                  ArnEquals:
+                    iam:PolicyARN: !Ref DenyLaunch
+
+  # Usage BEFORE credits: with credits included it reads zero until too late.
+  CreditLifetime:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: tuna-os-credit-lifetime
+        BudgetType: COST
+        TimeUnit: CUSTOM
+        TimePeriod:
+          Start: !Ref CreditStart
+          End: !Ref CreditEnd
+        BudgetLimit:
+          Amount: !Ref CreditTotal
+          Unit: USD
+        CostTypes:
+          IncludeCredit: false
+          IncludeRefund: false
+          IncludeTax: true
+          UseAmortized: false
+          UseBlended: false
+
+  StopLaunches:
+    Type: AWS::Budgets::BudgetsAction
+    Properties:
+      BudgetName: !Ref CreditLifetime
+      ActionType: APPLY_IAM_POLICY
+      ApprovalModel: AUTOMATIC
+      NotificationType: ACTUAL
+      ActionThreshold:
+        Type: PERCENTAGE
+        Value: !Ref StopPercent
+      ExecutionRoleArn: !GetAtt BudgetActionRole.Arn
+      Definition:
+        IamActionDefinition:
+          PolicyArn: !Ref DenyLaunch
+          Roles: !Ref LaunchRoleNames
+      Subscribers:
+        - Type: EMAIL
+          Address: !Ref AlertEmail
+
+Outputs:
+  DenyLaunchPolicy:
+    Description: Policy to detach from the RunsOn roles to start again.
+    Value: !Ref DenyLaunch
