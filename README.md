@@ -95,6 +95,9 @@ and the 2026-12-17 concurrency correction.
   [decision 0004](docs/decisions/0004-runs-on-rollout.md).
 - [docs/decisions/0006-auto-tuning.md](docs/decisions/0006-auto-tuning.md):
   how limits tune themselves, and which ones do.
+- [docs/decisions/0007-runner-groups.md](docs/decisions/0007-runner-groups.md):
+  **start here to choose a runner.** Strengths, weaknesses and measurements of
+  GitHub-hosted, AWS and Konflux, and which jobs suit each.
 - [docs/decisions/0005-where-jobs-run.md](docs/decisions/0005-where-jobs-run.md)
   — what runs on GitHub, AWS and Konflux, and why.
 - [docs/evidence.md](docs/evidence.md) — dated evidence index for

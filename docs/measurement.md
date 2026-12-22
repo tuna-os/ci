@@ -827,14 +827,20 @@ time.
 
 | Chain | Hosted jobs, recent scheduled runs | AWS run | AWS result |
 |---|---|---|---|
-| `hummingbird-x86_64` | 247 min average, 361 longest, 0 of 24 passed | [50961883760](https://github.com/tuna-os/tunaos-packages/actions/runs/50961883760) | pending |
-| `hummingbird-aarch64` | 222 min average, 363 longest, 0 of 24 passed | [50964551098](https://github.com/tuna-os/tunaos-packages/actions/runs/50964551098) | pending |
-| `gnome50-alma10-x86_64` | 176 min average, 360 longest, 2 of 3 passed | [50964694816](https://github.com/tuna-os/tunaos-packages/actions/runs/50964694816) | pending |
-| `gnome50-el10-x86_64` | 141 min average, 360 longest, 0 of 3 passed | [50964679862](https://github.com/tuna-os/tunaos-packages/actions/runs/50964679862) | pending |
+| `hummingbird-x86_64` | 247 min average, 361 longest, 0 of 24 passed | [50961883760](https://github.com/tuna-os/tunaos-packages/actions/runs/50961883760) | Lost its spot machine after 3 h 24 min. 12 packages in 9 minutes, then stuck. $1.28 |
+| `hummingbird-aarch64` | 222 min average, 363 longest, 0 of 24 passed | [50964551098](https://github.com/tuna-os/tunaos-packages/actions/runs/50964551098) | Stopped at 6 hours. 12 packages, then stuck |
+| `gnome50-alma10-x86_64` | 176 min average, 360 longest, 2 of 3 passed | [50964694816](https://github.com/tuna-os/tunaos-packages/actions/runs/50964694816) | Lost its spot machine after 5 h 48 min. About 50 packages in the first hour, then stuck |
+| `gnome50-el10-x86_64` | 141 min average, 360 longest, 0 of 3 passed | [50964679862](https://github.com/tuna-os/tunaos-packages/actions/runs/50964679862) | Stopped at 6 hours. 47 packages, then stuck |
 
-All four AWS runs build commit `fbb39f3ff`. The hosted figures come from
-older commits, so the pilot still needs a hosted run of the same commit
-before a verdict. Still to record: packages built, wall time and cost.
+**No verdict yet.** All four got stuck on `malcontent`, waiting for a server
+that stopped sending. The same happened on hosted runners: at least three
+scheduled jobs since 2026-12-20 lost about 6 hours each. The fix is
+[tunaos-packages#1466](https://github.com/tuna-os/tunaos-packages/pull/1466);
+compare one commit on both after it merges. Each run's first stage is shown; the
+second stages were cancelled. All build commit `fbb39f3ff`.
+
+The three runner groups side by side:
+[decision 0007](decisions/0007-runner-groups.md#the-test).
 
 ## Auto-tuning: before (2026-12-22)
 
