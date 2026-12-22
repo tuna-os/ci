@@ -101,6 +101,8 @@ and the 2026-12-17 concurrency correction.
   [aws/budget-alerts.yaml](aws/budget-alerts.yaml). Machines for every
   repo: [.github/runs-on.yml](.github/runs-on.yml). Rollout order:
   [decision 0004](docs/decisions/0004-runs-on-rollout.md).
+- [docs/decisions/0005-where-jobs-run.md](docs/decisions/0005-where-jobs-run.md)
+  — what runs on GitHub, AWS and Konflux, and why.
 - [docs/evidence.md](docs/evidence.md) — dated evidence index for
   every number and claim in this repo.
 - [docs/build-farm.md](docs/build-farm.md) — Kubernetes build farm
