@@ -44,6 +44,9 @@ and `aws sso login --profile tuna-admin`. Run the steps with
 root session with `aws logout`. This is the owner's step, because it changes who
 can control the account.
 
+On 2026-12-22 the owner chose to run the install as root. The advice above
+stands for everyday work afterwards.
+
 ## Ceiling
 
 At 128 spot vCPUs, eight 16-vCPU machines can run at once: about $77 a day. A
@@ -61,22 +64,31 @@ aws cloudformation describe-stacks --region $R \
   --query 'Stacks[].[StackName,StackStatus,CreationTime]' --output table
 aws service-quotas get-service-quota --region $R --service-code ec2 --quota-code L-34B43A08 --query Quota.Value   # spot vCPUs
 aws service-quotas get-service-quota --region $R --service-code ec2 --quota-code L-1216C47A --query Quota.Value   # on-demand vCPUs
+aws service-quotas list-requested-service-quota-change-history --region $R --service-code ec2 \
+  --query 'RequestedQuotas[].[QuotaCode,DesiredValue,Status]' --output table
+aws ssm describe-parameters --region $R --query 'Parameters[].Name'   # names only, never values
+aws ec2 describe-instances --region $R --filters Name=instance-state-name,Values=pending,running,stopped \
+  --query 'Reservations[].Instances[].[InstanceId,InstanceType,State.Name]' --output table
+aws s3api list-buckets --query "Buckets[?contains(Name, 'runs-on')].Name"
+aws freetier get-account-plan-state --region us-east-1
 aws budgets describe-budgets --account-id "$(aws sts get-caller-identity --query Account --output text)" \
   --query 'Budgets[].[BudgetName,BudgetLimit.Amount,TimeUnit]' --output table
 ```
 
 Every command names its region, so the profile's default region does not
 matter; look in us-east-2 even if the default is us-east-1. Stop if an old
-RunsOn stack is there, and decide about it before step 4. The credit
+RunsOn stack is there, and decide about it before step 4. Stop if the account
+plan is `FREE`: it refuses the machine sizes the builds need. The credit
 balance and the products it covers show in the console, under Billing >
 Credits.
 
 ## 1. Alerts (free)
 
 ```sh
-read -r -p 'Alert email: ' ALERT_EMAIL
+ALERT_EMAIL=   # the owner's address; ask, or reuse the one on an existing budget
+curl -fsSLo /tmp/budget-alerts.yaml https://raw.githubusercontent.com/tuna-os/ci/main/aws/budget-alerts.yaml
 aws cloudformation deploy --region us-east-1 --stack-name tuna-os-budget-alerts \
-  --template-file aws/budget-alerts.yaml \
+  --template-file /tmp/budget-alerts.yaml \
   --parameter-overrides AlertEmail="$ALERT_EMAIL" MonthlyUsageLimit=1300
 ```
 
@@ -106,6 +118,8 @@ read -rs K && printf %s "$K" | aws ssm put-parameter --region us-east-2 \
   --name /runs-on/license-key --type SecureString --value file:///dev/stdin; unset K
 ```
 
+Skip this if step 0 listed `/runs-on/license-key` already: it is the same key.
+
 Undo: `aws ssm delete-parameter --region us-east-2 --name /runs-on/license-key`
 
 ## 4. RunsOn stack (starts costing)
@@ -115,8 +129,8 @@ aws iam get-role --role-name AWSServiceRoleForECS >/dev/null 2>&1 ||
   aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com
 
 T=https://runs-on.s3.eu-west-1.amazonaws.com/cloudformation/template-v3.8.1.yaml
-curl -fsSL "$T" | sha256sum
-# expect dfb1e2404dcc06697dedb78a5c1f08f95871141555ef15ec8f6b6f8e5edff56c, read 2026-12-22
+curl -fsSL "$T" | sha256sum | grep -q '^dfb1e2404dcc06697dedb78a5c1f08f95871141555ef15ec8f6b6f8e5edff56c ' &&
+  echo "template unchanged since 2026-12-22" || echo "STOP: the template changed"
 
 A=$(aws sts get-caller-identity --query Account --output text)
 aws cloudformation create-stack --region us-east-2 --stack-name runs-on \
