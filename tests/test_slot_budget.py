@@ -152,6 +152,87 @@ class SelfHosted(unittest.TestCase):
         self.assertEqual(sb.aggregate(jobs)["org"]["hosted_min"], 20.0)
 
 
+class NeverRan(unittest.TestCase):
+    """Jobs with no runner assigned (skipped, or cancelled while queued)."""
+
+    def check_excluded(self, runner_id):
+        ran = j(0, 10, runner_id=7)
+        ghost = j(0, 59, runner_id=runner_id, time_to_first_step_min=1.0)
+        only_ghost = j(0, 59, run=2, runner_id=runner_id)
+        report = sb.aggregate([ran, ghost, only_ghost])
+        org = report["org"]
+        self.assertEqual((org["peak"], org["p95"]), (1, 1))
+        self.assertEqual(org["hosted_min"], 10.0)
+        self.assertEqual((org["runs"], org["jobs"]), (2, 1))
+        self.assertEqual(org["jobs_per_run_median"], 0.5)
+        self.assertEqual(org["jobs_per_run_p90"], 1)
+        self.assertEqual(org["excluded_no_runner"], 2)
+        self.assertEqual(report["setup_timing"], {})
+        self.assertIn("excluded (no runner assigned): 2", sb.render(report))
+
+    def test_null_runner_id_is_excluded(self):
+        self.check_excluded(None)
+
+    def test_zero_runner_id_is_excluded(self):
+        self.check_excluded(0)
+
+    def test_real_runner_id_is_counted(self):
+        org = sb.aggregate([j(0, 10, runner_id=7), j(5, 15, runner_id=8)])["org"]
+        self.assertEqual((org["peak"], org["jobs"], org["hosted_min"]), (2, 2, 20.0))
+        self.assertEqual(org["excluded_no_runner"], 0)
+
+    def test_record_without_runner_id_key_is_counted_as_before(self):
+        org = sb.aggregate([j(0, 10), j(5, 15)])["org"]
+        self.assertEqual((org["peak"], org["jobs"], org["hosted_min"]), (2, 2, 20.0))
+        self.assertEqual(org["excluded_no_runner"], 0)
+
+    def test_self_hosted_job_is_not_reported_as_excluded(self):
+        org = sb.aggregate([j(0, 10, runner_id=None, labels=["self-hosted"])])["org"]
+        self.assertEqual((org["jobs"], org["excluded_no_runner"]), (0, 0))
+
+    def test_live_jobs_dumps_runner_id_and_conclusion(self):
+        def fake_gh(path, budget_start=None, budget_minutes=0):
+            if "/actions/runs?" in path:
+                return {"workflow_runs": [{"id": 77, "name": "CI"}]}
+            interval = {"started_at": "2026-12-10T10:00:00Z",
+                        "completed_at": "2026-12-10T10:10:00Z"}
+            return {"jobs": [
+                {**interval, "runner_id": 7, "conclusion": "success"},
+                {**interval, "runner_id": None, "conclusion": "cancelled"},
+                {**interval, "runner_id": 0, "conclusion": "skipped"},
+                interval]}
+
+        original_gh, sb.gh = sb.gh, fake_gh
+        try:
+            with tempfile.TemporaryDirectory() as d, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                sb.main(["--repos", "a", "--days", "0", "--dump-jobs",
+                         f"{d}/jobs.jsonl", "--out-json", f"{d}/r.json"])
+                with open(f"{d}/jobs.jsonl") as f:
+                    records = [json.loads(line) for line in f]
+                with open(f"{d}/r.json") as f:
+                    org = json.load(f)["org"]
+        finally:
+            sb.gh = original_gh
+        jobs = [r for r in records if "started_at" in r]
+        self.assertEqual([(r.get("runner_id", "absent"), r.get("conclusion", "absent"))
+                          for r in jobs],
+                         [(7, "success"), (None, "cancelled"), (0, "skipped"),
+                          ("absent", "absent")])
+        self.assertEqual((org["jobs"], org["excluded_no_runner"]), (2, 2))
+
+    def test_status_annotation_shows_excluded_count_or_na(self):
+        report = sb.aggregate([j(0, 10, runner_id=7), j(0, 10, runner_id=None)])
+        notices = sb.render_annotations(report)
+        self.assertLessEqual(len(notices), 8)
+        self.assertIn("title=slot-budget status", notices[-1])
+        self.assertIn("jobs excluded (no runner assigned): 1", notices[-1])
+        del report["org"]["excluded_no_runner"]
+        self.assertIn("jobs excluded (no runner assigned): n/a",
+                      sb.render_annotations(report)[-1])
+        self.assertIn("jobs excluded (no runner assigned): n/a", sb.render(report))
+
+
 class Aggregate(unittest.TestCase):
     def test_jobs_per_run(self):
         jobs = [j(0, 10, run=1), j(0, 10, run=1), j(0, 10, run=1),

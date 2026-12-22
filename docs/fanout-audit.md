@@ -372,9 +372,10 @@ dynamic sizes are marked where the matrix cannot be statically counted.
 
 ## max-parallel cap policy (proposed defaults)
 
-Derived from the 180 cap and the 15% headroom proposal in
-[slot-budget.md](slot-budget.md) (p95 concurrency <= ~153). These are
-starting values to tune with `slot-budget.py` data, not measured optima.
+Derived from the 180 cap and the 15% headroom rule in
+[slot-budget.md](slot-budget.md) (time-weighted p95 concurrency <= 153).
+These are starting values to tune with `slot-budget.py` data, not
+measured optima.
 
 1. **Any matrix that can exceed 8 cells sets `max-parallel`.** No
    matrix runs uncapped.

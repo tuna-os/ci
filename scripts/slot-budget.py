@@ -10,6 +10,10 @@ headroom vs --cap (default 180).
 Self-hosted jobs are excluded from jobs, minutes and concurrency: a job
 is self-hosted if its labels contain 'self-hosted' or its
 runner_group_name is set and not 'GitHub Actions'.
+Hosted jobs that never got a runner (skipped, or cancelled while queued:
+runner_id present but null or 0) are excluded from the same figures and
+from setup timing, and reported as org.excluded_no_runner. Their run is
+still counted. Records with no runner_id key (older dumps) are counted.
 
 Usage: scripts/slot-budget.py [--org tuna-os] [--repos a,b] [--days 7]
                               [--cap 180] [--json] [--max-runs-per-repo N]
@@ -25,7 +29,8 @@ Fetch problems (including truncation by --max-runs-per-repo or by the
 the dump as {"error": "..."} lines and shown in the report as partial.
 Progress goes to stderr.
 Offline input: one JSON object per line with repo, workflow, run_id,
-started_at, completed_at, optional labels (list) and runner_group_name.
+started_at, completed_at, optional labels (list), runner_group_name,
+runner_id and conclusion.
 A run with no hosted jobs may be given as a line with only repo,
 workflow and run_id.
 Exit 2 if any read failed (partial results are still printed).
@@ -59,6 +64,16 @@ def is_hosted(j):
     if "self-hosted" in (j.get("labels") or []):
         return False
     return (j.get("runner_group_name") or HOSTED_GROUP) == HOSTED_GROUP
+
+
+def never_ran(j):
+    """True when the record says no runner was assigned (runner_id null or 0).
+    A record without the key (older dumps) is unknown, so not excluded."""
+    return "runner_id" in j and j["runner_id"] in (None, 0)
+
+
+def used_hosted_slot(j):
+    return is_hosted(j) and not never_ran(j)
 
 
 def has_interval(j):
@@ -111,7 +126,7 @@ def sweep(jobs):
     p95 is time-weighted over the span first start .. last end."""
     ev = []
     for j in jobs:
-        if has_interval(j) and is_hosted(j):
+        if has_interval(j) and used_hosted_slot(j):
             s, e = ts(j["started_at"]), ts(j["completed_at"])
             if e > s:
                 ev += [(s, 1), (e, -1)]
@@ -181,10 +196,10 @@ def aggregate(jobs, cap=180):
     setup = collections.defaultdict(list)
     for j in jobs:
         r = runs[(j["repo"], j.get("workflow", "?"), j["run_id"])]
-        if has_interval(j) and is_hosted(j):
+        if has_interval(j) and used_hosted_slot(j):
             r["jobs"] += 1
             r["min"] += minutes(j)
-        if is_hosted(j) and j.get("time_to_first_step_min") is not None:
+        if used_hosted_slot(j) and j.get("time_to_first_step_min") is not None:
             setup[(j["repo"], j.get("workflow", "?"))].append(j)
 
     def summarize(keys):
@@ -220,6 +235,7 @@ def aggregate(jobs, cap=180):
                   "peak_at": peak_t.isoformat() if peak_t else None,
                   "p95": p95, "headroom": left,
                   "headroom_pct": round(left_pct, 1), "p95_headroom": p95_left,
+                  "excluded_no_runner": sum(is_hosted(j) and never_ran(j) for j in jobs),
                   **summarize(lambda k: True)}
     return out
 
@@ -250,7 +266,8 @@ def render(a):
         f"- cap: {o['cap']}\n- peak concurrent hosted jobs: {o['peak']} "
         f"(at {o['peak_at']})\n- p95 concurrency (time-weighted): {o['p95']}\n"
         f"- headroom at peak: {o['headroom']} slots ({o['headroom_pct']}%)\n"
-        f"- headroom at p95: {o['p95_headroom']} slots",
+        f"- headroom at p95: {o['p95_headroom']} slots\n"
+        f"- jobs excluded (no runner assigned): {or_na(o, 'excluded_no_runner')}",
         table("Per repo", a["repos"]), table("Per workflow", a["workflows"])]
     if a.get("setup_timing"):
         rows = ["### Setup timing by workflow", "",
@@ -346,7 +363,9 @@ def render_annotations(report, run_date=None):
               f"p95 (time-weighted): {or_na(org, 'p95')}; "
               f"headroom at peak: {or_na(org, 'headroom')} slots "
               f"({or_na(org, 'headroom_pct')}%); "
-              f"headroom at p95: {or_na(org, 'p95_headroom')} slots")
+              f"headroom at p95: {or_na(org, 'p95_headroom')} slots; "
+              "jobs excluded (no runner assigned): "
+              f"{or_na(org, 'excluded_no_runner')}")
     notices.append(annotation("slot-budget status", status))
     return notices
 
@@ -460,6 +479,8 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
                    "completed_at": j.get("completed_at"),
                    "labels": j.get("labels"),
                    "runner_group_name": j.get("runner_group_name"),
+                   # Copied only when present: a missing key means unknown.
+                   **{k: j[k] for k in ("runner_id", "conclusion") if k in j},
                    **job_timing(j)}
 
 
