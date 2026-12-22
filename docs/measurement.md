@@ -595,6 +595,8 @@ table: [slot-budget.md](slot-budget.md). No after-numbers exist yet;
 fill them with `scripts/slot-budget.py --org tuna-os --days 7`.
 The table is filled from the `slot-budget` workflow's artifact
 (`workflow_dispatch` or the weekly run).
+A provisional one-day measurement is in
+[Complete-window result 2026-12-22](slot-budget.md#complete-window-result-2026-12-22-run-50947443075).
 
 ## Wait-polling and evidence-payload baseline (issue #32)
 

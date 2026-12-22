@@ -10,14 +10,17 @@ It did not include Tavern; Tavern's jobs/run comes from the later
 runner-minutes are partial-sample sums, not seven-day totals.
 Concurrency figures are observations from the capped sample, not
 complete org-wide measurements.
+A later run covered a complete one-day window; see
+[Complete-window result 2026-12-22](#complete-window-result-2026-12-22-run-50947443075).
+Its figures are provisional.
 The table is filled from the `slot-budget` workflow (`workflow_dispatch`
 or the weekly Monday run). Markdown, JSON, and job-detail reports are
 uploaded as the `slot-budget` artifact on each run and retained for 90
 days. The run date and Actions run ID identify each report.
 Headline figures are also published as run annotations: per-repo jobs/run
 and hosted runner-minutes, setup timing, and the sampled repositories'
-concurrency (cap, peak and its time, time-weighted p95, headroom) with the
-read-error count. They are readable without authentication through the public
+concurrency (cap, peak and its time, time-weighted p95, headroom, and jobs
+excluded because no runner was assigned) with the read-error count. They are readable without authentication through the public
 [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
 
 ## Principle
@@ -44,19 +47,33 @@ pattern; marlin-vm, desktop-proofs) can justify separate runners: each
 needs its own compositor/display on a 4 vCPU standard runner.
 
 Condition: shards stay only while complete concurrency measurements
-show the peak is under the cap with headroom. **Proposal:**
-15% headroom, i.e. p95 concurrency <= ~153 of 180.
+show concurrency is under the cap with headroom. **Working rule**
+(adopted 2026-12-22): 15% headroom, i.e. time-weighted p95 concurrency
+<= 153 of 180.
+
+Decision, 2026-12-22, on the
+[complete-window result](#complete-window-result-2026-12-22-run-50947443075):
+
+- **The gate is not met** (p95 170). No new matrix shards in any lane,
+  GUI or not, until a complete run made with the runner-assignment fix
+  shows p95 <= 153.
+- **Existing GUI shards stay for now** (tuna-desktop gtk-shell and
+  journey, the #2052 pattern). The current figure is provisional, and
+  [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md) records their wall-time
+  gain. Review them if the corrected run still shows p95 above 153.
+- **Non-GUI long jobs** keep the order above: internal parallelism, then
+  a larger or self-hosted runner, then shards.
+- **First place to look for savings:** tuna-desktop, with the largest
+  share of sampled runner-minutes and a median of 39 jobs/run.
 
 Finding, 2026-12-21 (partial observed sample): the sample's
 time-weighted p95 was 84 and its observed peak was 179 of 180 at
 2026-12-21T03:49:15Z. Because concurrency was calculated from capped
 repository samples, these figures may omit concurrent jobs and do not
-establish org-wide p95, peak, or headroom. They do not establish whether
-current GUI shards may stay or whether new shards are safe; defer that
-decision until concurrency is measured from complete data. After slot
-savings from ci#17 and ci#20-#24, first places to investigate are the
-largest sampled repo p90 fan-outs: tuna-desktop (50 jobs/run) and
-escape-hatch (47 jobs/run; PR workflow p90 49, median 47).
+establish org-wide p95, peak, or headroom; the decision above does not
+use them. The largest sampled repo p90 fan-outs were tuna-desktop
+(50 jobs/run) and escape-hatch (47 jobs/run; PR workflow p90 49,
+median 47).
 
 ## Slot-saving work relevant to GUI lanes
 
@@ -92,14 +109,58 @@ The separate 2026-12-17 wall-time baseline is recorded in
 hosted runner-minute sample. "After" cells are empty: no after-numbers
 exist yet.
 
+## Complete-window result 2026-12-22 (run 50947443075)
+
+Source: public annotations of
+[`slot-budget` run 50947443075](https://github.com/tuna-os/ci/actions/runs/50947443075),
+dispatched on `main` at ce2e4d9 on 2026-12-22 01:44 UTC with `days=1`,
+`max_runs_per_repo=0`, `budget_minutes=70`. Status: partial: no;
+truncated: no; read errors: 0. The job took about 1h 5m, close to the
+70-minute budget.
+
+**Provisional.** A peak above the cap means the figure may include jobs
+that held no slot. A suspected cause, not a proven one, is that the script
+counted jobs that never got a runner (skipped, or cancelled while still
+queued) as hosted. The script now excludes them, but this run predates
+that fix, so its peak, p95, jobs/run and runner-minutes stand only until a
+run with the fix replaces them.
+
+Concurrency (nine sampled repositories, not org-wide):
+
+| cap | peak | time-weighted p95 | headroom at peak | headroom at p95 |
+|---:|---|---:|---|---|
+| 180 | 225 at 2026-12-21T23:36:27Z | 170 | -45 slots (-25.0%) | 10 slots |
+
+Per repo:
+
+| repo | runs | jobs/run median | jobs/run p90 | hosted runner-min |
+|---|---:|---:|---:|---:|
+| Tavern | 257 | 1 | 3 | 287.6 |
+| escape-hatch | 479 | 1 | 42 | 6390.3 |
+| gtk-office-suite | 499 | 3 | 11 | 6194.4 |
+| installer | 1159 | 3 | 12 | 6152.9 |
+| spindle | 74 | 3 | 17 | 1525.5 |
+| tuna-desktop | 559 | 39 | 50 | 58100.7 |
+| tuna-mail | 74 | 1 | 6 | 841.4 |
+| tunaOS | 966 | 2 | 10 | 25486.3 |
+| tunaos-packages | 691 | 4 | 11 | 17612.1 |
+
+These are not "after" numbers for the [slot budget](#slot-budget) table.
+They cover a different window and sampling from its "before" rows and do
+not measure any one change. What the fetch leaves out is listed under
+[Complete-window concurrency](#complete-window-concurrency).
+
 ## Remaining
 
 - Record after-numbers once ci#17 and ci#20-#24 land.
-- Track per-candidate internal-parallelism, larger-runner or self-hosted
-  trials in ci#25.
-- Record Tavern's hosted runner-minutes (its jobs/run is measured).
-- Run the [complete-window concurrency](#complete-window-concurrency)
-  measurement and use it for the GUI-lane headroom gate.
+- Record per-candidate internal-parallelism, larger-runner or self-hosted
+  trials in [sharding-candidates.md](sharding-candidates.md) and the
+  per-repo issues listed there (ci#25 is closed).
+- Repeat the [complete-window run](#complete-window-concurrency) with the
+  runner-assignment fix, then re-apply the headroom gate.
+
+Tavern's hosted runner-minutes are now recorded for the 2026-12-22 window
+(287.6, provisional). The gap in its older table row stays.
 
 ## Complete-window concurrency
 
@@ -154,4 +215,5 @@ as truncated in the same way. The hourly step is skipped when
 It reports per-repo/workflow runs, hosted jobs, jobs/run (median, p90),
 hosted runner-minutes, org-wide peak concurrency with its timestamp,
 p95 concurrency and headroom vs `--cap 180`. Self-hosted jobs are
-excluded. Offline: `--jobs-file jobs.jsonl`.
+excluded, as are jobs that never got a runner (`runner_id` null or 0),
+whose count is reported. Offline: `--jobs-file jobs.jsonl`.
