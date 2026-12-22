@@ -1,6 +1,7 @@
 {
   "org": "tuna-os",
   "credit_usd": 1000,
+  "monthly_budget_usd": 100,
   "stop_percent": 85,
   "must_last_until": "2027-06-22",
   "credits_expire": "2027-12-21",

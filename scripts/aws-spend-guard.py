@@ -8,7 +8,8 @@ Each run:
   1. lists the live RunsOn machines from GitHub, repository by repository;
   2. adds (machines x hours since the last run x price) to a running total;
   3. warns if, at the recent pace, the credits end before the planned date;
-  4. at the stop level, or shortly before the credits expire, deletes every
+  4. warns if the month is heading over the monthly budget, or is over it;
+  5. at the stop level, or shortly before the credits expire, deletes every
      repository variable that sends jobs to AWS. Jobs then use GitHub-hosted
      runners. Jobs already running are left to finish.
 
@@ -119,7 +120,35 @@ def switches(org, repo):
 
 
 def spent(state):
-    return state["spent_before"] + sum(state["days"].values())
+    return (state["spent_before"] + sum(state["days"].values())
+            + sum(state.get("corrections", {}).values()))
+
+
+def judge_month(cfg, state, now):
+    """This month so far, and where it ends at the recent pace."""
+    month = now.strftime("%Y-%m")
+    used = sum(v for d, v in state["days"].items() if d.startswith(month))
+    used += state.get("corrections", {}).get(month, 0.0)
+    if state["started"].startswith(month):
+        used += state["spent_before"]
+    end = dt.datetime(now.year + now.month // 12, now.month % 12 + 1, 1,
+                      tzinfo=UTC)
+    left = (end - now).total_seconds() / 86400
+    per_day, budget = pace(state, now), cfg["monthly_budget_usd"]
+    forecast = used + per_day * left
+    over = warn = None
+    if used > budget:
+        over = (f"This month is over budget: about ${used:,.0f} of "
+                f"${budget:,.0f} used, with {left:.0f} days to go. At "
+                f"${per_day:,.0f} a day it ends near ${forecast:,.0f}. "
+                "Nothing is turned off for this.")
+    elif forecast > budget:
+        warn = (f"This month is heading for about ${forecast:,.0f}, over the "
+                f"${budget:,.0f} budget. Used so far: ${used:,.0f}, now "
+                f"${per_day:,.0f} a day. To stay inside, spend at most "
+                f"${(budget - used) / max(left, 1):,.0f} a day.")
+    return {"spent": used, "budget": budget, "forecast": forecast,
+            "over": over, "warn": warn}
 
 
 def add_spend(state, now, per_hour, fixed_per_day):
@@ -173,7 +202,7 @@ def judge(cfg, state, now):
                 f"${used:,.0f}.")
     return {"spent": used, "per_day": per_day, "stop_at": stop_at,
             "reaches_stop": empty.date().isoformat(), "stop": stop,
-            "warn": warn}
+            "warn": warn, "month": judge_month(cfg, state, now)}
 
 
 def notify(title, text, urgent=False):
@@ -188,11 +217,12 @@ def notify(title, text, urgent=False):
     urllib.request.urlopen(req, timeout=20).close()
 
 
-def once_a_day(state, kind, now):
-    today = now.date().isoformat()
-    if state["alerts"].get(kind) == today:
+def once_a_day(state, kind, now, days=1):
+    """True if this alert was not sent in the last `days` days."""
+    last = state["alerts"].get(kind)
+    if last and (now.date() - dt.date.fromisoformat(last)).days < days:
         return False
-    state["alerts"][kind] = today
+    state["alerts"][kind] = now.date().isoformat()
     return True
 
 
@@ -277,6 +307,11 @@ def check(cfg, state, now, dry=False):
                           if prices else ""), urgent=True)
     elif result["warn"] and once_a_day(state, "pace", now):
         tell("AWS credits will not last", result["warn"])
+    month, name = result["month"], now.strftime("%Y-%m")
+    if month["over"] and once_a_day(state, f"over {name}", now, 7):
+        tell("AWS is over this month's budget", month["over"])
+    elif month["warn"] and once_a_day(state, f"heading over {name}", now, 3):
+        tell("AWS is heading over this month's budget", month["warn"])
     save(state)
     return ok, result
 
@@ -314,7 +349,10 @@ def main(argv=None):
             notify("AWS spend guard is broken", repr(e), urgent=True)
         sys.exit(f"cannot read config or state: {e!r}")
     if a.set_spent is not None:
-        state["spent_before"] += a.set_spent - spent(state)
+        # Kept apart from the days, so that it does not distort the pace.
+        fixes = state.setdefault("corrections", {})
+        month = now.strftime("%Y-%m")
+        fixes[month] = fixes.get(month, 0.0) + a.set_spent - spent(state)
         write_state(state)
     elif a.resume:
         if judge(cfg, state, now)["stop"]:
