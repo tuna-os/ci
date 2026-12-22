@@ -1,0 +1,75 @@
+name: Konflux RPM bench
+# Could an AWS spot machine take over part of Konflux's queue of Utah package
+# builds? Builds the same 32 packages, many at once, on different disks. It
+# publishes nothing. By hand only: it starts AWS machines, so it must never get
+# a pull_request trigger. One dispatch costs about $0.50.
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: konflux-rpm-bench
+  cancel-in-progress: false
+jobs:
+  bench:
+    name: ${{ matrix.name }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: runs-on=${{ github.run_id }}-${{ strategy.job-index }}/runner=bst-amd64${{ matrix.family }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Local NVMe disk, more and more builds at once.
+          - {name: "nvme 8", family: "/family=m6id+m7id", mode: disk, parallel: 8}
+          - {name: "nvme 16", family: "/family=m6id+m7id", mode: disk, parallel: 16}
+          # The pool's normal network disk (500 MB/s): build folders on it,
+          # then in memory.
+          - {name: "gp3 16", family: "", mode: disk, parallel: 16}
+          - {name: "gp3 ram 16", family: "", mode: ram, parallel: 16}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Pick the work disk
+        run: |
+          set -euo pipefail
+          lsblk -o NAME,SIZE,MODEL,MOUNTPOINTS
+          dev=$(lsblk -dpno NAME,MODEL | awk '/Instance Storage/{print $1; exit}')
+          dir=/bench
+          if [ -n "$dev" ]; then
+            at=$(lsblk -no MOUNTPOINTS "$dev" | sed '/^$/d' | head -1)
+            if [ -n "$at" ]; then
+              dir=$at/bench
+            else
+              sudo mkfs.xfs -q "$dev"
+              sudo mkdir -p /bench
+              sudo mount "$dev" /bench
+            fi
+          fi
+          sudo mkdir -p "$dir"
+          df -h "$dir"
+          echo "DIR=$dir" >> "$GITHUB_ENV"
+      - name: Bench
+        env:
+          MODE: ${{ matrix.mode }}
+          PARALLEL: ${{ matrix.parallel }}
+          # Built by Konflux at home on 2026-12-22, so there is a time to
+          # compare with.
+          PACKAGES: >-
+            xdg-dbus-proxy libevdev libgexiv2 libthai nautilus-python waypipe libgweather
+            libtevent volume_key osinfo-db-tools libsoup3 flac gnome-bluetooth
+            glib-networking libmbim openpgm gum iw libxcvt enchant2 libxmlb libnvme ppp
+            xrefresh libfreeaptx upower hunspell liboping libgtop2 libglvnd rest libgda
+        run: |
+          set -euo pipefail
+          read -ra packages <<<"$PACKAGES"
+          sudo scripts/konflux-rpm-bench.sh "$DIR" "$MODE" "$PARALLEL" "${packages[@]}" | tee out.txt
+      - name: Summary
+        if: always()
+        run: |
+          sed -n 's/^BENCH //p' out.txt >> "$GITHUB_STEP_SUMMARY"
+          for f in "$DIR"/out/*.log; do
+            grep -q '^PHASE build' "$f" || { echo "== $f"; tail -15 "$f"; }
+          done
