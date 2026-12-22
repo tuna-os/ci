@@ -906,6 +906,14 @@ What we learned:
   calls. All tools of one account share one limit, and it ran out at 16:06 UTC.
   Measure a few times a day, not continuously.
 
+The first real seed run stored 188 of 191 sources in 4 minutes. Two GitLab
+hosts (`invent.kde.org`, `gitlab.freedesktop.org`) refused GitHub's runners with
+HTTP 403, and one upload failed.
+
+At 16:38 UTC, before the tunaOS changes were merged, 181 hosted jobs ran and 873
+waited (median 15 minutes, longest 163). 147 of those were Tuna PR images and 80
+were Icefish. AWS ran 2 and had none waiting. At home nothing waited at 16:10.
+
 The effect on waits is still to be measured, with the same scripts over the same
 8 hours of a working day.
 
