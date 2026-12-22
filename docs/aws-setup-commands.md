@@ -53,8 +53,8 @@ stands for everyday work afterwards.
 At 128 spot vCPUs, eight 16-vCPU machines can run at once: about $77 a day. A
 job that loses its spot machine reruns on on-demand capacity; at 32 on-demand
 vCPUs that adds at most two machines, about $50 a day. So the most the quotas
-allow is about $127 a day. Budgets only send mail: **the quotas are the only
-hard limit.** Quotas that are already higher stay higher: this account had 64
+allow is about $127 a day. The budgets in step 1 only send mail; what stops
+spending is the [credit stop](#credit-stop) and the spend guard. Quotas that are already higher stay higher: this account had 64
 on-demand vCPUs, so its ceiling is about $177 a day.
 
 ## 0. Look first (read only)
@@ -98,6 +98,37 @@ aws cloudformation deploy --region us-east-1 --stack-name tuna-os-budget-alerts 
 command as the plan grows.
 
 Undo: `aws cloudformation delete-stack --region us-east-1 --stack-name tuna-os-budget-alerts`
+
+## Credit stop
+
+Two independent stops ([decision 0009](decisions/0009-credit-limit.md)).
+
+**Spend guard**, on karnataka, no AWS sign-in needed. The config holds the
+size of the credits, so it stays out of this repository.
+
+```sh
+install -m 755 scripts/aws-spend-guard.py ~/.local/bin/
+install -m 600 aws/spend-guard/config.example.json ~/.config/aws-spend-guard.json   # then edit it
+cp aws/spend-guard/aws-spend-guard.{service,timer} ~/.config/systemd/user/
+aws-spend-guard.py --init <USD spent so far>
+systemctl --user daemon-reload && systemctl --user enable --now aws-spend-guard.timer
+```
+
+**AWS credit stop.** Not applied yet. First find the roles RunsOn starts
+machines with; the runner machines' own role is not one of them:
+
+```sh
+aws cloudformation list-stack-resources --region us-east-2 --stack-name runs-on \
+  --query "StackResourceSummaries[?ResourceType=='AWS::IAM::Role'].[LogicalResourceId,PhysicalResourceId]" --output table
+aws cloudformation deploy --region us-east-1 --stack-name tuna-os-credit-stop \
+  --template-file aws/credit-stop.yaml --capabilities CAPABILITY_IAM \
+  --parameter-overrides AlertEmail="$ALERT_EMAIL" CreditTotal=<USD> LaunchRoleNames=<name,name>
+```
+
+Then prove that it can stop: attach the `DenyLaunchPolicy` output to the role
+by hand, start one small AWS job, see that no machine starts, and detach it.
+
+Undo: `aws cloudformation delete-stack --region us-east-1 --stack-name tuna-os-credit-stop`
 
 ## 2. Quotas (free)
 

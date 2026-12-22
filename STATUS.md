@@ -41,6 +41,10 @@ test results), which builds on
   ([results](docs/decisions/0007-runner-groups.md#results-on-2026-12-22)).
 - **Not on AWS:** Utah packages
   ([decision 0008](docs/decisions/0008-konflux-overflow-on-aws.md)).
+- **Credit limit:** a guard on karnataka counts spend every 10 minutes, turns
+  the AWS switches off at 85% of the credits and warns if they will not last
+  until 2027-06-22. The second stop, inside AWS, is written but **not applied
+  yet** ([decision 0009](docs/decisions/0009-credit-limit.md)).
 - A new dispatch of a chain on `main` cancels the run of that chain in progress.
 - Fork pull requests never run on AWS.
 
