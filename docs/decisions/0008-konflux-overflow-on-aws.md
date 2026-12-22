@@ -162,7 +162,8 @@ logs we could read, that took 4 to 5 seconds on AWS.
 - **The first machine had no factory packages.** Its 29 builds were run again.
   `gtk4` and `python-pydantic` had failed. Of the other 27, 11 gave the same
   cache key again and 14 another one, so the dependencies of those probably
-  differed. `libglvnd` could not be built again (below).
+  differed. `libglvnd` could not be built again (below), and `jpegxl` was still
+  building when this was written.
 - **`mozjs140` filled its 8 GiB** and failed. It builds on disk now.
 - **`libglvnd` fails everywhere, not only on AWS.** GitLab compressed its
   archive anew, so its checksum changed. The files are those of the git tag. Of 41
