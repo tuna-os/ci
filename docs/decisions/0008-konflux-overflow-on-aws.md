@@ -1,9 +1,9 @@
 # 0008 — Should Utah's packages overflow from Konflux to AWS?
 
-- **Status:** 2026-12-22: James decided to try the overflow, and to roll it out
-  if it works and fits the budget. It is built but not switched on: see
-  [The overflow machine](#the-overflow-machine). bihar builds small packages in
-  memory since 13:48 UTC ([cluster#90](https://github.com/tuna-os/cluster/pull/90)).
+- **Status:** 2026-12-22: **on.** The trial passed: see [Trial](#trial-2026-12-22).
+  bihar builds small packages in memory since 13:48 UTC
+  ([cluster#90](https://github.com/tuna-os/cluster/pull/90)), and 94 more since
+  19:21 ([cluster#101](https://github.com/tuna-os/cluster/pull/101)).
 - **Question from James:** can Konflux scale out on AWS, if that is cheaper or
   faster?
 
@@ -98,8 +98,8 @@ $0.34 to $0.40 an hour) that joins the home cluster as node `aws-utah`.
   wait, at most 3 times a day. It lends the queue 16 slots while the machine is
   Ready and takes them back when nothing waits or the machine is in its last 70
   minutes. An idle machine ends itself after 15 minutes.
-- **Every package builds in memory there**, up to 8 GB each, except
-  `linux-firmware` and `webkitgtk`.
+- **Every package builds in memory there**, up to 8 GiB each, except
+  `intel-media-driver-free`, `linux-firmware`, `mozjs140` and `webkitgtk`.
 - **It loads the factory packages before it joins:** the same image as the home
   machines (2,950 packages, published on 2026-12-12), checked by checksum and kept
   in memory. The first trial machine lacked them, so `gtk4` and `python-pydantic`
@@ -117,6 +117,62 @@ after an hour.
 
 **When AWS takes the machine back**, its builds fail and need a new run.
 
+## Trial (2026-12-22)
+
+**Rule:** keep it if AWS and bihar together finish at least twice as many
+packages an hour as bihar alone, for $5 at most.
+
+bihar alone finished about 21 in the hour to 18:15 UTC, so the target was 42. From
+18:34 to 19:22 UTC, 48 minutes:
+
+| Machine | At once | New packages | Repeats for the tests below |
+|---|---:|---:|---:|
+| AWS | 16 | 49 | 41 |
+| bihar | 5, then 3 | 6 | 3 |
+| karnataka | 3 | 23 | 20 |
+
+AWS and bihar finished 55 new packages, about 69 an hour, while nearly half of the
+AWS builds were repeats. Cost: under $1 for 65 minutes of machine time. The
+machine joins about 70 seconds after its job starts, 52 of them for the factory
+packages. Its processor is the limit (106%), not its memory (25 to 43%).
+
+### Cold and warm
+
+Median seconds of the builds that succeeded, on AWS and karnataka (one warm run
+on bihar took 707). "Whole" includes the clone and the waits between steps.
+
+| Run | Builds | Whole | Build task |
+|---|---:|---:|---:|
+| First build | 24 | 288 | 222 |
+| The same 24 again | 24 | 150 | 120 |
+| First build with #1598 | 12 | 250 | 224 |
+| 11 of them again with #1598 | 11 | 66 | 25 |
+
+A warm build without #1598 still installs the whole build root, only to compute
+the key of the result it then reuses. #1598 looks the result up first. In the two
+logs we could read, that took 4 to 5 seconds on AWS.
+
+- **AWS gains less than karnataka:** a warm run took 104 seconds there and 39 on
+  karnataka, next to the cache.
+- **`gvfs` and `libcdio-paranoia` took as long as without #1598** (157 and 148
+  seconds). Their logs were deleted before we looked, so the cause is not known.
+
+### What went wrong
+
+- **The first machine had no factory packages.** Its 29 builds were run again.
+  `gtk4` and `python-pydantic` had failed. Of the other 27, 11 gave the same
+  cache key again and 14 another one, so the dependencies of those probably
+  differed. `libglvnd` could not be built again (below).
+- **`mozjs140` filled its 8 GiB** and failed. It builds on disk now.
+- **`libglvnd` fails everywhere, not only on AWS.** GitLab compressed its
+  archive anew, so its checksum changed. The files are those of the git tag. Of 41
+  GitLab archives, `evtest`, `libglvnd`, `libmbim`, `plymouth` and `wireplumber`
+  no longer match.
+- **A build counted twice.** A PipelineRun made by hand must not carry the
+  annotation `kueue.konflux-ci.dev/requests-konflux-utah-packages`: Kueue adds
+  its own, and the run then needs two free slots. The label
+  `tuna-os/urgent: "true"` puts it first.
+
 ## Next
 
 1. Compare builds per hour in the next full rebuild. 42 packages that stayed
@@ -125,6 +181,7 @@ after an hour.
    13:15 UTC, because the builds kept its SSDs 93% busy (cluster#89). Raise
    that again only if the disk load drops.
 2. Ask upstream whether mock's root cache can be off for these builds.
-3. Trial of the overflow machine: one machine, 4 hours and $5 at most, on the same
-   rebuild as bihar. Keep it if both together build at least twice as many
-   packages an hour as bihar alone.
+3. Merge [utah-packages#1598](https://github.com/projectbluefin/utah-packages/pull/1598)
+   when the current rebuild is done. It changes the build scripts, so it rebuilds
+   every package once.
+4. Update five recorded checksums upstream (see the trial).
