@@ -116,10 +116,11 @@ def start(config):
     if busy():
         return False
     kubeconfig = os.environ.get("KUBECONFIG", str(HOME / ".kube/config"))
+    # k3s otherwise reads the server's own config, which only root may.
     secrets = {
         "TS_AUTHKEY": tailscale_key(config),
-        "K3S_JOIN": run("k3s", "token", "create", "--kubeconfig", kubeconfig, "--ttl", "1h",
-                        "--description", "konflux aws node").strip().splitlines()[-1],
+        "K3S_JOIN": run("env", "K3S_CONFIG_FILE=/dev/null", "k3s", "token", "create", "--kubeconfig", kubeconfig,
+                        "--ttl", "1h", "--description", "konflux aws node").strip().splitlines()[-1],
         "K3S_SERVER": config["k3s_server"],
     }
     for name, value in secrets.items():  # on stdin: arguments show in ps
