@@ -59,9 +59,9 @@ jobs:
           # compare with.
           PACKAGES: >-
             xdg-dbus-proxy libevdev libgexiv2 libthai nautilus-python waypipe libgweather
-            libtevent volume_key osinfo-db-tools libsoup3 flac gnome-bluetooth glib-
-            networking libmbim openpgm gum iw libxcvt enchant2 libxmlb libnvme ppp xrefresh
-            libfreeaptx upower hunspell liboping libgtop2 libglvnd rest libgda
+            libtevent volume_key osinfo-db-tools libsoup3 flac gnome-bluetooth
+            glib-networking libmbim openpgm gum iw libxcvt enchant2 libxmlb libnvme ppp
+            xrefresh libfreeaptx upower hunspell liboping libgtop2 libglvnd rest libgda
         run: |
           set -euo pipefail
           read -ra packages <<<"$PACKAGES"
