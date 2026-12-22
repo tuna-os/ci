@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Spending alerts for the tuna-os AWS account. Creates two AWS Budgets and
+  nothing else. Alerts only: neither budget stops anything.
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Where the alerts go.
+    AllowedPattern: '[^@\s]+@[^@\s]+\.[^@\s]+'
+  MonthlyUsageLimit:
+    Type: Number
+    MinValue: 1
+    Description: >-
+      Planned AWS usage per month in USD, counted before credits. Update the
+      stack when the plan changes.
+
+Resources:
+  # Counts usage BEFORE credits. A budget that includes credits reads about
+  # zero until the credits are gone, which is too late to slow down.
+  MonthlyUsage:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: tuna-os-usage-before-credits
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyUsageLimit
+          Unit: USD
+        CostTypes:
+          IncludeCredit: false
+          IncludeRefund: false
+          IncludeTax: true
+          UseAmortized: false
+          UseBlended: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 50
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+  # Counts what the card would really pay: usage minus credits. Above $1
+  # means the credits ran out, expired, or do not cover something.
+  OutOfPocket:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: tuna-os-charged-to-card
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: 5
+          Unit: USD
+        CostTypes:
+          IncludeCredit: true
+          IncludeRefund: true
+          IncludeTax: true
+          UseAmortized: false
+          UseBlended: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 1
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail

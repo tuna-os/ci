@@ -95,6 +95,10 @@ and the 2026-12-17 concurrency correction.
 - [docs/pricing.md](docs/pricing.md) — Hetzner/OVH/AWS vs owned
   hardware pricing summary (2026-12-17); full report with sources:
   [docs/pricing-full-2026-12-17.md](docs/pricing-full-2026-12-17.md).
+- [docs/runs-on-aws.md](docs/runs-on-aws.md) — AWS runners for trusted
+  heavy jobs through [RunsOn](https://runs-on.com), free for open source:
+  what moves, prices, install steps, trust rules, pilot. Spending alerts:
+  [aws/budget-alerts.yaml](aws/budget-alerts.yaml). Not installed yet.
 - [docs/evidence.md](docs/evidence.md) — dated evidence index for
   every number and claim in this repo.
 - [docs/build-farm.md](docs/build-farm.md) — Kubernetes build farm
