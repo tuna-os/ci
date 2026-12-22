@@ -67,7 +67,13 @@ class Annotations(unittest.TestCase):
                     "runs": 3,
                     "jobs_per_run_median": 2,
                     "jobs_per_run_p90": 4,
+                    "hosted_min": 12.5,
                 }
+            },
+            "org": {
+                "cap": 180, "peak": 171, "peak_at": "2026-12-10T10:05:00+00:00",
+                "p95": 84, "headroom": 9, "headroom_pct": 5.0,
+                "p95_headroom": 96,
             },
             "setup_timing": setup_timing,
             "errors": ["partial results"],
@@ -86,7 +92,9 @@ class Annotations(unittest.TestCase):
         for notice in notices:
             self.assertLessEqual(len(notice), sb.MAX_ANNOTATION_LENGTH)
         repos_notice = next(n for n in notices if "title=slot-budget repos" in n)
-        self.assertIn("Tavern | 3 | 2 | 4", repos_notice)
+        self.assertIn("repo | runs | jobs/run median | jobs/run p90 "
+                      "| hosted runner-min%0A", repos_notice)
+        self.assertIn("Tavern | 3 | 2 | 4 | 12.5", repos_notice)
         setup_notices = [n for n in notices if "title=slot-budget setup timing" in n]
         self.assertGreater(len(setup_notices), 1)
         self.assertTrue(any("%25" in n and "%0A" in n for n in setup_notices))
@@ -94,6 +102,29 @@ class Annotations(unittest.TestCase):
         self.assertRegex(status_notice, r"Run date: \d{4}-\d{2}-\d{2}")
         self.assertIn("partial: yes", status_notice)
         self.assertIn("truncated: yes", status_notice)
+        self.assertIn("read errors (incl. truncation): 1", status_notice)
+        self.assertIn("sampled repositories only, not org-wide", status_notice)
+        self.assertIn("cap: 180; peak: 171 at 2026-12-10T10:05:00+00:00; "
+                      "p95 (time-weighted): 84; "
+                      "headroom at peak: 9 slots (5.0%25); "
+                      "headroom at p95: 96 slots", status_notice)
+
+    def test_missing_org_and_hosted_min_print_na(self):
+        notices = sb.render_annotations({
+            "repos": {"a": {"runs": 3, "jobs_per_run_median": 2,
+                            "jobs_per_run_p90": 4}},
+            "errors": [],
+        }, run_date="2026-12-21")
+        self.assertIn("a | 3 | 2 | 4 | n/a", notices[0])
+        self.assertIn("read errors (incl. truncation): 0", notices[-1])
+        self.assertIn("cap: n/a; peak: n/a at n/a; p95 (time-weighted): n/a; "
+                      "headroom at peak: n/a slots (n/a%25); "
+                      "headroom at p95: n/a slots", notices[-1])
+
+    def test_no_jobs_prints_na_for_peak_time(self):
+        notices = sb.render_annotations(sb.aggregate([]))
+        self.assertIn("peak: 0 at n/a;", notices[-1])
+        self.assertIn("read errors (incl. truncation): n/a", notices[-1])
 
 
 class WorkflowPermissions(unittest.TestCase):

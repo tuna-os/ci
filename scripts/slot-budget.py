@@ -268,13 +268,20 @@ def annotation(title, message):
     return f"::notice title={title}::{encoded}"
 
 
+def or_na(mapping, key):
+    """Value for key, or 'n/a' (never 0) when it is missing or None."""
+    value = mapping.get(key)
+    return "n/a" if value is None else value
+
+
 def render_annotations(report, run_date=None):
     """Render compact check-run notices, reserving room for status."""
-    repos = ["repo | runs | jobs/run median | jobs/run p90"]
+    repos = ["repo | runs | jobs/run median | jobs/run p90 | hosted runner-min"]
     for repo, values in sorted(report.get("repos", {}).items()):
         repos.append(f"{repo} | {values['runs']} "
                      f"| {values['jobs_per_run_median']} "
-                     f"| {values['jobs_per_run_p90']}")
+                     f"| {values['jobs_per_run_p90']} "
+                     f"| {or_na(values, 'hosted_min')}")
     notices = [annotation("slot-budget repos", "\n".join(repos))]
 
     title = "slot-budget setup timing"
@@ -325,8 +332,18 @@ def render_annotations(report, run_date=None):
     errors = report.get("errors", [])
     partial = bool(errors or report.get("partial_reason"))
     date = run_date or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    org = report.get("org") or {}
+    read_errors = len(errors) if "errors" in report else "n/a"
     status = (f"Run date: {date}; partial: {'yes' if partial else 'no'}; "
-              f"truncated: {'yes' if truncated else 'no'}")
+              f"truncated: {'yes' if truncated else 'no'}; "
+              f"read errors (incl. truncation): {read_errors}\n"
+              "Hosted concurrency (sampled repositories only, not org-wide): "
+              f"cap: {or_na(org, 'cap')}; "
+              f"peak: {or_na(org, 'peak')} at {or_na(org, 'peak_at')}; "
+              f"p95 (time-weighted): {or_na(org, 'p95')}; "
+              f"headroom at peak: {or_na(org, 'headroom')} slots "
+              f"({or_na(org, 'headroom_pct')}%); "
+              f"headroom at p95: {or_na(org, 'p95_headroom')} slots")
     notices.append(annotation("slot-budget status", status))
     return notices
 

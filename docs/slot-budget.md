@@ -14,8 +14,10 @@ The table is filled from the `slot-budget` workflow (`workflow_dispatch`
 or the weekly Monday run). Markdown, JSON, and job-detail reports are
 uploaded as the `slot-budget` artifact on each run and retained for 90
 days. The run date and Actions run ID identify each report.
-Headline per-repo jobs/run and setup-timing figures are also published as
-run annotations, readable without authentication through the public
+Headline figures are also published as run annotations: per-repo jobs/run
+and hosted runner-minutes, setup timing, and the sampled repositories'
+concurrency (cap, peak and its time, time-weighted p95, headroom) with the
+read-error count. They are readable without authentication through the public
 [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
 
 ## Principle
@@ -96,6 +98,25 @@ exist yet.
 - Track per-candidate internal-parallelism, larger-runner or self-hosted
   trials in ci#25.
 - Record Tavern's hosted runner-minutes (its jobs/run is measured).
+- Run the [complete-window concurrency](#complete-window-concurrency)
+  measurement and use it for the GUI-lane headroom gate.
+
+## Complete-window concurrency
+
+Dispatch `slot-budget.yml` with an uncapped, short window:
+
+```sh
+gh workflow run slot-budget.yml --repo tuna-os/ci --ref main \
+  -f days=1 -f max_runs_per_repo=0 -f budget_minutes=70
+```
+
+Read the `slot-budget status` annotation. Use its concurrency figures for
+the GUI-lane headroom gate only if it says `partial: no` and
+`truncated: no`. Even then it covers only the repositories in
+`DEFAULT_REPOS` (`scripts/slot-budget.py`), so it is a lower bound on
+org-wide concurrency.
+
+## Running the measurement
 
 To fill the table (read-only, needs `gh`; exit 2 on partial read errors):
 

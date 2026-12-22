@@ -31,8 +31,10 @@ concurrent jobs (STATUS.md; it was 60 when the issue was filed).
   and job-detail reports are uploaded as the `slot-budget` artifact on each
   run and retained for 90 days. The run date and Actions run ID identify the
   detailed setup-timing artifact.
-- Headline per-repo jobs/run and setup-timing figures are also published as
-  run annotations, readable without authentication through the public
+- Headline figures are also published as run annotations: per-repo jobs/run
+  and hosted runner-minutes, setup timing, and the sampled repositories'
+  concurrency (cap, peak and its time, time-weighted p95, headroom) with the
+  read-error count. They are readable without authentication through the public
   [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
 - Successful slot-budget run 50864258816 (2026-12-21) published setup-timing
   and per-repo jobs/run values as public annotations. Its report was partial
