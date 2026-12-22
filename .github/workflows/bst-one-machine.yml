@@ -1,0 +1,41 @@
+name: BuildStream on one machine
+# tromso's whole image on one AWS spot machine, instead of up to 17 hosted jobs
+# (docs/buildstream-cache-aws.md). It publishes nothing. By hand only: it starts
+# an AWS machine, so it must never get a pull_request trigger. The Konflux side
+# is runners/bench/bst-one-machine.yaml.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: tuna-os/tromso commit to build (full SHA)
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: bst-one-machine
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: runs-on=${{ github.run_id }}/runner=bst-amd64
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build
+        env:
+          COMMIT: ${{ inputs.commit }}
+          IMAGE: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit must be a full SHA"; exit 1; }
+          mkdir -p "$HOME/bst/work" "$HOME/bst/cache"
+          docker run --rm --privileged --device /dev/fuse --network host \
+            -v "$PWD/scripts:/s:ro" -v "$HOME/bst/work:/w" -v "$HOME/bst/cache:/cache" \
+            "$IMAGE" bash /s/bst-one-machine.sh /w /cache tuna-os/tromso "$COMMIT" tromso oci/tromso.bst 4 | tee out.txt
+      - name: Summary
+        if: always()
+        run: sed -n 's/^BENCH //p' out.txt >> "$GITHUB_STEP_SUMMARY"

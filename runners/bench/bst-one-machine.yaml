@@ -1,0 +1,50 @@
+# A whole BuildStream image in one Tekton run, first with an empty cache, then
+# again with the cache still on the node's disk. It publishes nothing. A one-off
+# run, not cluster config:
+#   sed "s/CI_COMMIT/<sha>/; s/IMAGE_COMMIT/<tromso sha>/" \
+#     runners/bench/bst-one-machine.yaml | kubectl create -f -
+# The volume belongs to the run and goes with it.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: bst-one-machine-
+  namespace: pac-tuna-os
+spec:
+  timeouts:
+    pipeline: 4h
+  taskRunTemplate:
+    podTemplate:
+      nodeSelector:
+        # bihar's link (2-3 MB/s) would need hours for the first 22 GB.
+        kubernetes.io/hostname: karnataka
+  workspaces:
+    - name: cache
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 120Gi}}
+  pipelineSpec:
+    workspaces: [{name: cache}]
+    tasks:
+      - name: cold
+        workspaces: [{name: cache}]
+        taskSpec: &build
+          workspaces: [{name: cache}]
+          steps:
+            - name: build
+              image: registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
+              # buildbox runs its sandbox with FUSE and user namespaces.
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: "2", memory: 6Gi}
+                limits: {cpu: "12", memory: 24Gi}
+              script: |
+                #!/usr/bin/env bash
+                set -euo pipefail
+                curl -fsSL -o /tmp/b.sh https://raw.githubusercontent.com/tuna-os/ci/CI_COMMIT/scripts/bst-one-machine.sh
+                c=$(workspaces.cache.path)
+                bash /tmp/b.sh /tmp/work "$c/buildstream" tuna-os/tromso IMAGE_COMMIT tromso oci/tromso.bst 3
+      - name: warm
+        runAfter: [cold]
+        workspaces: [{name: cache}]
+        taskSpec: *build
