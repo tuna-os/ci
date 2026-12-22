@@ -3,5 +3,7 @@ Description=Count AWS runner spend and stop before the credits run out
 [Service]
 Type=oneshot
 EnvironmentFile=%h/.config/notify-failure.env
+# gh comes from Homebrew, which is not on the path of user services.
+Environment=PATH=/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin
 ExecStart=/usr/bin/python3 %h/.local/bin/aws-spend-guard.py
 TimeoutStartSec=5min

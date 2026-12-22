@@ -44,8 +44,11 @@ class GhError(Exception):
 
 
 def gh(*args):
-    p = subprocess.run(["gh", "api", *args], capture_output=True, text=True,
-                       timeout=60)
+    try:
+        p = subprocess.run(["gh", "api", *args], capture_output=True,
+                           text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise GhError(f"gh did not run: {e}") from e
     if p.returncode:
         raise GhError((p.stderr or p.stdout).strip()[:300])
     return p.stdout
@@ -93,7 +96,7 @@ def each(fn, items):
         for job in cf.as_completed(jobs):
             try:
                 good[jobs[job]] = job.result()
-            except (GhError, subprocess.TimeoutExpired, ValueError) as e:
+            except (GhError, ValueError) as e:
                 bad[jobs[job]] = str(e)
     return good, bad
 
@@ -154,8 +157,8 @@ def judge(cfg, state, now):
     stop_at = cfg["credit_usd"] * cfg["stop_percent"] / 100
     left = stop_at - used
     until = utc_date(cfg["must_last_until"])
-    empty = now + dt.timedelta(days=min(left / per_day, 3650)) \
-        if per_day > 0 else now + dt.timedelta(days=3650)
+    days = left / per_day if per_day > 0 else 3650
+    empty = now + dt.timedelta(days=min(max(days, 0), 3650))
     stop = warn = None
     if left <= 0:
         stop = (f"about ${used:,.0f} of the credits is used; "
@@ -237,8 +240,8 @@ def check(cfg, state, now, dry=False):
     org = cfg["org"]
     try:
         good, bad = each(lambda r: live_machines(org, r), list_repos(org))
-    except (GhError, subprocess.TimeoutExpired) as e:
-        good, bad = {}, {"list of repositories": str(e)}
+    except GhError as e:
+        bad = {"list of repositories": str(e)}
         good = {r: [p] for r, p in state["prices"].items()}
     prices = {r: sum(p) for r, p in good.items() if p}
     for repo in bad:  # unreadable: assume what ran there last time still runs
@@ -319,7 +322,15 @@ def main(argv=None):
                      "it off again. Correct the config or --set-spent first.")
         resume(cfg, state)
     elif not a.status:
-        ok, result = check(cfg, state, now, a.dry_run)
+        try:
+            ok, result = check(cfg, state, now, a.dry_run)
+        except Exception as e:  # a guard that dies must not die quietly
+            if not a.dry_run and once_a_day(state, "crashed", now):
+                notify("AWS spend guard failed",
+                       f"{e!r}. If it was turning AWS off, that may not have "
+                       "happened. It tries again in 10 minutes.", urgent=True)
+                write_state(state)
+            raise
         print(json.dumps({**result, "running": state["prices"]}))
         return 0 if ok else 1
     print(json.dumps({**judge(cfg, state, now), "running": state["prices"],
