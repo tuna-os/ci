@@ -37,8 +37,12 @@ jobs:
           sudo sysctl -e -w kernel.apparmor_restrict_unprivileged_userns=0
           # A fresh AWS machine starts the job before Docker answers (run
           # 51050385053: "unknown server OS").
-          timeout 60 bash -c 'until [ "$(docker version -f "{{.Server.Os}}" 2>/dev/null)" = linux ]; do sleep 1; done' \
-            || { echo "::error::Docker did not start within 60 seconds"; exit 1; }
+          for _ in $(seq 60); do
+            os=$(docker version -f '{{.Server.Os}}' 2>/dev/null) || os=
+            [ "$os" = linux ] && break
+            sleep 1
+          done
+          [ "$os" = linux ] || { echo "::error::Docker did not start within 60 seconds"; exit 1; }
           mkdir -p "$HOME/bst/work" "$HOME/bst/cache"
           docker run --rm --privileged --device /dev/fuse --network host \
             -v "$PWD/scripts:/s:ro" -v "$HOME/bst/work:/w" -v "$HOME/bst/cache:/cache" \
