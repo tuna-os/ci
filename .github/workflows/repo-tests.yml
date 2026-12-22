@@ -7,15 +7,17 @@ on:
     paths:
       - 'tests/**'
       - 'scripts/**'
-      - 'runners/bihar/**'
-      - '.github/workflows/repo-tests.yml'
+      - 'runners/**'
+      - '.github/workflows/**'
+      - '.github/runs-on.yml'
   push:
     branches: [main]
     paths:
       - 'tests/**'
       - 'scripts/**'
-      - 'runners/bihar/**'
-      - '.github/workflows/repo-tests.yml'
+      - 'runners/**'
+      - '.github/workflows/**'
+      - '.github/runs-on.yml'
 permissions:
   contents: read
 concurrency:
