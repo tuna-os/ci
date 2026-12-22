@@ -425,6 +425,26 @@ Offline: `--json-dir DIR`; `--check --max N` exits 1 when
 deterministic-red reruns exceed N. Rule and per-repo issue bodies:
 [rerun-policy.md](rerun-policy.md).
 
+Under each workflow line there is one detail line per rerun run:
+`run <id>: <n> attempts; #2 by <actor> (auto|manual): <category>; #3 ...`.
+The actor is the `triggering_actor` of that attempt; `auto` means a bot
+(type `Bot` or a login ending in `[bot]`), so automation that uses a
+person's token shows as `manual`. The category compares the attempt with
+the one before it. Each repo then ends with:
+
+- `rerun automatically more than once`: runs with two or more `auto`
+  rerun attempts.
+- `with a deterministic-red rerun in any attempt`: runs where the same
+  job failed in any two consecutive attempts.
+- `incomplete rerun detail`: only shown when an actor or category could
+  not be fetched (`unknown`, plus a WARNING). The two counts above are
+  then a lower bound.
+
+The workflow line and the deterministic-red total still compare only the
+last two attempts, so they stay comparable with the 2026-12-19 baseline.
+A fail/fail/pass run is `flake-recovered` there and is listed in the
+deterministic-red line of the repo.
+
 The baseline and the 7-day before/after rows come from the weekly
 `rerun-audit` workflow (`.github/workflows/rerun-audit.yml`, report
 only) and its `rerun-audit` artifact (kept 90 days). Each week's

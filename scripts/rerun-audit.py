@@ -8,12 +8,18 @@ Read-only. Per repo and workflow, over a --days window, reports:
        with the job-minutes of the rerun attempt for each category;
  (ii)  dispatch-as-retry: a workflow_dispatch/push run of the same
        workflow and head_sha starting within 6h after a failed run;
- (iii) flake candidates: jobs recovered by a rerun >= 2 times.
+ (iii) flake candidates: jobs recovered by a rerun >= 2 times;
+ (iv)  one detail line per run with run_attempt>1: attempt count and, for
+       each rerun attempt, its triggering actor (auto = bot, manual =
+       anyone else) and its category against the attempt before it; then
+       per repo the runs rerun automatically more than once and the runs
+       with a deterministic-red rerun in any attempt pair.
 
 Usage: scripts/rerun-audit.py [--repos a,b] [--days 7]
        scripts/rerun-audit.py --json-dir DIR [--check --max N]
-Offline layout: DIR/<repo>/runs.json (list of run objects) and
-DIR/<repo>/jobs-<run_id>-<attempt>.json (list of job objects).
+Offline layout: DIR/<repo>/runs.json (list of run objects),
+DIR/<repo>/jobs-<run_id>-<attempt>.json (list of job objects) and
+DIR/<repo>/attempt-<run_id>-<attempt>.json (run-attempt object).
 Exit non-zero only with --check when deterministic-red reruns > --max.
 Needs `gh` (read-only) for live mode. Stdlib only.
 """
@@ -56,6 +62,59 @@ def classify_rerun(prev_jobs, cur_jobs):
     return out
 
 
+def run_category(classified):
+    """Reduce a classify_rerun() result to one category for the attempt."""
+    cats = {c for c, _ in classified.values()}
+    return ("deterministic-red" if "deterministic-red" in cats else
+            "flake-recovered" if "flake-recovered" in cats else "other")
+
+
+def is_bot(actor):
+    return actor.get("type") == "Bot" or actor["login"].endswith("[bot]")
+
+
+def rerun_detail(run, get_jobs, get_attempt, warnings):
+    """Describe every rerun attempt of a run. Data that cannot be fetched
+    is reported as unknown, with a line appended to `warnings`."""
+    attempts = []
+    for n in range(2, run["run_attempt"] + 1):
+        where = f"run {run['id']} attempt {n}"
+        login, auto, category = "unknown", None, "unknown"
+        try:
+            actor = get_attempt(run, n).get("triggering_actor")
+            if actor and actor.get("login"):
+                login, auto = actor["login"], is_bot(actor)
+            else:
+                warnings.append(f"{where}: actor unknown: no triggering_actor")
+        except FetchError as e:
+            warnings.append(f"{where}: actor unknown: {e}")
+        try:
+            category = run_category(classify_rerun(get_jobs(run, n - 1), get_jobs(run, n)))
+        except FetchError as e:
+            warnings.append(f"{where}: category unknown: {e}")
+        attempts.append({"attempt": n, "actor": login, "auto": auto,
+                         "category": category})
+    return {"id": run["id"], "attempts": run["run_attempt"], "reruns": attempts}
+
+
+def remember(get_jobs):
+    """Cache get_jobs results and failures, so that consecutive attempt
+    pairs do not fetch (or retry) the same attempt twice."""
+    seen = {}
+
+    def get(run, attempt):
+        key = (run["id"], attempt)
+        if key not in seen:
+            try:
+                seen[key] = get_jobs(run, attempt)
+            except FetchError as e:
+                seen[key] = e
+        if isinstance(seen[key], FetchError):
+            raise seen[key]
+        return seen[key]
+    return get
+
+
 def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
     """Return [(retry_run, failed_run)]: a RETRY_EVENTS run (attempt 1)
     of the same workflow and head_sha starting within window_h after a
@@ -79,16 +138,24 @@ def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
     return out
 
 
-def audit_repo(runs, get_jobs, skipped=None):
-    """runs: parsed run dicts; get_jobs(run, attempt) -> job dicts.
+def no_attempts(run, attempt):
+    raise FetchError("no run-attempt source")
+
+
+def audit_repo(runs, get_jobs, skipped=None, get_attempt=no_attempts, warnings=None):
+    """runs: parsed run dicts; get_jobs(run, attempt) -> job dicts;
+    get_attempt(run, attempt) -> run-attempt dict.
     A run whose jobs cannot be fetched (FetchError) is skipped and its
-    id appended to `skipped` (if given). Returns {workflow: stats}."""
+    id appended to `skipped` (if given). The counts compare the last two
+    attempts; "details" covers every attempt, and what is missing there
+    only adds to `warnings` (if given). Returns {workflow: stats}."""
     skipped = skipped if skipped is not None else []
+    warnings = warnings if warnings is not None else []
     wf = collections.defaultdict(lambda: {
         "runs": 0, "reruns": 0, "deterministic-red": 0, "flake-recovered": 0,
         "other": 0, "det_min": 0.0, "flake_min": 0.0,
         "retries": 0, "retry_failed": 0, "retry_min": 0.0,
-        "recovered_jobs": collections.Counter()})
+        "recovered_jobs": collections.Counter(), "details": []})
     for r in runs:
         wf[r.get("name", "?")]["runs"] += 1
     for r in runs:
@@ -96,21 +163,21 @@ def audit_repo(runs, get_jobs, skipped=None):
         if n <= 1:
             continue
         s = wf[r.get("name", "?")]
+        run_jobs = remember(get_jobs)
+        s["details"].append(rerun_detail(r, run_jobs, get_attempt, warnings))
         try:
-            cl = classify_rerun(get_jobs(r, n - 1), get_jobs(r, n))
+            cl = classify_rerun(run_jobs(r, n - 1), run_jobs(r, n))
         except FetchError:
             skipped.append(r["id"])
             continue
         s["reruns"] += 1
-        cats = {c for c, _ in cl.values()}
         for name, (c, m) in cl.items():
             if c == "deterministic-red":
                 s["det_min"] += m
             elif c == "flake-recovered":
                 s["flake_min"] += m
                 s["recovered_jobs"][name] += 1
-        s["deterministic-red" if "deterministic-red" in cats else
-          "flake-recovered" if "flake-recovered" in cats else "other"] += 1
+        s[run_category(cl)] += 1
     for r, _ in find_dispatch_retries(runs):
         s = wf[r.get("name", "?")]
         try:
@@ -133,10 +200,37 @@ def flake_candidates(stats, minimum=2):
                   key=lambda x: -x[1])
 
 
+def detail_line(d):
+    how = {True: " (auto)", False: " (manual)", None: ""}
+    return f"    run {d['id']}: {d['attempts']} attempts; " + "; ".join(
+        f"#{a['attempt']} by {a['actor']}{how[a['auto']]}: {a['category']}"
+        for a in d["reruns"])
+
+
+def repo_rerun_lines(stats):
+    """Per-repo answers: automatic reruns > 1, any deterministic-red pair."""
+    details = [d for s in stats.values() for d in s["details"]]
+
+    def line(label, match):
+        ids = [str(d["id"]) for d in details if match(d["reruns"])]
+        return f"  {label}: {len(ids)} runs" + (f" ({', '.join(ids)})" if ids else "")
+
+    def incomplete(reruns):
+        return any(a["auto"] is None or a["category"] == "unknown" for a in reruns)
+
+    out = [line("rerun automatically more than once",
+                lambda reruns: sum(a["auto"] is True for a in reruns) > 1),
+           line("with a deterministic-red rerun in any attempt",
+                lambda reruns: any(a["category"] == "deterministic-red" for a in reruns))]
+    if any(incomplete(d["reruns"]) for d in details):
+        out.append(line("incomplete rerun detail (unknown above)", incomplete))
+    return out
+
+
 def render(repo, stats):
     out = [f"\n== {repo}"]
     for wf, s in sorted(stats.items()):
-        if not (s["reruns"] or s["retries"]):
+        if not (s["reruns"] or s["retries"] or s["details"]):
             continue
         rate = f"{100 * s['retry_failed'] / s['retries']:.0f}%" if s["retries"] else "-"
         out.append(f"  {wf}: {s['runs']} runs; {s['reruns']} reruns "
@@ -144,10 +238,12 @@ def render(repo, stats):
                    f"flake-recovered {s['flake-recovered']} / {s['flake_min']:.1f} min, "
                    f"other {s['other']}); dispatch-retries {s['retries']} "
                    f"(failed {rate}, {s['retry_min']:.1f} min)")
+        out += [detail_line(d) for d in s["details"]]
     for (wf, job), n in flake_candidates(stats):
         out.append(f"  flake candidate: {wf} / {job}: recovered by rerun {n}x")
     if len(out) == 1:
         out.append("  no reruns or dispatch retries")
+    out += repo_rerun_lines(stats)
     return "\n".join(out)
 
 
@@ -218,6 +314,12 @@ def live_jobs(repo):
     return get
 
 
+def live_attempt(repo):
+    def get(run, attempt):
+        return gh(f"repos/tuna-os/{repo}/actions/runs/{run['id']}/attempts/{attempt}")
+    return get
+
+
 def dir_source(base, repo):
     d = base / repo
     runs = json.loads((d / "runs.json").read_text()) if (d / "runs.json").exists() else []
@@ -225,7 +327,13 @@ def dir_source(base, repo):
     def get(run, attempt):
         f = d / f"jobs-{run['id']}-{attempt}.json"
         return json.loads(f.read_text()) if f.exists() else []
-    return runs, get
+
+    def get_attempt(run, attempt):
+        f = d / f"attempt-{run['id']}-{attempt}.json"
+        if not f.exists():
+            raise FetchError(f"{f.name} not found")
+        return json.loads(f.read_text())
+    return runs, get, get_attempt
 
 
 def main(argv=None, source=None):
@@ -242,16 +350,19 @@ def main(argv=None, source=None):
     for repo in a.repos.split(","):
         try:
             if source:
-                runs, get = source(repo, a.days)
+                runs, get, *extra = source(repo, a.days)
             elif a.json_dir:
-                runs, get = dir_source(pathlib.Path(a.json_dir), repo)
+                runs, get, *extra = dir_source(pathlib.Path(a.json_dir), repo)
             else:
                 runs, get = live_runs(repo, a.days), live_jobs(repo)
+                extra = [live_attempt(repo)]
             print(f"INFO: {repo}: {len(runs)} runs, "
                   f"{sum(1 for r in runs if r.get('run_attempt', 1) > 1)} "
                   "reruns", file=sys.stderr, flush=True)
-            skipped = []
-            stats = audit_repo(runs, get, skipped)
+            skipped, warnings = [], []
+            stats = audit_repo(runs, get, skipped, *extra, warnings=warnings)
+            for w in warnings:
+                print(f"WARNING: {repo}: {w}", file=sys.stderr, flush=True)
             if skipped:
                 print(f"WARNING: {repo}: skipped {len(skipped)} runs after "
                       "fetch errors", file=sys.stderr, flush=True)
