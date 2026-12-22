@@ -1,6 +1,8 @@
 # AWS runners with RunsOn: setup and rules
 
-Filed 2026-12-22. Status: **not installed.** RunsOn ran for tuna-os in
+Filed 2026-12-22. Status: **installed 2026-12-22**, stack `runs-on` v3.8.1 in
+us-east-2; the pilot is running. Which jobs move next:
+[decision 0004](decisions/0004-runs-on-rollout.md). RunsOn ran for tuna-os in
 us-east-2 in August and September 2026; the org had no RunsOn runners by
 2026-11-02 (tuna-os/tacklebox#438). The configs it used are still in
 `tunaOS` and `tunaos-packages` under `.github/runs-on.yml`.
@@ -18,7 +20,7 @@ than 6 hours. Pricing background: [pricing.md](pricing.md).
 | BuildStream core builds (tromso) | Next, after the pilot | 348 min longest job ([self-hosted-bang-for-buck.md](self-hosted-bang-for-buck.md)) |
 | VM tests that need KVM | Possible | Intel 7th and 8th generation instances expose `/dev/kvm` with the `nested-virt` label; x86 only. Older notes here saying only metal has KVM predate this |
 | tunaOS image builds | No | 11-26 min per image on hosted (Build Albacore, 2026-12-21), and each push leaves AWS at $0.09/GB. Eight images measured 1.6-3.9 GB |
-| tuna-desktop `ci` | No | Many short jobs; queue and setup bound |
+| tuna-desktop `ci` | Trial, merge queue only | Mostly short jobs, but the merge queue has some over 30 min ([decision 0004](decisions/0004-runs-on-rollout.md)) |
 | Fork pull requests | Never | See Trust below |
 
 An earlier ISO build was slower on an 8-vCPU AWS machine than on
@@ -52,7 +54,8 @@ Do this only once the credits show under Billing > Credits.
    "All Standard Spot Instance Requests" to 128 and "Running On-Demand
    Standard instances" to 32. These double as a ceiling: at 128 spot vCPUs
    at most 8 of the 16-vCPU machines run at once, about $77 a day, and two
-   on-demand ones for reruns add at most about $50.
+   on-demand ones for reruns add at most about $50. (The account already had
+   64 on-demand, so four fit: about $177 a day in all.)
 3. **Create the alerts.** CloudFormation > Create stack > upload
    [`aws/budget-alerts.yaml`](../aws/budget-alerts.yaml), with an email and
    the monthly plan.
@@ -66,13 +69,14 @@ Do this only once the credits show under Billing > Credits.
    | `LicenseKey` | the free non-commercial key RunsOn emailed |
    | `EmailAddress` | where alerts go; confirm the mail AWS sends |
    | `AppBudgetDailyUsd` | `40` for the pilot month |
-   | `RunnerConfigAutoExtendsFrom` | `.` (each repo keeps its own `runs-on.yml`) |
+   | `RunnerConfigAutoExtendsFrom` | `ci` (every repo takes its machines from [this repo's `runs-on.yml`](../.github/runs-on.yml)) |
    | `RepoConfigDefaultBranchOnly` | `true` (a branch cannot change its own machine sizes) |
    | `SSHAllowed` | `false` (default) |
    | everything else | default; `Private` stays `false`, so no NAT gateway |
 
 5. **Register the GitHub App** from the stack's `RunsOnEntryPoint` output.
-   Install it on **selected repositories: `tunaos-packages` only**.
+   Install it on **selected repositories: `ci` and `tunaos-packages`**, then
+   each repository as its wave starts.
 6. Wait for the RunsOn status page to pass every check, quotas included.
 
 If stack creation fails on `RunsOnWorkerCluster`, create the ECS

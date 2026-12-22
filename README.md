@@ -98,7 +98,9 @@ and the 2026-12-17 concurrency correction.
 - [docs/runs-on-aws.md](docs/runs-on-aws.md) — AWS runners for trusted
   heavy jobs through [RunsOn](https://runs-on.com), free for open source:
   what moves, prices, install steps, trust rules, pilot. Spending alerts:
-  [aws/budget-alerts.yaml](aws/budget-alerts.yaml). Not installed yet.
+  [aws/budget-alerts.yaml](aws/budget-alerts.yaml). Machines for every
+  repo: [.github/runs-on.yml](.github/runs-on.yml). Rollout order:
+  [decision 0004](docs/decisions/0004-runs-on-rollout.md).
 - [docs/evidence.md](docs/evidence.md) — dated evidence index for
   every number and claim in this repo.
 - [docs/build-farm.md](docs/build-farm.md) — Kubernetes build farm

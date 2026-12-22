@@ -1,8 +1,9 @@
 # AWS setup from the command line
 
 The commands behind [runs-on-aws.md](runs-on-aws.md), in order, for a machine
-already signed in with `aws`. Status on 2026-12-22: **nothing here has been
-run.** Each step says what it costs, whether it accepts terms, and how to
+already signed in with `aws`. Status on 2026-12-22: **steps 0 to 5 are done**,
+except that the app is still installed on all repositories, and one Kiro seat
+was bought instead of two. Each step says what it costs, whether it accepts terms, and how to
 undo it.
 
 RunsOn goes in **us-east-2** (Ohio): it ran there before, and the prices and
@@ -53,7 +54,8 @@ At 128 spot vCPUs, eight 16-vCPU machines can run at once: about $77 a day. A
 job that loses its spot machine reruns on on-demand capacity; at 32 on-demand
 vCPUs that adds at most two machines, about $50 a day. So the most the quotas
 allow is about $127 a day. Budgets only send mail: **the quotas are the only
-hard limit.** Quotas that are already higher stay higher.
+hard limit.** Quotas that are already higher stay higher: this account had 64
+on-demand vCPUs, so its ceiling is about $177 a day.
 
 ## 0. Look first (read only)
 
@@ -140,7 +142,7 @@ aws cloudformation create-stack --region us-east-2 --stack-name runs-on \
     ParameterKey=LicenseKey,ParameterValue="arn:aws:ssm:us-east-2:$A:parameter/runs-on/license-key" \
     ParameterKey=EmailAddress,ParameterValue="$ALERT_EMAIL" \
     ParameterKey=AppBudgetDailyUsd,ParameterValue=40 \
-    ParameterKey=RunnerConfigAutoExtendsFrom,ParameterValue=. \
+    ParameterKey=RunnerConfigAutoExtendsFrom,ParameterValue=ci \
     ParameterKey=RepoConfigDefaultBranchOnly,ParameterValue=true
 aws cloudformation wait stack-create-complete --region us-east-2 --stack-name runs-on
 aws cloudformation describe-stacks --region us-east-2 --stack-name runs-on \
@@ -162,7 +164,7 @@ App.
 ## 5. GitHub App (an org owner, in the browser)
 
 Open the entry point that step 4 printed, register the app, and install it on
-**selected repositories: `tunaos-packages` only**. Then refresh the status page
+**selected repositories: `ci` and `tunaos-packages`**. Then refresh the status page
 until every check passes. Undo: uninstall and delete the app in the org's
 settings.
 
