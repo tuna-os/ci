@@ -1,0 +1,95 @@
+name: Konflux AWS node
+# One AWS spot machine joins the home k3s cluster as node aws-utah and builds
+# Utah packages until none are left for it. scripts/konflux-aws-node.py on
+# karnataka starts it and hands it work: decision 0008. By hand only, so that
+# no pull request can reach the join keys. The keys are made for each start:
+# the Tailscale key works once, the cluster token ends after an hour.
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: konflux-aws-node
+  cancel-in-progress: false
+jobs:
+  node:
+    if: github.ref == 'refs/heads/main'
+    environment: konflux-aws
+    runs-on: runs-on=${{ github.run_id }}/runner=konflux-amd64
+    # The longest a machine can live, whatever happens to the script at home.
+    timeout-minutes: 240
+    steps:
+      - name: Install k3s and Tailscale
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 -o k3s https://github.com/k3s-io/k3s/releases/download/v1.36.5%2Bk3s1/k3s
+          curl -fsSL --retry 5 -o tailscale.tgz https://pkgs.tailscale.com/stable/tailscale_1.106.3_amd64.tgz
+          sha256sum -c - <<'SUMS'
+          d73847bcd3c5fccef0115b372e2f9a91f3032dc84bbf71518a4617565294d313  k3s
+          ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2  tailscale.tgz
+          SUMS
+          sudo install -m 0755 k3s /usr/local/bin/k3s
+          sudo tar -xzf tailscale.tgz --strip-components=1 -C /usr/local/bin \
+            tailscale_1.106.3_amd64/tailscale tailscale_1.106.3_amd64/tailscaled
+          sudo mkdir -p /var/lib/konflux-scratch /var/lib/konflux-cache/cache
+          sudo chmod 0777 /var/lib/konflux-cache/cache
+      - name: Keep builds away from the AWS metadata service
+        run: |
+          set -euo pipefail
+          # Builds run as root in privileged containers.
+          sudo iptables -t raw -I PREROUTING -d 169.254.169.254 -j DROP
+      - name: Join the private network
+        env:
+          TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+        run: |
+          set -euo pipefail
+          sudo systemd-run --quiet --unit=js-tailscaled /usr/local/bin/tailscaled --state=mem: --port=41641
+          sleep 3
+          printf '%s' "$TS_AUTHKEY" > "$RUNNER_TEMP/key"
+          sudo tailscale up --auth-key="file:$RUNNER_TEMP/key" --hostname=aws-utah --accept-dns=false --accept-routes=false
+          rm -f "$RUNNER_TEMP/key"
+          tailscale ip -4 > "$RUNNER_TEMP/ip"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/ip")"
+      - name: Join the cluster
+        env:
+          K3S_SERVER: ${{ secrets.K3S_SERVER }}
+          K3S_JOIN: ${{ secrets.K3S_JOIN }}
+        run: |
+          set -euo pipefail
+          sudo install -d -m 0700 /etc/rancher/k3s
+          sudo tee /etc/rancher/k3s/config.yaml >/dev/null <<CONF
+          server: ${K3S_SERVER}
+          token: ${K3S_JOIN}
+          node-name: aws-utah
+          node-ip: $(cat "$RUNNER_TEMP/ip")
+          flannel-iface: tailscale0
+          resolv-conf: /run/systemd/resolve/resolv.conf
+          node-taint: ["tuna-os/aws-build=true:NoSchedule"]
+          kubelet-arg:
+            - kube-reserved=cpu=500m,memory=2Gi
+            - system-reserved=cpu=500m,memory=2Gi
+          CONF
+          sudo chmod 0600 /etc/rancher/k3s/config.yaml
+          sudo systemd-run --quiet --unit=js-k3s --property=Delegate=yes --property=KillMode=process \
+            --property=LimitNOFILE=1048576 --property=TasksMax=infinity /usr/local/bin/k3s agent
+      - name: Build until there is nothing left to do
+        run: |
+          set -euo pipefail
+          pods() { sudo k3s crictl pods --state Ready -q 2>/dev/null | wc -l; }
+          idle=0 most=0 start=$SECONDS
+          # 15 minutes without a pod ends the machine: the first pod needs a few
+          # minutes, and a drained node keeps nothing.
+          while [ "$idle" -lt 15 ]; do
+            sleep 60
+            systemctl is-active --quiet js-k3s || { echo "::error::the k3s agent stopped"; exit 1; }
+            now=$(pods)
+            [ "$now" -gt "$most" ] && most=$now
+            if [ "$now" -eq 0 ]; then idle=$((idle + 1)); else idle=0; fi
+            echo "$(date -u +%T) pods $now, load $(cut -d' ' -f1 /proc/loadavg), memory $(free -g | awk '/Mem:/{print $3}') GB, disk $(df -h / | awk 'NR==2{print $5}')"
+          done
+          echo "up $(( (SECONDS - start) / 60 )) minutes, at most $most pods at once" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Leave
+        if: always()
+        run: |
+          sudo systemctl stop js-k3s || true
+          sudo tailscale logout || true

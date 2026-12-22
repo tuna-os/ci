@@ -1,8 +1,9 @@
 # 0008 — Should Utah's packages overflow from Konflux to AWS?
 
-- **Status:** 2026-12-22: no overflow to AWS for now. Instead, bihar builds small
-  packages in memory since 13:48 UTC
-  ([cluster#90](https://github.com/tuna-os/cluster/pull/90)).
+- **Status:** 2026-12-22: James decided to try the overflow, and to roll it out
+  if it works and fits the budget. It is built but not switched on: see
+  [The overflow machine](#the-overflow-machine). bihar builds small packages in
+  memory since 13:48 UTC ([cluster#90](https://github.com/tuna-os/cluster/pull/90)).
 - **Question from James:** can Konflux scale out on AWS, if that is cheaper or
   faster?
 
@@ -84,6 +85,33 @@ At home the long pauses are disk work too. In one 13-minute build
 - **Machines are reclaimed.** One package is a small loss, so this work suits
   spot better than long builds do.
 
+## The overflow machine
+
+On 2026-12-22 at 17:10 UTC, 395 package builds waited behind 5 at a time on
+bihar: about 10 hours of work. The answer is one spot machine (16 vCPUs, 128 GB,
+$0.34 to $0.40 an hour) that joins the home cluster as node `aws-utah`.
+
+- **It is a RunsOn job** (`.github/workflows/konflux-aws-node.yml`). So the spend
+  guard counts it, the budget stop covers it, no new AWS keys exist, and GitHub
+  ends it after 4 hours at the latest.
+- **`scripts/konflux-aws-node.py` on karnataka starts it** when 60 or more builds
+  wait, at most 3 times a day. It lends the queue 16 slots while the machine is
+  Ready and takes them back when nothing waits or the machine is in its last 70
+  minutes. An idle machine ends itself after 15 minutes.
+- **Every package builds in memory there**, up to 8 GB each, except
+  `linux-firmware` and `webkitgtk`.
+- **Switch:** variable `KONFLUX_OVERFLOW_RUNNER=runs-on` in this repository. The
+  spend guard deletes it at the credit limit.
+
+**What a break-in could reach.** Package scripts run as root on the machine, as
+they do on bihar. From there they can act as this one node, read what its builds
+can read (the registry login of `default-tenant`), and reach pods on karnataka.
+The Tailscale policy must allow the machine to reach karnataka only, on ports
+6443, 8472 and 10250. The Tailscale key works once and the cluster token ends
+after an hour.
+
+**When AWS takes the machine back**, its builds fail and need a new run.
+
 ## Next
 
 1. Compare builds per hour in the next full rebuild. 42 packages that stayed
@@ -92,4 +120,6 @@ At home the long pauses are disk work too. In one 13-minute build
    13:15 UTC, because the builds kept its SSDs 93% busy (cluster#89). Raise
    that again only if the disk load drops.
 2. Ask upstream whether mock's root cache can be off for these builds.
-3. Design the AWS overflow only if a full rebuild is still too slow after that.
+3. Trial of the overflow machine: one machine, 4 hours and $5 at most, on the same
+   rebuild as bihar. Keep it if both together build at least twice as many
+   packages an hour as bihar alone.
