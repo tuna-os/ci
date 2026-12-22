@@ -167,3 +167,38 @@ def test_resume_puts_switches_back(world):
 def test_example_config_has_every_key():
     ex = json.loads((ROOT / "aws/spend-guard/config.example.json").read_text())
     assert set(ex) == set(CFG)
+
+
+def test_missing_gh_is_a_failed_read(monkeypatch):
+    monkeypatch.setenv("PATH", "/nonexistent")
+    with pytest.raises(g.GhError):
+        g.gh("user")
+
+
+def test_repo_list_failure_keeps_counting(world, monkeypatch):
+    def boom(org):
+        raise g.GhError("502")
+    monkeypatch.setattr(g, "list_repos", boom)
+    s = state(0, last_min=6)
+    s["prices"] = {"a": 5.0}
+    assert not g.check(CFG, s, NOW)[0]
+    assert g.spent(s) == pytest.approx(0.5)
+
+
+def test_a_crash_while_stopping_sends_an_alert(world, monkeypatch, tmp_path):
+    c = tmp_path / "c.json"
+    c.write_text(json.dumps(CFG))
+    monkeypatch.setattr(g, "CONFIG", c)
+    g.write_state(g.new_state(900, dt.datetime.now(g.UTC)))
+    def boom(cfg, st, save):
+        raise g.GhError("502")
+    monkeypatch.setattr(g, "turn_off", boom)
+    for _ in range(2):
+        with pytest.raises(g.GhError):
+            g.main([])
+    assert [t for t, _ in world["sent"]] == ["AWS spend guard failed"]
+
+
+@pytest.mark.parametrize("today", [0.0, 1e-12, 1e9])
+def test_over_the_level_stops_at_any_pace(today):
+    assert g.judge(CFG, state(900, d10=today), NOW)["stop"]
