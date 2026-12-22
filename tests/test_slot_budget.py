@@ -126,6 +126,10 @@ class Annotations(unittest.TestCase):
         self.assertIn("peak: 0 at n/a;", notices[-1])
         self.assertIn("read errors (incl. truncation): n/a", notices[-1])
 
+    def test_missing_errors_key_is_not_reported_as_complete(self):
+        status = sb.render_annotations(sb.aggregate([]))[-1]
+        self.assertIn("partial: n/a; truncated: n/a;", status)
+
 
 class WorkflowPermissions(unittest.TestCase):
     def test_report_artifact_does_not_grant_write_permissions(self):
@@ -273,6 +277,86 @@ class Outputs(unittest.TestCase):
                 rc2 = sb.main(["--jobs-file", f"{d}/jobs.jsonl"])
             self.assertEqual(rc2, 2)
             self.assertEqual(buf.getvalue().strip(), open(f"{d}/r.md").read().strip())
+
+
+class RunListCap(unittest.TestCase):
+    """GitHub returns at most 1,000 runs per query, then an empty page."""
+
+    def fetch(self, busy_hours, extra=(), fail_hour=None):
+        """Run main() against a stub API where each busy hour ("HH") has the
+        given number of runs. Returns (rc, report, status notice, queries)."""
+        runs = [{"id": f"{h}-{n}", "name": "CI"}  # newest first, like the API
+                for h in sorted(busy_hours, reverse=True)
+                for n in range(busy_hours[h])]
+        queries = []
+
+        def fake_gh(path, budget_start=None, budget_minutes=0):
+            if "/actions/runs?" not in path:
+                return {"jobs": [{"started_at": "2026-12-10T10:00:00Z",
+                                  "completed_at": "2026-12-10T10:10:00Z"}]}
+            created = path.split("created=")[1].split("&")[0]
+            page = int(path.rsplit("page=", 1)[1])
+            if page == 1:
+                queries.append(created)
+            found = runs
+            if ".." in created:
+                hour = created.split("T")[1][:2]
+                if hour == fail_hour:
+                    raise sb.FetchError("HTTP 502")
+                found = [r for r in runs if r["id"].startswith(hour)]
+            return {"total_count": len(found),
+                    "workflow_runs": found[:1000][(page - 1) * 100:page * 100]}
+
+        original_gh, sb.gh = sb.gh, fake_gh
+        try:
+            with tempfile.TemporaryDirectory() as d, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = sb.main(["--repos", "a", "--days", "0",
+                              "--out-json", f"{d}/r.json", *extra])
+                with open(f"{d}/r.json") as f:
+                    report = json.load(f)
+        finally:
+            sb.gh = original_gh
+        return rc, report, sb.render_annotations(report)[-1], queries
+
+    def test_day_under_cap_is_queried_once(self):
+        rc, report, status, queries = self.fetch({"03": 999})
+        self.assertEqual((rc, len(queries)), (0, 1))
+        self.assertEqual(report["repos"]["a"]["runs"], 999)
+        self.assertIn("partial: no; truncated: no;", status)
+
+    def test_capped_day_is_split_into_hours_without_loss_or_duplicates(self):
+        rc, report, status, queries = self.fetch({"03": 500, "14": 536})
+        self.assertEqual(len(queries), 25)
+        day = queries[0]
+        self.assertEqual(set(queries[1:]), {
+            f"{day}T{h:02d}:00:00Z..{day}T{h:02d}:59:59Z" for h in range(24)})
+        self.assertEqual(report["repos"]["a"]["runs"], 1036)
+        self.assertEqual((rc, report["errors"]), (0, []))
+        self.assertIn("partial: no; truncated: no;", status)
+
+    def test_hour_still_at_cap_is_partial_and_truncated(self):
+        rc, report, status, queries = self.fetch({"03": 1036, "14": 5})
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["errors"], [
+            f"a: {queries[0]}T03 truncated at the 1000-run API cap (partial)"])
+        self.assertIn("partial: yes; truncated: yes; "
+                      "read errors (incl. truncation): 1", status)
+
+    def test_failed_hour_is_partial_and_other_hours_are_kept(self):
+        rc, report, status, _ = self.fetch({"03": 500, "14": 536}, fail_hour="14")
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["repos"]["a"]["runs"], 1036)
+        self.assertIn("partial: yes;", status)
+
+    def test_no_split_when_max_runs_is_already_reached(self):
+        rc, report, status, queries = self.fetch(
+            {"03": 500, "14": 536}, ["--max-runs-per-repo", "3"])
+        self.assertEqual((rc, len(queries)), (2, 1))
+        self.assertEqual(report["repos"]["a"]["runs"], 3)
+        self.assertEqual(report["errors"],
+                         ["a: truncated to 3 of 1000+ runs (partial)"])
+        self.assertIn("partial: yes; truncated: yes;", status)
 
 
 class Budget(unittest.TestCase):
