@@ -40,6 +40,8 @@ free.
 
 ## Install (AWS account admin and org owner)
 
+The same steps as commands, with costs and undo: [aws-setup-commands.md](aws-setup-commands.md).
+
 Do this only once the credits show under Billing > Credits.
 
 1. **Look for the old install.** In CloudFormation, us-east-2, look for a
@@ -48,8 +50,9 @@ Do this only once the credits show under Billing > Credits.
    under GitHub Apps, remove an old RunsOn app if there is one.
 2. **Raise two quotas.** Service Quotas > EC2, us-east-2:
    "All Standard Spot Instance Requests" to 128 and "Running On-Demand
-   Standard instances" to 64. These double as a ceiling: at 128 spot vCPUs
-   at most 8 of the 16-vCPU machines run at once, about $77 a day.
+   Standard instances" to 32. These double as a ceiling: at 128 spot vCPUs
+   at most 8 of the 16-vCPU machines run at once, about $77 a day, and two
+   on-demand ones for reruns add at most about $50.
 3. **Create the alerts.** CloudFormation > Create stack > upload
    [`aws/budget-alerts.yaml`](../aws/budget-alerts.yaml), with an email and
    the monthly plan.
@@ -64,6 +67,7 @@ Do this only once the credits show under Billing > Credits.
    | `EmailAddress` | where alerts go; confirm the mail AWS sends |
    | `AppBudgetDailyUsd` | `40` for the pilot month |
    | `RunnerConfigAutoExtendsFrom` | `.` (each repo keeps its own `runs-on.yml`) |
+   | `RepoConfigDefaultBranchOnly` | `true` (a branch cannot change its own machine sizes) |
    | `SSHAllowed` | `false` (default) |
    | everything else | default; `Private` stays `false`, so no NAT gateway |
 
