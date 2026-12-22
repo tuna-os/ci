@@ -32,6 +32,17 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit must be a full SHA"; exit 1; }
+          # Ubuntu loads FUSE only when something asks, and restricts user namespaces.
+          [ -e /dev/fuse ] || sudo modprobe fuse
+          sudo sysctl -e -w kernel.apparmor_restrict_unprivileged_userns=0
+          # A fresh AWS machine starts the job before Docker answers (run
+          # 51050385053: "unknown server OS").
+          for _ in $(seq 60); do
+            os=$(docker version -f '{{.Server.Os}}' 2>/dev/null) || os=
+            [ "$os" = linux ] && break
+            sleep 1
+          done
+          [ "$os" = linux ] || { echo "::error::Docker did not start within 60 seconds"; exit 1; }
           mkdir -p "$HOME/bst/work" "$HOME/bst/cache"
           docker run --rm --privileged --device /dev/fuse --network host \
             -v "$PWD/scripts:/s:ro" -v "$HOME/bst/work:/w" -v "$HOME/bst/cache:/cache" \
