@@ -93,6 +93,8 @@ and the 2026-12-17 concurrency correction.
   [aws/budget-alerts.yaml](aws/budget-alerts.yaml). Machines for every
   repo: [.github/runs-on.yml](.github/runs-on.yml). Rollout order:
   [decision 0004](docs/decisions/0004-runs-on-rollout.md).
+- [docs/buildstream-cache-aws.md](docs/buildstream-cache-aws.md): why there is no
+  shared BuildStream cache server on AWS, and what to try instead.
 - [docs/decisions/0006-auto-tuning.md](docs/decisions/0006-auto-tuning.md):
   how limits tune themselves, and which ones do.
 - [docs/decisions/0007-runner-groups.md](docs/decisions/0007-runner-groups.md):
