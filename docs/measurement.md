@@ -816,6 +816,24 @@ yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
 | 2026-12-20 00:39Z, cap not on pac-tuna-os, lighter load | 60 | not recorded | 1/60 = 1.7% | not recorded (pod queue p50/p90 1.4/7.9 min) | 17 |
 | follow-up, 1h+ after cluster#15 live | | | | | |
 
+## RunsOn trial (2026-12-22)
+
+Wave 1 of [decision 0004](decisions/0004-runs-on-rollout.md); why these
+chains: [decision 0005](decisions/0005-where-jobs-run.md). Rule:
+keep a chain on AWS if it builds at least twice the packages in the same
+time.
+
+| Chain | Hosted jobs, recent scheduled runs | AWS run | AWS result |
+|---|---|---|---|
+| `hummingbird-x86_64` | 247 min average, 361 longest, 0 of 24 passed | [50961883760](https://github.com/tuna-os/tunaos-packages/actions/runs/50961883760) | pending |
+| `hummingbird-aarch64` | 222 min average, 363 longest, 0 of 24 passed | [50964551098](https://github.com/tuna-os/tunaos-packages/actions/runs/50964551098) | pending |
+| `gnome50-alma10-x86_64` | 176 min average, 360 longest, 2 of 3 passed | [50964694816](https://github.com/tuna-os/tunaos-packages/actions/runs/50964694816) | pending |
+| `gnome50-el10-x86_64` | 141 min average, 360 longest, 0 of 3 passed | [50964679862](https://github.com/tuna-os/tunaos-packages/actions/runs/50964679862) | pending |
+
+All four AWS runs build commit `fbb39f3ff`. The hosted figures come from
+older commits, so the pilot still needs a hosted run of the same commit
+before a verdict. Still to record: packages built, wall time and cost.
+
 ## Weekly run
 
 `.github/workflows/ci-measure.yml` runs `scripts/measure.py` weekly
