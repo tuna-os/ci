@@ -1,0 +1,41 @@
+# AWS machines for the whole org. The RunsOn stack reads this file from this
+# repository's default branch for every repository
+# (RunnerConfigAutoExtendsFrom=ci), so sizes are decided here.
+# Which jobs may use them: docs/decisions/0004-runs-on-rollout.md.
+#
+# Use: runs-on: runs-on=${{ github.run_id }}/runner=<name>
+# Never from a pull_request event. A runner of the same name in a repository's
+# own .github/runs-on.yml replaces the one here, whole.
+runners:
+  # Package builds: 8 mock roots side by side (tunaos-packages).
+  chain-amd64:
+    family: ["m8a", "m8i", "m7a", "m7i"]
+    cpu: [16]
+    image: ubuntu24-full-x64
+    volume: 200gb:gp3:500mbs:6000iops
+    spot: price-capacity-optimized
+    retry: when-interrupted
+  chain-arm64:
+    family: ["m8g", "m7g"]
+    cpu: [16]
+    image: ubuntu24-full-arm64
+    volume: 200gb:gp3:500mbs:6000iops
+    spot: price-capacity-optimized
+    retry: when-interrupted
+  # BuildStream core builds (tromso, ohio, brussels through bst-ci).
+  bst-amd64:
+    family: ["m8a", "m8i", "m7a", "m7i"]
+    cpu: [16]
+    image: ubuntu24-full-x64
+    volume: 300gb:gp3:500mbs:6000iops
+    spot: price-capacity-optimized
+    retry: when-interrupted
+  # VM tests that need /dev/kvm. Nested virtualization: Intel x64 only.
+  kvm-amd64:
+    family: ["m8i"]
+    cpu: [8]
+    image: ubuntu24-full-x64
+    nested-virt: true
+    volume: 150gb:gp3:500mbs:6000iops
+    spot: price-capacity-optimized
+    retry: when-interrupted
