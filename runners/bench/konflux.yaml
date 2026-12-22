@@ -1,0 +1,40 @@
+# The Konflux side of runner-bench.yml. A one-off run, not cluster config:
+#   sed "s/NODE/bihar/; s/COMMIT/<sha on main>/" runners/bench/konflux.yaml | kubectl create -f -
+# Kueue admits it like any other run, so its waiting time is real. The TTL job
+# in tuna-os/cluster removes it.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: runner-bench-
+  namespace: pac-tuna-os
+spec:
+  timeouts:
+    pipeline: 30m
+  taskRunTemplate:
+    podTemplate:
+      nodeSelector:
+        kubernetes.io/hostname: NODE
+  pipelineSpec:
+    tasks:
+      - name: bench
+        taskSpec:
+          volumes:
+            - name: bench
+              emptyDir: {}
+          steps:
+            - name: bench
+              image: quay.io/fedora/fedora:44@sha256:b41ade077b5e1c683a42508e6a5735a85a07f22fd9840fa5738df83a2e77acba
+              computeResources:
+                requests: {cpu: "2", memory: 4Gi}
+                limits: {cpu: "8", memory: 8Gi}
+              volumeMounts:
+                - name: bench
+                  mountPath: /bench
+              env:
+                - name: BENCH_LABEL
+                  value: konflux-NODE
+              script: |
+                #!/usr/bin/env bash
+                set -euo pipefail
+                curl -fsSL -o /tmp/b.sh https://raw.githubusercontent.com/tuna-os/ci/COMMIT/scripts/runner-bench.sh
+                bash /tmp/b.sh

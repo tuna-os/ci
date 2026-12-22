@@ -1,0 +1,39 @@
+name: Runner bench
+# The same workload on GitHub-hosted and AWS runners, to decide which jobs
+# belong where (docs/decisions/0007-runner-groups.md). The Konflux side is
+# runners/bench/konflux.yaml. By hand only: it starts AWS machines, so it must
+# never get a pull_request trigger. One dispatch costs about $0.40 on AWS.
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: runner-bench
+  cancel-in-progress: false
+jobs:
+  bench:
+    name: ${{ matrix.runner }} ${{ matrix.sample }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ startsWith(matrix.runner, 'ubuntu-') && matrix.runner || format('runs-on={0}-{1}/runner={2}', github.run_id, strategy.job-index, matrix.runner) }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, chain-amd64, chain-arm64, bst-amd64, kvm-amd64]
+        sample: [1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Bench
+        env:
+          IMAGE: quay.io/fedora/fedora:44@sha256:b41ade077b5e1c683a42508e6a5735a85a07f22fd9840fa5738df83a2e77acba
+          BENCH_LABEL: ${{ matrix.runner }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench"
+          docker run --rm --privileged -e BENCH_LABEL \
+            -v "$PWD/scripts:/s:ro" -v "$RUNNER_TEMP/bench:/bench" \
+            "$IMAGE" bash /s/runner-bench.sh | tee out.txt
+          sed -n 's/^BENCH //p' out.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ -w /dev/kvm ]; then echo "KVM as the runner user: yes"; else echo "KVM as the runner user: no"; fi
