@@ -72,7 +72,10 @@ print(str(bool(e and e[0].get(\"buildroot_icu77\"))).lower())" "$PACKAGE")
       bash /tools/hermetic_build.sh build
       echo "PHASE build $(($(date +%s) - l))"
     ' > "$WORK/out/$p.log" 2>&1 || rc=$?
-  echo "BENCH package=$p rc=$rc seconds=$(($(date +%s) - start)) $(sed -n 's/^PHASE \([a-z]*\) /\1=/p' "$WORK/out/$p.log" | tr '\n' ' ')"
+  echo "BENCH package=$p rc=$rc seconds=$(($(date +%s) - start)) $(sed -n 's/^PHASE \([a-z]*\) /\1=/p' "$WORK/out/$p.log" | tr '\n' ' ')retries=$(grep -c ' retry::' "$WORK/out/$p.log" || true)"
+  # Why it failed or needed another try.
+  [ "$rc" -eq 0 ] || tail -40 "$WORK/out/$p.log" | sed "s/^/$p: /"
+  grep -E -B3 ' retry::' "$WORK/out/$p.log" | cut -c1-300 | sed "s/^/$p: /" || true
   rm -rf "$job"
 }
 export -f build_one
