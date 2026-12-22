@@ -2,8 +2,8 @@
 
 - **Status:** accepted, 2026-12-22. James: "We need a belts and suspenders way
   of ensuring we don't go over our credit limit", plus a warning when the
-  forecast says the credits will not last 6 months. Stop 1 needs only this
-  repository; stop 2 waits for an AWS sign-in.
+  forecast says the credits will not last 6 months. Both stops are live since
+  2026-12-22.
 - **Reversibility:** stop the timer; delete the `tuna-os-credit-stop` stack.
 - **Related:** [0004-runs-on-rollout.md](0004-runs-on-rollout.md),
   [../aws-setup-commands.md](../aws-setup-commands.md)
@@ -48,8 +48,19 @@ usual pace when it comes back; meanwhile only stop 2 protects.
   automatic retry on on-demand costs about twice as much and looks the same.
   Correct the total to the AWS bill every week or so:
   `aws-spend-guard.py --set-spent <USD before credits>`.
-- Whether the credits cover Kiro is not known yet: see Billing > Credits.
+- The credits pay for Kiro too: on 2026-12-22 they covered the whole bill.
+- If the RunsOn stack is ever made again, its role gets a new name. Deploy the
+  credit stop again with it, or stop 2 protects nothing.
 - `tuna-os-charged-to-card` still mails when the card pays more than $1.
+
+## Checked on 2026-12-22
+
+- Stop 1: deleted and restored a throwaway variable in this repository.
+- Stop 2, with the IAM policy simulator: with the policy attached, starting
+  machines is denied and stopping them is allowed. The budget's role may attach
+  this policy to the RunsOn role and no other. RunsOn has one role that starts
+  machines, `RunsOnServiceRole`. AWS firing the action by itself has not been
+  seen: that needs the budget to be reached.
 
 ## Use
 
