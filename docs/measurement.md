@@ -836,6 +836,33 @@ All four AWS runs build commit `fbb39f3ff`. The hosted figures come from
 older commits, so the pilot still needs a hosted run of the same commit
 before a verdict. Still to record: packages built, wall time and cost.
 
+## Auto-tuning: before (2026-12-22)
+
+For [decision 0006](decisions/0006-auto-tuning.md). hive-lite's two tuners went
+on for the school hive at 06:02 UTC on 2026-12-22. The first change came at
+06:04: tuna-desktop from 25 to 20 open PRs at most. Compare the same
+figures a day later; reef stays untuned until then.
+
+**Merged PRs per hour, whole organization**, 2026-12-21 05:00 to 2026-12-22
+05:00 UTC (24 hours, `pr-per-hour.sh` on karnataka): mean 17.8, of which 14.4
+written by bots. The first five hours were quiet (3.8 on average), so compare
+by hour of day too.
+
+**Hosted runners at 05:47 UTC:** 171 jobs running of 180, 486 queued.
+
+| Repository | Queued | Running | Jobs read | Wait, median / p90 (min) |
+|---|---:|---:|---:|---|
+| tuna-desktop | 197 | 80 | 362 | 16.3 / 25.1 |
+| tunaos-packages | 98 | 16 | 401 | 28.1 / 124.0 |
+| escape-hatch | 93 | 18 | 313 | 13.6 / 31.1 |
+| gtk-office-suite | 40 | 19 | 70 | 13.1 / 16.8 |
+| tunaOS | 33 | 26 | 79 | 10.5 / 14.1 |
+| installer | 20 | 7 | 94 | 13.3 / 15.4 |
+
+Waits are for jobs started in the last four hours, from unfinished runs and
+each repository's last 25 finished ones. Jobs still queued are not in them, so
+the real waits are longer.
+
 ## Weekly run
 
 `.github/workflows/ci-measure.yml` runs `scripts/measure.py` weekly
