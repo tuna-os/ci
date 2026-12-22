@@ -48,3 +48,13 @@ runners:
     volume: 40gb:gp3
     spot: price-capacity-optimized
     retry: when-interrupted
+  # One machine that joins the home cluster to build Utah packages while many
+  # wait (.github/workflows/konflux-aws-node.yml). 128 GB, because 16 builds run
+  # in memory at once. No retry: its join keys work once.
+  konflux-amd64:
+    family: ["r7i", "r6a", "r7a", "r6i", "r8i", "r8a"]
+    cpu: [16]
+    image: ubuntu24-full-x64
+    volume: 200gb:gp3:500mbs:6000iops
+    spot: price-capacity-optimized
+    retry: false

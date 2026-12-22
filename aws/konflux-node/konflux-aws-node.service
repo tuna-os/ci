@@ -1,0 +1,8 @@
+[Unit]
+Description=Borrow an AWS machine for Konflux while many Utah packages wait
+[Service]
+Type=oneshot
+# gh comes from Homebrew, which is not on the path of user services.
+Environment=PATH=/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin
+ExecStart=/usr/bin/python3 %h/.local/bin/konflux-aws-node.py
+TimeoutStartSec=3min

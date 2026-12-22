@@ -1,0 +1,7 @@
+[Unit]
+Description=Check every 2 minutes whether Konflux needs an AWS machine
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+[Install]
+WantedBy=timers.target

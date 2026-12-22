@@ -35,7 +35,7 @@ GAP_HOURS = 0.5        # longer than this without a check counts as a gap
 FAILS_BEFORE_ALERT = 3
 # US dollars per hour, a little above what jobs reported on 2026-12-22.
 RATES = {"chain-amd64": 0.50, "chain-arm64": 0.50, "bst-amd64": 0.50,
-         "kvm-amd64": 0.30, "small-amd64": 0.10}
+         "kvm-amd64": 0.30, "small-amd64": 0.10, "konflux-amd64": 0.55}
 # Unknown pool, or a job that changes the machine type (measured: $1.05).
 OTHER_RATE = 1.10
 
