@@ -1,22 +1,22 @@
 # 0008 — Should Utah's packages overflow from Konflux to AWS?
 
-- **Status:** open, 2026-12-22. The first test is done, the second is running.
-  Nothing in production has changed.
+- **Status:** 2026-12-22: no overflow to AWS for now. Instead, bihar builds small
+  packages in memory since 13:48 UTC
+  ([cluster#90](https://github.com/tuna-os/cluster/pull/90)).
 - **Question from James:** can Konflux scale out on AWS, if that is cheaper or
   faster?
 
 ## Answer so far
 
-**Faster: yes, about 3 times in this test. Cheaper: no, but it costs little.**
-One 16-vCPU spot machine finished packages at about 117 an hour for $0.12 per
-32 packages. At home the limit of 8 builds gives about 39 an hour, with no
-bill per job. A full rebuild of 256 packages would take about 2.2 hours and
-cost about $1 on one machine, instead of about 6.5 hours. That is an estimate
-from the 32 packages below.
+**Faster: yes, 3 to 6 times in these tests. Cheaper: no, but it costs little.**
+One 16-vCPU spot machine finished 113 to 117 packages an hour on disk and up to
+228 with the build folder in memory. At home the limit of 8 builds gives about
+39 an hour, with no bill per job. A full rebuild of 256 packages would take one
+machine 1 to 2.5 hours and cost $1 or less, instead of about 6.5 hours. That is
+an estimate from the 32 packages below.
 
-**Try the free gain first:** keep the build folder in memory. It made most
-packages finish in half the time on AWS. It is not tested on our own cluster
-yet.
+**Try the free gain first:** the build folder in memory cut the median package
+from about 390 to 155 seconds. bihar has the memory for it.
 
 ## Test 1
 
@@ -46,11 +46,32 @@ home their median build step takes 13.5 minutes.
 while the test only builds: it does not sign, scan or upload. So 3 times is the
 most we can expect, not a promise.
 
-## Test 2, running
+## Test 2
 
-[Run 51057206465](https://github.com/tuna-os/ci/actions/runs/51057206465)
-repeats disk and memory twice each and tries 24 at once in memory. It shows
-whether the difference is real or luck with downloads.
+[Run 51057206465](https://github.com/tuna-os/ci/actions/runs/51057206465), the
+same 32 packages, all on spot:
+
+| Build folder | At once | Built | All done | Median package | Memory, most | Cost |
+|---|---:|---:|---:|---:|---:|---:|
+| Disk | 16 | 31 | 979 s | 399 s | 9 GiB | $0.121 |
+| Disk | 16 | 31, then AWS took the machine back | not finished | 351 s | not measured | $0.139 |
+| Memory | 16 | 32 | 1,980 s | 157 s | 26 GiB | $0.228 |
+| Memory | 16 | 32 | **505 s** | 147 s | 27 GiB | **$0.071** |
+| Memory | 24 | 32 | 529 s | 210 s | 41 GiB | $0.077 |
+
+- **The gain is real.** Three memory runs with 16 at once had medians of 147 to
+  162 s. Three disk runs had 351 to 399 s.
+- **24 at once is no better than 16** on 16 vCPUs.
+- **One stalled package can triple the bill.** `libsoup3` took 1,980 s in one run
+  and was not among the slowest in the other. The cause is not known.
+- **A build can start without its package manager.** `gnome-bluetooth` failed and
+  `libthai` had to be tried again with "No package from ['dnf5', 'dnf4', 'yum']
+  found". That may also be what hit `libtevent` in test 1. The cause is not
+  known.
+
+At home the long pauses are disk work too. In one 13-minute build
+(`libosinfo`), installing the dependencies took 446 s. Each build also spends
+25 to 40 s writing mock's root cache, which is deleted with the pod.
 
 ## What stands in the way
 
@@ -65,8 +86,10 @@ whether the difference is real or luck with downloads.
 
 ## Next
 
-1. Read test 2.
-2. If memory wins again, propose it for bihar in tuna-os/cluster. bihar uses
-   about 20% of its 62 GB, so 8 builds should fit; measure before raising the
-   limit.
+1. Compare builds per hour in the next full rebuild. 42 packages that stayed
+   under 4 GB now build in memory on bihar, 8 GiB at most each. All others stay
+   on disk; `linux-firmware` needed 7.4 GB. bihar runs 5 builds at a time since
+   13:15 UTC, because the builds kept its SSDs 93% busy (cluster#89). Raise
+   that again only if the disk load drops.
+2. Ask upstream whether mock's root cache can be off for these builds.
 3. Design the AWS overflow only if a full rebuild is still too slow after that.
