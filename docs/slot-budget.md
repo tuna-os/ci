@@ -1,13 +1,19 @@
 # Slot budget (issue #26)
 
-Decision record, 2026-12-20. Source: tuna-os/ci#26 (James direction,
-2026-12-18) and the maintainer ruling on it. Figures in the table are
-**unverified**: quoted from existing docs, not re-measured.
-The table is filled from the `slot-budget` workflow's artifact
-(`workflow_dispatch` or the weekly Monday run).
-The Markdown, JSON, and job-detail reports are uploaded as the
-`slot-budget` artifact on each workflow run and retained for 90 days.
-The run date and Actions run ID identify each dated setup-timing report.
+Decision record, measured 2026-12-21 (partial). Source: tuna-os/ci#26
+(James direction, 2026-12-18), the maintainer ruling, and the successful
+[`slot-budget` run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982).
+Its repository figures cover each included repository's latest 200 runs.
+It did not include Tavern; Tavern's jobs/run comes from the later
+[run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816)
+(2026-12-21, latest 300 runs per repo, also partial). Hosted
+runner-minutes are partial-sample sums, not seven-day totals.
+Concurrency figures are observations from the capped sample, not
+complete org-wide measurements.
+The table is filled from the `slot-budget` workflow (`workflow_dispatch`
+or the weekly Monday run). Markdown, JSON, and job-detail reports are
+uploaded as the `slot-budget` artifact on each run and retained for 90
+days. The run date and Actions run ID identify each report.
 Headline per-repo jobs/run and setup-timing figures are also published as
 run annotations, readable without authentication through the public
 [check-runs annotations API](https://docs.github.com/en/rest/checks/runs#list-check-run-annotations).
@@ -32,14 +38,25 @@ Related: [job-fanout.md](job-fanout.md) (fewer, bigger jobs),
 
 GUI/session lanes (tuna-desktop gtk-shell/journey,
 [tuna-desktop#2052](https://github.com/tuna-os/tuna-desktop/issues/2052)
-pattern; marlin-vm, desktop-proofs) may keep separate runners: each
+pattern; marlin-vm, desktop-proofs) can justify separate runners: each
 needs its own compositor/display on a 4 vCPU standard runner.
 
-Condition: shards stay only while the measured peak is under the cap
-with headroom. **Proposal, to revisit after the first measurement:**
+Condition: shards stay only while complete concurrency measurements
+show the peak is under the cap with headroom. **Proposal:**
 15% headroom, i.e. p95 concurrency <= ~153 of 180.
 
-## Slot-saving sources that fund GUI lanes
+Finding, 2026-12-21 (partial observed sample): the sample's
+time-weighted p95 was 84 and its observed peak was 179 of 180 at
+2026-12-21T03:49:15Z. Because concurrency was calculated from capped
+repository samples, these figures may omit concurrent jobs and do not
+establish org-wide p95, peak, or headroom. They do not establish whether
+current GUI shards may stay or whether new shards are safe; defer that
+decision until concurrency is measured from complete data. After slot
+savings from ci#17 and ci#20-#24, first places to investigate are the
+largest sampled repo p90 fan-outs: tuna-desktop (50 jobs/run) and
+escape-hatch (47 jobs/run; PR workflow p90 49, median 47).
+
+## Slot-saving work relevant to GUI lanes
 
 - [ci#17](https://github.com/tuna-os/ci/issues/17) gate-first
 - [ci#20](https://github.com/tuna-os/ci/issues/20) label duplicates
@@ -49,18 +66,36 @@ with headroom. **Proposal, to revisit after the first measurement:**
 
 ## Slot budget
 
-| repo | jobs/run before | jobs/run after | hosted runner-min/day | contribution to peak | date | source |
-|---|---|---|---|---|---|---|
-| org-wide | unverified: n/a | | unverified: ~117 runner-h/day (~7,000 min) | unverified: ~136 of 180 at peak | 2026-12-18 | [sharding-candidates.md](sharding-candidates.md) (peak, from ci#25); [measurement.md](measurement.md) baseline (hanthor/dotfiles#498, 2026-12-10..17) |
-| tuna-desktop | unverified: n/a | | unverified: ~2,300 (16,147 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| tunaos-packages | unverified: n/a | | unverified: ~1,330 (9,331 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| tuna-mail | unverified: n/a | | unverified: ~1,010 (7,091 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| escape-hatch | unverified: n/a | | unverified: ~800 (5,584 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| gtk-office-suite | unverified: n/a | | unverified: ~520 (3,657 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
-| spindle | unverified: n/a | | unverified: ~460 (3,206 min/week) | | 2026-12-17 | [measurement.md](measurement.md) baseline |
+| repo | jobs/run before (median / p90) | jobs/run after | hosted runner-min (partial sample; latest 200 runs) | observed-sample concurrency (incomplete) | date | source / coverage |
+|---|---:|---|---:|---|---|---|
+| observed sample | n/a | | n/a | peak 179 of 180 at 2026-12-21T03:49:15Z; time-weighted p95 84 (not org-wide) | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial, capped job sample |
+| escape-hatch | 1 / 47 | | 2,521.9 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| gtk-office-suite | 3 / 11 | | 4,191.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| installer | 3 / 12 | | 1,269.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| spindle | 2 / 16 | | 3,966.5 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tuna-desktop | 2 / 50 | | 18,343.4 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tuna-mail | 1 / 6 | | 2,646.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tunaOS | 2 / 16 | | 8,351.6 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tunaos-packages | 3 / 12 | | 3,391.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| Tavern | 1 / 3 | | gap | | 2026-12-21 | [slot-budget run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816); partial (latest 300 runs per repo); hosted runner-min not recorded in-repo |
 
-Baseline minutes are run wall time (not hosted job-minutes) divided by
-7. "After" cells are empty: no after-numbers exist yet.
+Except for Tavern, the rows keep run 50813059982 as the "before"
+snapshot. Run 50864258816 also has newer jobs/run figures for the other
+repos (for example p90 42 for escape-hatch and 7 for tunaOS); see
+[fanout-audit.md](fanout-audit.md).
+
+The separate 2026-12-17 wall-time baseline is recorded in
+[measurement.md](measurement.md) and the historical audit/context in
+[fanout-audit.md](fanout-audit.md); it is not part of the 2026-12-21
+hosted runner-minute sample. "After" cells are empty: no after-numbers
+exist yet.
+
+## Remaining
+
+- Record after-numbers once ci#17 and ci#20-#24 land.
+- Track per-candidate internal-parallelism, larger-runner or self-hosted
+  trials in ci#25.
+- Record Tavern's hosted runner-minutes (its jobs/run is measured).
 
 To fill the table (read-only, needs `gh`; exit 2 on partial read errors):
 
