@@ -3,7 +3,9 @@
 Decision record. Current result:
 [nine repositories, 2026-12-23](#nine-repository-result-2026-12-23-run-51322207125),
 time-weighted p95 171 of 180, so the [headroom gate](#gui-lane-exception)
-is not met. Source: tuna-os/ci#26 (James direction, 2026-12-18) and the
+is not met. The existing GUI shards do not meet ci#26's headroom
+criterion either; they run under a temporary exception, and that criterion
+stays open. Source: tuna-os/ci#26 (James direction, 2026-12-18) and the
 maintainer rulings there.
 
 The "before" figures were measured 2026-12-21 (partial) by the successful
@@ -52,10 +54,11 @@ GUI/session lanes (tuna-desktop gtk-shell/journey,
 pattern; marlin-vm, desktop-proofs) can justify separate runners: each
 needs its own compositor/display on a 4 vCPU standard runner.
 
-Condition: shards stay only while complete concurrency measurements
-show concurrency is under the cap with headroom. **Working rule**
-(adopted 2026-12-22): 15% headroom, i.e. time-weighted p95 concurrency
-<= 153 of 180.
+Condition (ci#26 acceptance): shards stay only while complete
+concurrency measurements show concurrency is under the cap with headroom.
+**Working rule** (adopted 2026-12-22): 15% headroom, i.e. time-weighted
+p95 concurrency <= 153 of 180. An exception recorded below does not count
+as meeting the condition.
 
 Decision, 2026-12-23, on the
 [nine-repository result](#nine-repository-result-2026-12-23-run-51322207125):
@@ -66,16 +69,20 @@ Decision, 2026-12-23, on the
 - **No new matrix shards in any lane**, GUI or not. This includes further
   shards under
   [tuna-desktop#2057](https://github.com/tuna-os/tuna-desktop/issues/2057).
-- **Existing GUI shards stay for now, as a temporary exception**
-  (tuna-desktop gtk-shell and journey, the #2052 pattern). This is the
-  review promised on 2026-12-22. The headroom condition above is not met.
-  They stay because ci#26 asks for slots to be freed elsewhere first, and
-  the first saving is still open:
+- **Existing GUI shards fail the condition too** (tuna-desktop gtk-shell
+  and journey, the #2052 pattern): p95 is 18 above the line, with 3 slots
+  free at peak. This is the review promised on 2026-12-22. No slot saving
+  is claimed to offset them, and the ci#26 GUI-lane criterion stays unmet.
+- **They stay for now only under a temporary exception**, by the
+  ruling of 2026-12-23 on ci#26 (hive-lite, on the maintainer's behalf).
+  Its reason is to free slots elsewhere first, starting with
   [tuna-desktop#2144](https://github.com/tuna-os/tuna-desktop/issues/2144)
-  (collapse the `ci` micro-jobs). tuna-desktop has the most sampled
-  runner-minutes.
-- **Next review:** the first full measurement after tuna-desktop#2144
-  lands. If p95 is still above 153, reduce the GUI shard count.
+  (collapse the `ci` micro-jobs), which is still open and has saved
+  nothing yet. tuna-desktop has the most sampled runner-minutes. The
+  exception covers the current shard count only, not an increase.
+- **The exception ends** at the first full measurement after
+  tuna-desktop#2144 lands. If p95 is then <= 153, the shards meet the
+  condition. If it is still above 153, reduce the GUI shard count.
 - **Non-GUI long jobs** keep the order above: internal parallelism, then
   a larger or self-hosted runner, then shards.
 
@@ -274,7 +281,9 @@ incomplete. These are not "after" numbers for the
   [gtk-office-suite#3121](https://github.com/tuna-os/gtk-office-suite/issues/3121).
 - Repeat the [measurement](#complete-window-concurrency) after
   [tuna-desktop#2144](https://github.com/tuna-os/tuna-desktop/issues/2144)
-  lands, then re-apply the headroom gate and review the GUI shards.
+  lands, then re-apply the headroom gate. This ends the GUI shards'
+  [temporary exception](#gui-lane-exception): they meet the condition, or
+  their count is reduced. Until then the ci#26 GUI-lane criterion is unmet.
 
 Tavern's hosted runner-minutes are now recorded in the
 nine-repository result (379.7). The gap in its older table row stays.

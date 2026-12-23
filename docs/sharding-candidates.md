@@ -21,6 +21,8 @@ New matrix shards also wait for the headroom gate in
 [slot-budget.md](slot-budget.md#gui-lane-exception).
 The gate was applied on 2026-12-23 and not met (p95 171 against 153), so
 internal parallelism, or a larger or self-hosted runner, comes first.
+The existing GUI shards stay only under the temporary exception recorded
+there.
 
 ## Scan
 
@@ -63,10 +65,10 @@ Maintainer's acceptance (#25 discussion), in this order per candidate:
    coverage manifest proves nothing was dropped, runner-minutes up by
    at most 25%, wall time down by at least 40%.
 
-Trade-off: about 136 of the 180 job slots are in use at peak, and
-sharding spends slots to buy wall time. Lanes on the merge-queue/PR
-critical path (tuna-desktop, spindle) come before nightly lanes
-(escape-hatch).
+Trade-off: about 136 of the 180 job slots were in use at peak in the
+2026-12-18 scan (177 in the 2026-12-23 sample), and sharding spends slots
+to buy wall time. Lanes on the merge-queue/PR critical path (tuna-desktop,
+spindle) come before nightly lanes (escape-hatch).
 
 Common gate block (copied into each amendment):
 
