@@ -58,3 +58,13 @@ runners:
     volume: 200gb:gp3:500mbs:6000iops
     spot: price-capacity-optimized
     retry: false
+  # One NVIDIA GPU, for desktop tests that need a real graphics driver
+  # (tuna-desktop's runa-gpu.yml, started by hand). Needs the quota "All G and
+  # VT Spot Instance Requests", which is apart from the ordinary one.
+  gpu-amd64:
+    family: ["g4dn", "g6"]
+    cpu: [4]
+    image: ubuntu24-gpu-x64
+    volume: 100gb:gp3
+    spot: price-capacity-optimized
+    retry: when-interrupted
