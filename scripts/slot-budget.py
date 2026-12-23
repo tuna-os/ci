@@ -45,6 +45,9 @@ DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
                  "escape-hatch,gtk-office-suite,tunaos-packages,Tavern")
 HOSTED_GROUP = "GitHub Actions"
 RETRY_DELAYS = (2, 5, 10)
+# lower-cased `gh` stderr fragments retried with RETRY_DELAYS
+TRANSIENT_ERRORS = ("http 5", "timeout", "timed out",
+                    "stream error", "connection reset")
 RATE_DELAYS = (10, 30, 60)  # rate-limit (403/429) backoff, <= ~60s
 MAX_ANNOTATION_LENGTH = 5000
 MAX_SETUP_ANNOTATIONS = 6
@@ -401,7 +404,7 @@ def gh(path, budget_start=None, budget_minutes=0):
         e = r.stderr.lower()
         if "rate limit" in e and limited:
             delay = limited.pop(0)
-        elif ("http 5" in e or "timeout" in e or "timed out" in e) and transient:
+        elif transient and any(t in e for t in TRANSIENT_ERRORS):
             delay = transient.pop(0)
         else:
             raise FetchError(f"gh api {path}: {r.stderr.strip() or r.returncode}")

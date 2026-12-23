@@ -709,6 +709,22 @@ class Retry(unittest.TestCase):
         with self.assertRaises(sb.FetchError):
             self.run_gh([(1, "HTTP 404 Not Found")])
 
+    STREAM_ERROR = "stream error: stream ID 1; CANCEL; received from peer"
+
+    def test_dropped_connection_retried(self):
+        for err in (self.STREAM_ERROR, "read tcp: Connection reset by peer"):
+            with self.subTest(err=err):
+                out, sleeps = self.run_gh([(1, err), (0, "", "{}")])
+                self.assertEqual((out, sleeps), ({}, [sb.RETRY_DELAYS[0]]))
+
+    def test_dropped_connection_raises_once_retries_run_out(self):
+        failures = [(1, self.STREAM_ERROR)] * len(sb.RETRY_DELAYS)
+        success = (0, "", "{}")
+        out, sleeps = self.run_gh([*failures, success])
+        self.assertEqual((out, sleeps), ({}, list(sb.RETRY_DELAYS)))
+        with self.assertRaisesRegex(sb.FetchError, "stream error"):
+            self.run_gh([*failures, failures[0], success])
+
     def test_request_timeout_is_bounded_by_remaining_budget(self):
         calls = []
         original_run, original_monotonic = sb.subprocess.run, sb.time.monotonic

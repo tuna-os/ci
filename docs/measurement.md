@@ -591,12 +591,11 @@ from #25 (2026-12-18), not re-measured. Fill after each lane changes:
 ## Slot budget (issue #26)
 
 Principle, GUI-lane exception, funding sources and the slot-budget
-table: [slot-budget.md](slot-budget.md). No after-numbers exist yet;
-fill them with `scripts/slot-budget.py --org tuna-os --days 7`.
+table: [slot-budget.md](slot-budget.md).
 The table is filled from the `slot-budget` workflow's artifact
 (`workflow_dispatch` or the weekly run).
-A provisional one-day measurement is in
-[Complete-window result 2026-12-22](slot-budget.md#complete-window-result-2026-12-22-run-50947443075).
+The current measurement is the
+[Nine-repository result 2026-12-23](slot-budget.md#nine-repository-result-2026-12-23-run-51322207125).
 
 ## Wait-polling and evidence-payload baseline (issue #32)
 

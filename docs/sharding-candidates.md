@@ -19,6 +19,8 @@ For the three open candidates, "no trial result" means that this repo
 records no internal-parallel, larger-runner or self-hosted trial result.
 New matrix shards also wait for the headroom gate in
 [slot-budget.md](slot-budget.md#gui-lane-exception).
+The gate was applied on 2026-12-23 and not met (p95 171 against 153), so
+internal parallelism, or a larger or self-hosted runner, comes first.
 
 ## Scan
 
