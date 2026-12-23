@@ -1,7 +1,14 @@
 # Slot budget (issue #26)
 
-Decision record, measured 2026-12-21 (partial). Source: tuna-os/ci#26
-(James direction, 2026-12-18), the maintainer ruling, and the successful
+Decision record. Current result:
+[nine repositories, 2026-12-23](#nine-repository-result-2026-12-23-run-51322207125),
+time-weighted p95 171 of 180, so the [headroom gate](#gui-lane-exception)
+is not met. The existing GUI shards do not meet ci#26's headroom
+criterion either; they run under a temporary exception, and that criterion
+stays open. Source: tuna-os/ci#26 (James direction, 2026-12-18) and the
+maintainer rulings there.
+
+The "before" figures were measured 2026-12-21 (partial) by the successful
 [`slot-budget` run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982).
 Its repository figures cover each included repository's latest 200 runs.
 It did not include Tavern; Tavern's jobs/run comes from the later
@@ -10,10 +17,10 @@ It did not include Tavern; Tavern's jobs/run comes from the later
 runner-minutes are partial-sample sums, not seven-day totals.
 Concurrency figures are observations from the capped sample, not
 complete org-wide measurements.
-A later run covered a complete one-day window; see
-[Complete-window result 2026-12-22](#complete-window-result-2026-12-22-run-50947443075).
-Its figures are provisional. The repeat with the runner-assignment fix is
-partial; see [Partial repeat 2026-12-23](#partial-repeat-2026-12-23-run-51246542063).
+Two results in between are superseded and kept for their figures: the
+[provisional one of 2026-12-22](#complete-window-result-2026-12-22-run-50947443075)
+and the [partial one of 2026-12-23](#partial-repeat-2026-12-23-run-51246542063).
+
 The table is filled from the `slot-budget` workflow (`workflow_dispatch`
 or the weekly Monday run). Markdown, JSON, and job-detail reports are
 uploaded as the `slot-budget` artifact on each run and retained for 90
@@ -47,12 +54,39 @@ GUI/session lanes (tuna-desktop gtk-shell/journey,
 pattern; marlin-vm, desktop-proofs) can justify separate runners: each
 needs its own compositor/display on a 4 vCPU standard runner.
 
-Condition: shards stay only while complete concurrency measurements
-show concurrency is under the cap with headroom. **Working rule**
-(adopted 2026-12-22): 15% headroom, i.e. time-weighted p95 concurrency
-<= 153 of 180.
+Condition (ci#26 acceptance): shards stay only while complete
+concurrency measurements show concurrency is under the cap with headroom.
+**Working rule** (adopted 2026-12-22): 15% headroom, i.e. time-weighted
+p95 concurrency <= 153 of 180. An exception recorded below does not count
+as meeting the condition.
 
-Decision, 2026-12-22, on the
+Decision, 2026-12-23, on the
+[nine-repository result](#nine-repository-result-2026-12-23-run-51322207125):
+
+- **The gate is not met**: p95 171 is above 153. The result is formally
+  partial, but it is accepted as a fail: one unread run out of about
+  13,850 cannot plausibly account for an 18-slot gap.
+- **No new matrix shards in any lane**, GUI or not. This includes further
+  shards under
+  [tuna-desktop#2057](https://github.com/tuna-os/tuna-desktop/issues/2057).
+- **Existing GUI shards fail the condition too** (tuna-desktop gtk-shell
+  and journey, the #2052 pattern): p95 is 18 above the line, with 3 slots
+  free at peak. This is the review promised on 2026-12-22. No slot saving
+  is claimed to offset them, and the ci#26 GUI-lane criterion stays unmet.
+- **They stay for now only under a temporary exception**, by the
+  ruling of 2026-12-23 on ci#26 (hive-lite, on the maintainer's behalf).
+  Its reason is to free slots elsewhere first, starting with
+  [tuna-desktop#2144](https://github.com/tuna-os/tuna-desktop/issues/2144)
+  (collapse the `ci` micro-jobs), which is still open and has saved
+  nothing yet. tuna-desktop has the most sampled runner-minutes. The
+  exception covers the current shard count only, not an increase.
+- **The exception ends** at the first full measurement after
+  tuna-desktop#2144 lands. If p95 is then <= 153, the shards meet the
+  condition. If it is still above 153, reduce the GUI shard count.
+- **Non-GUI long jobs** keep the order above: internal parallelism, then
+  a larger or self-hosted runner, then shards.
+
+Superseded decision, 2026-12-22 (replaced by the one above), on the
 [complete-window result](#complete-window-result-2026-12-22-run-50947443075):
 
 - **The gate is not met** (p95 170). No new matrix shards in any lane,
@@ -71,8 +105,8 @@ Finding, 2026-12-21 (partial observed sample): the sample's
 time-weighted p95 was 84 and its observed peak was 179 of 180 at
 2026-12-21T03:49:15Z. Because concurrency was calculated from capped
 repository samples, these figures may omit concurrent jobs and do not
-establish org-wide p95, peak, or headroom; the decision above does not
-use them. The largest sampled repo p90 fan-outs were tuna-desktop
+establish org-wide p95, peak, or headroom; neither decision above uses
+them. The largest sampled repo p90 fan-outs were tuna-desktop
 (50 jobs/run) and escape-hatch (47 jobs/run; PR workflow p90 49,
 median 47).
 
@@ -86,18 +120,18 @@ median 47).
 
 ## Slot budget
 
-| repo | jobs/run before (median / p90) | jobs/run after | hosted runner-min (partial sample; latest 200 runs) | observed-sample concurrency (incomplete) | date | source / coverage |
+| repo | jobs/run before (median / p90) | jobs/run after (median / p90) | hosted runner-min (partial sample; latest 200 runs) | observed-sample concurrency (incomplete) | date | source / coverage |
 |---|---:|---|---:|---|---|---|
-| observed sample | n/a | | n/a | peak 179 of 180 at 2026-12-21T03:49:15Z; time-weighted p95 84 (not org-wide) | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial, capped job sample |
-| escape-hatch | 1 / 47 | | 2,521.9 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| gtk-office-suite | 3 / 11 | | 4,191.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| installer | 3 / 12 | | 1,269.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| spindle | 2 / 16 | | 3,966.5 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| tuna-desktop | 2 / 50 | | 18,343.4 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| tuna-mail | 1 / 6 | | 2,646.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| tunaOS | 2 / 16 | | 8,351.6 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| tunaos-packages | 3 / 12 | | 3,391.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
-| Tavern | 1 / 3 | | gap | | 2026-12-21 | [slot-budget run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816); partial (latest 300 runs per repo); hosted runner-min not recorded in-repo |
+| observed sample | n/a | n/a | n/a | peak 179 of 180 at 2026-12-21T03:49:15Z; time-weighted p95 84 (not org-wide) | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial, capped job sample |
+| escape-hatch | 1 / 47 | 1 / 11 (2026-12-23, run 51322207125) | 2,521.9 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| gtk-office-suite | 3 / 11 | 1 / 7 (2026-12-23, run 51322207125) | 4,191.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| installer | 3 / 12 | 1 / 7 (2026-12-23, run 51322207125) | 1,269.3 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| spindle | 2 / 16 | 1 / 12 (2026-12-23, run 51322207125) | 3,966.5 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tuna-desktop | 2 / 50 | 2 / 29 (2026-12-23, run 51322207125) | 18,343.4 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tuna-mail | 1 / 6 | 1 / 5 (2026-12-23, run 51322207125) | 2,646.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tunaOS | 2 / 16 | 1 / 6 (2026-12-23, run 51322207125) | 8,351.6 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| tunaos-packages | 3 / 12 | 2 / 15 (2026-12-23, run 51322207125) | 3,391.7 | | 2026-12-21 | [slot-budget run 50813059982](https://github.com/tuna-os/ci/actions/runs/50813059982); partial (latest 200 runs per repo) |
+| Tavern | 1 / 3 | 1 / 3 (2026-12-23, run 51322207125) | gap | | 2026-12-21 | [slot-budget run 50864258816](https://github.com/tuna-os/ci/actions/runs/50864258816); partial (latest 300 runs per repo); hosted runner-min not recorded in-repo |
 
 Except for Tavern, the rows keep run 50813059982 as the "before"
 snapshot. Run 50864258816 also has newer jobs/run figures for the other
@@ -107,10 +141,56 @@ repos (for example p90 42 for escape-hatch and 7 for tunaOS); see
 The separate 2026-12-17 wall-time baseline is recorded in
 [measurement.md](measurement.md) and the historical audit/context in
 [fanout-audit.md](fanout-audit.md); it is not part of the 2026-12-21
-hosted runner-minute sample. "After" cells are empty: no after-numbers
-exist yet.
+hosted runner-minute sample.
+
+The "after" cells come from the
+[nine-repository result](#nine-repository-result-2026-12-23-run-51322207125).
+The other columns describe the "before" sample. The two differ in window
+and sampling ("before" is the latest 200 or 300 runs per repo), and the
+"before" runs predate the exclusion of jobs that never got a runner. The
+difference therefore does not measure any one change and is not a proven
+saving.
+
+## Nine-repository result 2026-12-23 (run 51322207125)
+
+Source: public annotations of
+[`slot-budget` run 51322207125](https://github.com/tuna-os/ci/actions/runs/51322207125),
+dispatched on `main` at f586cdb on 2026-12-23 11:34 UTC. Status:
+**partial: yes**; truncated: no; read errors: 1. All nine repositories in
+`DEFAULT_REPOS` were reached. The one error is the jobs page of a single
+tunaos-packages run (51111122365: `stream error ... CANCEL; received from
+peer`). 13,852 runs were read. The fetch step took about 61 minutes with
+4 workers.
+
+**The headroom gate is not met**; see the
+[decision](#gui-lane-exception).
+
+Concurrency (nine sampled repositories, not org-wide):
+
+| cap | peak | time-weighted p95 | headroom at peak | headroom at p95 |
+|---:|---|---:|---|---|
+| 180 | 177 at 2026-12-22T08:42:58Z | 171 | 3 slots (1.7%) | 9 slots |
+
+77,140 jobs were excluded because no runner was assigned.
+
+Per repo:
+
+| repo | runs | jobs/run median | jobs/run p90 | hosted runner-min |
+|---|---:|---:|---:|---:|
+| Tavern | 246 | 1 | 3 | 379.7 |
+| escape-hatch | 2277 | 1 | 11 | 38387.4 |
+| gtk-office-suite | 2798 | 1 | 7 | 40918.2 |
+| installer | 1949 | 1 | 7 | 8560.2 |
+| spindle | 409 | 1 | 12 | 6269.8 |
+| tuna-desktop | 1844 | 2 | 29 | 116590.8 |
+| tuna-mail | 86 | 1 | 5 | 1004.6 |
+| tunaOS | 3404 | 1 | 6 | 78014.8 |
+| tunaos-packages | 839 | 2 | 15 | 18707.7 |
 
 ## Complete-window result 2026-12-22 (run 50947443075)
+
+**Superseded** by the
+[nine-repository result](#nine-repository-result-2026-12-23-run-51322207125).
 
 Source: public annotations of
 [`slot-budget` run 50947443075](https://github.com/tuna-os/ci/actions/runs/50947443075),
@@ -153,6 +233,9 @@ not measure any one change. What the fetch leaves out is listed under
 
 ## Partial repeat 2026-12-23 (run 51246542063)
 
+**Superseded** by the
+[nine-repository result](#nine-repository-result-2026-12-23-run-51322207125).
+
 Source: public annotations of
 [`slot-budget` run 51246542063](https://github.com/tuna-os/ci/actions/runs/51246542063),
 dispatched on `main` at d969c39 on 2026-12-23 04:23 UTC, the repeat with
@@ -162,8 +245,8 @@ the nine repositories in `DEFAULT_REPOS`.
 
 **This does not pass the headroom gate.** The p95 of 138 is below 153, but
 the run is partial and leaves out five repositories, so the true figure
-can be higher. The 2026-12-22 [decision](#gui-lane-exception) stands: no
-new matrix shards, and existing GUI shards stay.
+can be higher. At the time, the 2026-12-22
+[decision](#gui-lane-exception) stood.
 
 Concurrency (partial sample of four repositories, not org-wide):
 
@@ -191,19 +274,19 @@ incomplete. These are not "after" numbers for the
 
 ## Remaining
 
-- Fill the "after" column from the first complete run with the
-  runner-assignment fix, labelled with its window and with the caveat that
-  its sampling differs from the "before" rows. It does not wait for the
-  slot-saving issues: ci#17, ci#20 and ci#21 were closed as not planned on
-  2026-12-18; ci#22, ci#23 and ci#24 are open.
-- Record per-candidate internal-parallelism, larger-runner or self-hosted
-  trials in [sharding-candidates.md](sharding-candidates.md) and the
-  per-repo issues listed there (ci#25 is closed).
-- Repeat the [complete-window run](#complete-window-concurrency) with the
-  runner-assignment fix, then re-apply the headroom gate.
+- Record the internal-parallelism, larger-runner or self-hosted trial of
+  each open candidate in [sharding-candidates.md](sharding-candidates.md):
+  [tuna-desktop#2057](https://github.com/tuna-os/tuna-desktop/issues/2057),
+  [spindle#1194](https://github.com/tuna-os/spindle/issues/1194) and
+  [gtk-office-suite#3121](https://github.com/tuna-os/gtk-office-suite/issues/3121).
+- Repeat the [measurement](#complete-window-concurrency) after
+  [tuna-desktop#2144](https://github.com/tuna-os/tuna-desktop/issues/2144)
+  lands, then re-apply the headroom gate. This ends the GUI shards'
+  [temporary exception](#gui-lane-exception): they meet the condition, or
+  their count is reduced. Until then the ci#26 GUI-lane criterion is unmet.
 
-Tavern's hosted runner-minutes are now recorded for the 2026-12-22 window
-(287.6, provisional). The gap in its older table row stays.
+Tavern's hosted runner-minutes are now recorded in the
+nine-repository result (379.7). The gap in its older table row stays.
 
 ## Complete-window concurrency
 
@@ -217,15 +300,24 @@ gh workflow run slot-budget.yml --repo tuna-os/ci --ref main \
 The script fetches the jobs of up to `--workers N` runs at once (default 4,
 which the workflow uses). The reason: the serial fetch did not finish a
 one-day window in
-[run 51246542063](#partial-repeat-2026-12-23-run-51246542063). The effect
-on fetch time is unmeasured until the next run. The threads share one job,
-so this uses no extra slot. Do not raise the default, because of API rate
+[run 51246542063](#partial-repeat-2026-12-23-run-51246542063). That
+run reached four repositories (6,006 runs) in about 80 minutes;
+[run 51322207125](#nine-repository-result-2026-12-23-run-51322207125),
+with 4 workers, read 13,852 runs in about 61. The windows and
+repositories differ, so this is not a controlled comparison. The threads
+share one job, so this uses no extra slot. Do not raise the default, because of API rate
 limits.
 
-Read the `slot-budget status` annotation. Use its concurrency figures for
-the GUI-lane headroom gate only if it says `partial: no` and
-`truncated: no`. Even then it is a lower bound on org-wide concurrency,
-because the fetch leaves out:
+Read the `slot-budget status` annotation before applying the GUI-lane
+headroom gate to its concurrency figures:
+
+- **A pass** (p95 <= 153) needs `partial: no` and `truncated: no`.
+- **A fail** (p95 > 153) may also be accepted from a partial result when
+  every repository was reached, nothing was truncated and only isolated
+  run reads failed.
+
+Even a complete result is a lower bound on org-wide concurrency, because
+the fetch leaves out:
 
 - repositories not in `DEFAULT_REPOS` (`scripts/slot-budget.py`);
 - runs still in progress at dispatch (it lists completed runs only);
@@ -254,7 +346,9 @@ scripts/slot-budget.py --jobs-file slot-budget-jobs.jsonl > slot-budget.md
 run that is cut short still leaves a usable JSONL; the workflow uploads
 it as an artifact. Progress goes to stderr (per repo, then every 100
 runs). Rate-limit responses (`rate limit` in the `gh` error) are
-retried with 10/30/60s backoff; other failures are not.
+retried with 10/30/60s backoff. HTTP 5xx, timeouts and dropped
+connections (`stream error`, `connection reset`) are retried with 2/5/10s
+backoff. Other failures, such as 404, are not retried.
 `--max-runs-per-repo N` (default 0 = all) caps the jobs calls per repo;
 truncation is recorded as an error, written to the dump, and the report
 is headed "PARTIAL RESULTS" (exit 2).
