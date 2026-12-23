@@ -60,6 +60,21 @@ RunsOn's $40 daily budget. That is why they go in order.
   merge queue has about two jobs a run over 30 minutes. A trial has to show a
   gain first.
 
+## GPU tests
+
+Outside the waves, as no hosted runner this org uses has a GPU. `gpu-amd64` is one small NVIDIA
+machine for tuna-desktop's `runa-gpu.yml`, which is started by hand and runs
+for at most 30 minutes; the compiling is done on a hosted runner. That is under
+$0.50 a run even at the on-demand price the spend guard assumes ($0.90 an hour,
+an estimate until a job has reported its cost).
+
+Before the first job:
+
+- The RunsOn app has to be installed on tuna-desktop.
+- us-east-2 needs a quota of at least 4 vCPUs for "All G and VT Spot Instance
+  Requests", and the same of "Running On-Demand G and VT instances" for
+  reruns after an interruption. The 128 vCPUs above don't count for these.
+
 ## Not moving
 
 | Job | Why |
