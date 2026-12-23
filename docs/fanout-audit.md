@@ -357,7 +357,7 @@ Hive-ready issue to file **in the owning repo**, not an edit from here.
 |---|---|---|---|---|
 | 1 | tuna-desktop `ci` (37 jobs/run) | Collapse micro-jobs into 2-4 sequential-step jobs behind a fast `needs:` gate job; keep GUI session lanes (marlin-vm, desktop-proofs) separate per [slot-budget.md](slot-budget.md) | merge small jobs; cheap gate job | jobs/run 37 -> <=4 (+GUI lanes); job-min/run vs 15-22; median wall vs ~70m; queue wait p50/p90 |
 | 2 | installer E2E/Flatpak (12-16 jobs, 144-149m wall, 7-9m max job) | Gate first, merge the short jobs into sequential steps; investigate queue wait, since job-min is only 32-44 | merge small jobs; cheap gate job | wall vs 144-149m; job-min vs 32-44; queue wait |
-| 3 | escape-hatch E2E Migration (24 jobs, 690 job-min) | Add `max-parallel` (policy below); check for near-identical cells | matrix cap | peak concurrent slots; job-min/run |
+| 3 | escape-hatch E2E Migration (24 jobs, 690 job-min) | `max-parallel: 6` **done** 2026-12-22 (tuna-os/escape-hatch#494); still open: check for near-identical cells | matrix cap | Full matrix: peak slots 38 -> 6; job-min/run 1313.6 -> 1327.8; job-min/cell 29.2 -> 29.5. See [before/after](#escape-hatch-e2e-migration-cap-beforeafter-rank-3) |
 | 4 | tuna-desktop `ci`, installer, spindle, gtk-office-suite | Two-tier split: fast `pull_request`, heavy `merge_group` ([job-fanout.md](job-fanout.md#merge-queue-use-githubs-tier-the-checks)); tuna-desktop first | path-filter / tiering | PR-tier jobs/run, queue wait; merge-queue wall |
 | 5 | tunaOS Build Icefish/Bonito/Marlin (16 jobs, 308-338 job-min) | Explicit `max-parallel` so one run cannot take the pool; no job merging (build-bound) | matrix cap | peak slots from slot-budget.py; job-min unchanged |
 | 6 | gtk-office-suite PR | Quantify first (jobs/run, setup fraction missing), then merge lint/unit micro-jobs; path-filter dimensions | data gap, then merge | fill the table row, then before/after |
@@ -369,6 +369,45 @@ recorded in [Workflow audit 2026-12-21](#workflow-audit-2026-12-21), using
 offline audits of the cited public-repository checkouts. Matrix sizes report
 the base Cartesian product (or include-row count for include-only matrices);
 dynamic sizes are marked where the matrix cannot be statically counted.
+
+### escape-hatch E2E Migration cap: before/after (rank 3)
+
+Measured 2026-12-23 from the public Actions jobs API. tuna-os/escape-hatch#494
+merged 2026-12-22T16:57:58Z.
+
+| | Audit baseline (before) | Full matrix, before | Full matrix, after |
+|---|---:|---:|---:|
+| Run | [50027879504](https://github.com/tuna-os/escape-hatch/actions/runs/50027879504) | [51069946214](https://github.com/tuna-os/escape-hatch/actions/runs/51069946214) | [51136437728](https://github.com/tuna-os/escape-hatch/actions/runs/51136437728) |
+| Created (UTC), event | 2026-12-17 10:07, schedule | 2026-12-22 13:30, dispatch | 2026-12-22 18:29, dispatch |
+| `max-parallel` | none | none | 6 |
+| Jobs (cells + `plan`) | 24 (23 + 1) | 46 (45 + 1) | 46 (45 + 1) |
+| Peak concurrent slots | 23 | 38 | 6 |
+| Job-min/run | 689.7 | 1313.6 | 1327.8 |
+| Job-min/cell (without `plan`) | 30.0 | 29.2 | 29.5 |
+| Wall, run created to last job end | 63m | 123m | 354m |
+| Wait for the `plan` runner | 0.05m | 25.5m | 19.1m |
+
+- **The cap did what it is for.** The two full runs have the same 45 cells,
+  so they are the direct comparison: peak slots fell from 38 to 6, and
+  job-minutes stayed about the same (+1.1%).
+- **The baseline is half the matrix.** Run 50027879504 matches the audit row
+  (24 jobs, 690 job-min, 63m wall, 60m longest job). It is an
+  alternate-cell nightly: its 23 cells and the 22 cells of the previous
+  nightly ([49821843817](https://github.com/tuna-os/escape-hatch/actions/runs/49821843817))
+  do not overlap and together are the same 45 cells. So the rise from 690 to
+  1327.8 job-min/run is a half set against a full set, not the cap, and not
+  matrix growth since that run. The same 23 cells took 689.5 job-min in the
+  baseline and 720.4 in the capped run (+4.5%).
+- **Cost: wall time.** The full run took 354m against 123m. Without the wait
+  for `plan`, first job start to last job end was 335m against 97m.
+- **Limits.** One run per column, and cells fail in all three runs (5, 17 and
+  15 failed jobs), so small job-minute differences are noise. No capped
+  nightly had run when this was measured.
+
+Method: each run's jobs were saved as JSONL in the `--dump-jobs` format and
+read with `scripts/slot-budget.py --jobs-file <run-jobs.jsonl>`, which gives
+jobs, peak and job-min/run. Job-min/cell leaves out the `plan` job; wall and
+wait come from the same job timestamps.
 
 ## max-parallel cap policy (proposed defaults)
 
