@@ -12,7 +12,8 @@ Concurrency figures are observations from the capped sample, not
 complete org-wide measurements.
 A later run covered a complete one-day window; see
 [Complete-window result 2026-12-22](#complete-window-result-2026-12-22-run-50947443075).
-Its figures are provisional.
+Its figures are provisional. The repeat with the runner-assignment fix is
+partial; see [Partial repeat 2026-12-23](#partial-repeat-2026-12-23-run-51246542063).
 The table is filled from the `slot-budget` workflow (`workflow_dispatch`
 or the weekly Monday run). Markdown, JSON, and job-detail reports are
 uploaded as the `slot-budget` artifact on each run and retained for 90
@@ -77,9 +78,9 @@ median 47).
 
 ## Slot-saving work relevant to GUI lanes
 
-- [ci#17](https://github.com/tuna-os/ci/issues/17) gate-first
-- [ci#20](https://github.com/tuna-os/ci/issues/20) label duplicates
-- [ci#21](https://github.com/tuna-os/ci/issues/21) lint consolidation
+- [ci#17](https://github.com/tuna-os/ci/issues/17) gate-first (closed as not planned, 2026-12-18)
+- [ci#20](https://github.com/tuna-os/ci/issues/20) label duplicates (closed as not planned, 2026-12-18)
+- [ci#21](https://github.com/tuna-os/ci/issues/21) lint consolidation (closed as not planned, 2026-12-18)
 - [ci#22](https://github.com/tuna-os/ci/issues/22) spindle fan-out
 - [ci#23](https://github.com/tuna-os/ci/issues/23) / [ci#24](https://github.com/tuna-os/ci/issues/24) cache
 
@@ -150,9 +151,51 @@ They cover a different window and sampling from its "before" rows and do
 not measure any one change. What the fetch leaves out is listed under
 [Complete-window concurrency](#complete-window-concurrency).
 
+## Partial repeat 2026-12-23 (run 51246542063)
+
+Source: public annotations of
+[`slot-budget` run 51246542063](https://github.com/tuna-os/ci/actions/runs/51246542063),
+dispatched on `main` at d969c39 on 2026-12-23 04:23 UTC, the repeat with
+the runner-assignment fix. Status: **partial: yes**; truncated: no; read
+errors: 1. The fetch step took about 80 minutes and reached only four of
+the nine repositories in `DEFAULT_REPOS`.
+
+**This does not pass the headroom gate.** The p95 of 138 is below 153, but
+the run is partial and leaves out five repositories, so the true figure
+can be higher. The 2026-12-22 [decision](#gui-lane-exception) stands: no
+new matrix shards, and existing GUI shards stay.
+
+Concurrency (partial sample of four repositories, not org-wide):
+
+| cap | peak | time-weighted p95 | headroom at peak | headroom at p95 |
+|---:|---|---:|---|---|
+| 180 | 160 at 2026-12-22T01:08:50Z | 138 | 20 slots (11.1%) | 42 slots |
+
+43,122 jobs were excluded because no runner was assigned. That large count
+is consistent with the suspected cause of the earlier 225 peak, but does
+not prove it.
+
+Per repo (partial sample):
+
+| repo | runs | jobs/run median | jobs/run p90 | hosted runner-min |
+|---|---:|---:|---:|---:|
+| installer | 1752 | 1 | 7 | 7677.1 |
+| tuna-desktop | 1236 | 2 | 30 | 95461.3 |
+| tuna-mail | 38 | 1 | 5 | 322.8 |
+| tunaOS | 2980 | 1 | 6 | 67137.5 |
+
+spindle, escape-hatch, gtk-office-suite, tunaos-packages and Tavern are
+absent. tuna-mail was the last repository reached, so its row may be
+incomplete. These are not "after" numbers for the
+[slot budget](#slot-budget) table.
+
 ## Remaining
 
-- Record after-numbers once ci#17 and ci#20-#24 land.
+- Fill the "after" column from the first complete run with the
+  runner-assignment fix, labelled with its window and with the caveat that
+  its sampling differs from the "before" rows. It does not wait for the
+  slot-saving issues: ci#17, ci#20 and ci#21 were closed as not planned on
+  2026-12-18; ci#22, ci#23 and ci#24 are open.
 - Record per-candidate internal-parallelism, larger-runner or self-hosted
   trials in [sharding-candidates.md](sharding-candidates.md) and the
   per-repo issues listed there (ci#25 is closed).
@@ -168,8 +211,16 @@ Dispatch `slot-budget.yml` with an uncapped, short window:
 
 ```sh
 gh workflow run slot-budget.yml --repo tuna-os/ci --ref main \
-  -f days=1 -f max_runs_per_repo=0 -f budget_minutes=70
+  -f days=1 -f max_runs_per_repo=0 -f budget_minutes=80
 ```
+
+The script fetches the jobs of up to `--workers N` runs at once (default 4,
+which the workflow uses). The reason: the serial fetch did not finish a
+one-day window in
+[run 51246542063](#partial-repeat-2026-12-23-run-51246542063). The effect
+on fetch time is unmeasured until the next run. The threads share one job,
+so this uses no extra slot. Do not raise the default, because of API rate
+limits.
 
 Read the `slot-budget status` annotation. Use its concurrency figures for
 the GUI-lane headroom gate only if it says `partial: no` and
