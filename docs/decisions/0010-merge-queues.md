@@ -41,3 +41,14 @@ All repositories with 8 or more merges in the week to 2026-12-22 were checked.
 ## Look again when
 
 A repository's `main` breaks from two pull requests that each passed.
+
+## 2026-12-23: tuna-desktop's queue runs, light jobs on hosted runners
+
+**Measured** (12 merge queue runs, 04:00 to 05:29 UTC): runs took 12 to 13 minutes at 04:00 and 20 to 25 minutes from 04:57 on. `gate`, `select-lanes` and `ci-gate` run one after the other on `tuna-ci-24.04`, which has 2 runners. Their waits added up to 1 to 2 minutes at first and 5 to 14 minutes later. Hosted jobs mostly waited 0.1 minutes, with about 85 of 180 places free.
+
+**Changed:**
+
+- Repository variable `CI_LIGHT_RUNNERS=hosted` on tuna-desktop: these jobs use GitHub's runners.
+- The queue builds 8 entries at once (was 4). All 16 runs before the change had passed, so few builds are wasted.
+
+**When to undo:** the light lane exists because hosted jobs once waited for hours. If hosted waits rise above the lane's (about 5 minutes), run `gh variable delete CI_LIGHT_RUNNERS -R tuna-os/tuna-desktop`.
