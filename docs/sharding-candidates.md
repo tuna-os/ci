@@ -5,6 +5,21 @@ other repos and are not editable from this repo; post each amendment
 below on its per-repo issue. Reference pattern: tuna-desktop#2052
 before/after in [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md).
 
+## Status 2026-12-23
+
+| Candidate | State | Trial or why not (ci#26) |
+|---|---|---|
+| [tuna-desktop#2057](https://github.com/tuna-os/tuna-desktop/issues/2057) | open; first slices merged | acceptance measurement pending; no trial result recorded here |
+| [spindle#1194](https://github.com/tuna-os/spindle/issues/1194) | open; sharding merged | measurement pending; no trial result recorded here |
+| [gtk-office-suite#3121](https://github.com/tuna-os/gtk-office-suite/issues/3121) | open | no trial result recorded here |
+| [tuna-mail#99](https://github.com/tuna-os/tuna-mail/issues/99) | closed as not planned | why not: its jobs already run in parallel, and sharding the 12m unit-test job would not shorten the wall time |
+| [escape-hatch#301](https://github.com/tuna-os/escape-hatch/issues/301) | closed as not planned | why not: one VM lifecycle has no independent scenarios to shard |
+
+For the three open candidates, "no trial result" means that this repo
+records no internal-parallel, larger-runner or self-hosted trial result.
+New matrix shards also wait for the headroom gate in
+[slot-budget.md](slot-budget.md#gui-lane-exception).
+
 ## Scan
 
 Date 2026-12-18. Method: Actions API, 5-6 recent runs per workflow, 10

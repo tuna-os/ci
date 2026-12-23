@@ -1,4 +1,4 @@
-import importlib.util, json, pathlib, tempfile, unittest, contextlib, io
+import importlib.util, json, pathlib, tempfile, threading, unittest, contextlib, io
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "slot-budget.py"
 _s = importlib.util.spec_from_file_location("slot_budget", _p)
@@ -314,7 +314,7 @@ class Outputs(unittest.TestCase):
 
     def fake_live(self, calls):
         def live(org, repo, days, errors, max_runs=0, progress=None,
-                 budget_start=None, budget_minutes=0):
+                 budget_start=None, budget_minutes=0, workers=4):
             calls.append(repo)
             if max_runs:
                 errors.append(f"{repo}: truncated to {max_runs} runs (partial)")
@@ -552,6 +552,136 @@ class Budget(unittest.TestCase):
             report = json.loads(open(f"{d}/report.json").read())
             self.assertIsNone(report["partial_reason"])
             self.assertEqual(report["repos"]["a"]["jobs"], 1)
+
+
+class Workers(unittest.TestCase):
+    """Per-run jobs pages are fetched by at most --workers threads."""
+
+    WAIT = 10  # seconds before a test that would deadlock fails instead
+
+    def run_main(self, runs, on_jobs, extra=()):
+        """Run main() on a stub API with run ids 1..runs; on_jobs(run_id) is
+        called in the worker thread. Returns (rc, report, dumped records)."""
+        def fake_gh(path, budget_start=None, budget_minutes=0):
+            if "/actions/runs?" in path:
+                return {"workflow_runs": [{"id": n, "name": "CI"}
+                                          for n in range(1, runs + 1)]}
+            run_id = int(path.split("/actions/runs/")[1].split("/")[0])
+            on_jobs(run_id)
+            return {"jobs": [{"started_at": "2026-12-10T10:00:00Z",
+                              "completed_at": f"2026-12-10T10:{run_id:02d}:00Z",
+                              "runner_id": run_id}]}
+
+        original_gh, sb.gh = sb.gh, fake_gh
+        try:
+            with tempfile.TemporaryDirectory() as d, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = sb.main(["--repos", "a", "--days", "0",
+                              "--out-json", f"{d}/r.json",
+                              "--dump-jobs", f"{d}/jobs.jsonl", *extra])
+                with open(f"{d}/r.json") as f:
+                    report = json.load(f)
+                with open(f"{d}/jobs.jsonl") as f:
+                    records = [json.loads(line) for line in f]
+        finally:
+            sb.gh = original_gh
+        return rc, report, records
+
+    def test_output_is_the_same_for_any_worker_count(self):
+        serial = self.run_main(12, lambda run_id: None, ["--workers", "1"])
+        finished, second_done = [], threading.Event()
+
+        def out_of_order(run_id):
+            if run_id == 1:
+                self.assertTrue(second_done.wait(self.WAIT))
+            finished.append(run_id)
+            if run_id == 2:
+                second_done.set()
+
+        parallel = self.run_main(12, out_of_order, ["--workers", "4"])
+        self.assertLess(finished.index(2), finished.index(1))
+        self.assertEqual(parallel, serial)
+        self.assertEqual(serial[0], 0)
+        self.assertEqual([r["run_id"] for r in serial[2] if "started_at" in r],
+                         list(range(1, 13)))
+
+    def test_requests_in_flight_reach_but_never_exceed_workers(self):
+        for workers in (2, 4):
+            with self.subTest(workers=workers):
+                # Each request returns only once `workers` of them are in flight.
+                barrier = threading.Barrier(workers)
+                lock, active, most = threading.Lock(), [0], [0]
+
+                def on_jobs(run_id):
+                    with lock:
+                        active[0] += 1
+                        most[0] = max(most[0], active[0])
+                    try:
+                        barrier.wait(self.WAIT)
+                    finally:
+                        with lock:
+                            active[0] -= 1
+
+                rc, _, _ = self.run_main(12, on_jobs, ["--workers", str(workers)])
+                self.assertEqual((rc, most[0]), (0, workers))
+
+    def test_failed_run_is_partial_and_other_runs_are_kept(self):
+        def on_jobs(run_id):
+            if run_id == 3:
+                raise sb.FetchError("run 3: HTTP 404")
+
+        rc, report, records = self.run_main(8, on_jobs, ["--workers", "4"])
+        self.assertEqual((rc, report["errors"]), (2, ["run 3: HTTP 404"]))
+        self.assertEqual([r["run_id"] for r in records if "started_at" in r],
+                         [1, 2, 4, 5, 6, 7, 8])
+        self.assertIn("partial: yes;", sb.render_annotations(report)[-1])
+
+    def test_spent_budget_keeps_fetched_runs_and_is_reported_once(self):
+        now, requested = [10], []
+        fetched = {n: threading.Event() for n in range(1, 21)}
+        expired = threading.Event()
+        original_paged, original_monotonic = sb.paged, sb.time.monotonic
+
+        def paged(path, *args):
+            result = original_paged(path, *args)
+            if path.endswith("/jobs"):
+                fetched[int(path.split("/")[-2])].set()
+            return result
+
+        def on_jobs(run_id):
+            requested.append(run_id)
+            if run_id == 3:  # spends the budget once 1, 2 and 4 are fetched
+                for n in (1, 2, 4):
+                    self.assertTrue(fetched[n].wait(self.WAIT))
+                now[0] = 70
+                expired.set()
+            elif run_id > 4:
+                self.assertTrue(expired.wait(self.WAIT))
+
+        sb.paged, sb.time.monotonic = paged, lambda: now[0]
+        try:
+            rc, report, records = self.run_main(
+                20, on_jobs, ["--workers", "4", "--budget-minutes", "1"])
+        finally:
+            sb.paged, sb.time.monotonic = original_paged, original_monotonic
+
+        expected = "time budget of 1 min spent; results partial"
+        self.assertEqual((rc, report["errors"]), (2, [expected]))
+        self.assertEqual(report["partial_reason"], expected)
+        self.assertEqual([r["run_id"] for r in records if "started_at" in r],
+                         [1, 2, 4])
+        self.assertEqual([r for r in records if "error" in r], [{"error": expected}])
+        # 1, 2 and 4 freed three threads; nothing else may start after expiry.
+        self.assertLessEqual(set(requested), set(range(1, 8)))
+
+    def test_fewer_than_one_worker_is_rejected(self):
+        for value in ("0", "-1", "1.5"):
+            err = io.StringIO()
+            with self.subTest(value=value), contextlib.redirect_stderr(err), \
+                    self.assertRaises(SystemExit) as exc:
+                sb.main(["--repos", "", "--workers", value])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertIn("must be an integer >= 1", err.getvalue())
 
 
 class Retry(unittest.TestCase):

@@ -17,13 +17,15 @@ still counted. Records with no runner_id key (older dumps) are counted.
 
 Usage: scripts/slot-budget.py [--org tuna-os] [--repos a,b] [--days 7]
                               [--cap 180] [--json] [--max-runs-per-repo N]
-                              [--budget-minutes N]
+                              [--budget-minutes N] [--workers N]
                               [--out-md FILE] [--out-json FILE]
                               [--dump-jobs FILE]
        scripts/slot-budget.py --jobs-file jobs.jsonl [--json]
 One live invocation fetches once and can write all three outputs.
 --dump-jobs appends each record to FILE as it is fetched (flushed per
 repo) so a cut-short run still leaves data; re-read it with --jobs-file.
+--workers N (default 4) fetches the jobs pages of up to N runs at once;
+the output is the same for any N. Keep it low: API rate limits.
 Fetch problems (including truncation by --max-runs-per-repo or by the
 1,000-run API cap) are written to
 the dump as {"error": "..."} lines and shown in the report as partial.
@@ -37,6 +39,7 @@ Exit 2 if any read failed (partial results are still printed).
 Needs `gh` (read-only) for live mode. Stdlib only.
 """
 import argparse, collections, datetime as dt, json, math, statistics, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 
 DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
                  "escape-hatch,gtk-office-suite,tunaos-packages,Tavern")
@@ -160,6 +163,16 @@ def parse_budget_minutes(value):
         raise argparse.ArgumentTypeError(
             "must be a finite number >= 0 (0 = unlimited)")
     return minutes
+
+
+def parse_workers(value):
+    try:
+        workers = int(value)
+    except ValueError:
+        workers = 0
+    if workers < 1:
+        raise argparse.ArgumentTypeError("must be an integer >= 1")
+    return workers
 
 
 def budget_spent(start, budget_min, now=None):
@@ -420,8 +433,45 @@ def paged(path, key, budget_start=None, budget_minutes=0):
         page += 1
 
 
+def fetch_run_jobs(org, repo, runs, workers, budget_start=None, budget_minutes=0):
+    """Yield (run, jobs or FetchError) in the order of runs, fetching up to
+    `workers` runs at once. When the budget expires, fetched runs are still
+    yielded, the others are dropped, and BudgetExceeded is raised last."""
+    todo, window, expired = collections.deque(runs), collections.deque(), False
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        while todo or window:
+            while todo and len(window) < 2 * workers:
+                if budget_start is not None and budget_spent(budget_start, budget_minutes):
+                    expired = True
+                    break
+                r = todo.popleft()
+                window.append((r, pool.submit(
+                    paged, f"repos/{org}/{repo}/actions/runs/{r['id']}/jobs", "jobs",
+                    budget_start, budget_minutes)))
+            if expired:
+                todo.clear()
+                window = collections.deque(
+                    (r, f) for r, f in window if not f.cancel())
+                if not window:
+                    break
+            r, future = window.popleft()
+            try:
+                result = future.result()
+            except BudgetExceeded:
+                expired = True
+                continue
+            except FetchError as e:
+                result = e
+            yield r, result
+    finally:
+        pool.shutdown(cancel_futures=True)
+    if expired:
+        raise BudgetExceeded
+
+
 def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
-              budget_start=None, budget_minutes=0):
+              budget_start=None, budget_minutes=0, workers=4):
     progress = progress or (lambda m: None)
     today = dt.datetime.now(dt.timezone.utc).date()
     runs, more = {}, ""
@@ -457,31 +507,27 @@ def live_jobs(org, repo, days, errors, max_runs=0, progress=None,
     if max_runs and total > max_runs:
         errors.append(f"{repo}: truncated to {max_runs} of {total}{more} runs (partial)")
     progress(f"{repo}: {min(total, max_runs) if max_runs else total} runs to fetch")
-    for n, r in enumerate(list(runs.values())[:max_runs or None], 1):
-        if budget_start is not None and budget_spent(budget_start, budget_minutes):
-            budget_error(errors, budget_minutes)
-            return
-        if n % 100 == 0:
-            progress(f"{repo}: {n} runs done")
-        base = {"repo": repo, "workflow": r.get("name", "?"), "run_id": r["id"]}
-        try:
-            js = paged(f"repos/{org}/{repo}/actions/runs/{r['id']}/jobs", "jobs",
-                       budget_start, budget_minutes)
-        except BudgetExceeded:
-            budget_error(errors, budget_minutes)
-            return
-        except FetchError as e:
-            errors.append(str(e))
-            continue
-        yield base
-        for j in js:
-            yield {**base, "started_at": j.get("started_at"),
-                   "completed_at": j.get("completed_at"),
-                   "labels": j.get("labels"),
-                   "runner_group_name": j.get("runner_group_name"),
-                   # Copied only when present: a missing key means unknown.
-                   **{k: j[k] for k in ("runner_id", "conclusion") if k in j},
-                   **job_timing(j)}
+    fetched = fetch_run_jobs(org, repo, list(runs.values())[:max_runs or None],
+                             workers, budget_start, budget_minutes)
+    try:
+        for n, (r, js) in enumerate(fetched, 1):
+            if n % 100 == 0:
+                progress(f"{repo}: {n} runs done")
+            if isinstance(js, FetchError):
+                errors.append(str(js))
+                continue
+            base = {"repo": repo, "workflow": r.get("name", "?"), "run_id": r["id"]}
+            yield base
+            for j in js:
+                yield {**base, "started_at": j.get("started_at"),
+                       "completed_at": j.get("completed_at"),
+                       "labels": j.get("labels"),
+                       "runner_group_name": j.get("runner_group_name"),
+                       # Copied only when present: a missing key means unknown.
+                       **{k: j[k] for k in ("runner_id", "conclusion") if k in j},
+                       **job_timing(j)}
+    except BudgetExceeded:
+        budget_error(errors, budget_minutes)
 
 
 def main(argv=None):
@@ -501,6 +547,8 @@ def main(argv=None):
                     help="fetch jobs for at most N runs per repo (0 = all)")
     ap.add_argument("--budget-minutes", type=parse_budget_minutes, default=60,
                     help="stop fetching after N minutes (0 = unlimited)")
+    ap.add_argument("--workers", type=parse_workers, default=4,
+                    help="fetch jobs of up to N runs at once (default 4)")
     args = ap.parse_args(argv)
     budget_start = time.monotonic()
     if args.annotations is not None:
@@ -536,7 +584,8 @@ def main(argv=None):
                 n_err = len(errors)
                 for rec in live_jobs(args.org, repo, args.days, errors,
                                      args.max_runs_per_repo, progress,
-                                     budget_start, args.budget_minutes):
+                                     budget_start, args.budget_minutes,
+                                     args.workers):
                     jobs.append(rec)
                     if dump:
                         dump.write(json.dumps(rec) + "\n")
