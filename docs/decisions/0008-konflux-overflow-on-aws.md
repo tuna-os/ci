@@ -100,11 +100,15 @@ $0.34 to $0.40 an hour) that joins the home cluster as node `aws-utah`.
   minutes. An idle machine ends itself after 15 minutes.
 - **Every package builds in memory there**, up to 8 GiB each, except
   `intel-media-driver-free`, `linux-firmware`, `mozjs140` and `webkitgtk`.
-- **It loads the factory packages before it joins:** the same image as the home
-  machines (2,950 packages, published on 2026-12-12), checked by checksum and kept
-  in memory. The first trial machine lacked them, so `gtk4` and `python-pydantic`
-  failed and other builds may have used another version of a dependency. Whoever
-  updates the folder at home must update the workflow too.
+- **It loads the factory packages before it joins:** the image that is published
+  at that moment, checked by signature and checksum and kept in memory. The first
+  trial machine lacked them, so `gtk4` and `python-pydantic` failed and other
+  builds may have used another version of a dependency.
+  Changed on 2026-12-24: until then the workflow and the home machines were both
+  fixed to the image of 2026-12-12, and `libmediainfo` failed because it needed a
+  newer `libzen`. The home machines now refresh theirs every 6 hours
+  (tuna-os/cluster#124), so the two can differ for up to about 10 hours. That
+  costs some cache misses.
 - **Switch:** variable `KONFLUX_OVERFLOW_RUNNER=runs-on` in this repository. The
   spend guard deletes it at the credit limit.
 
