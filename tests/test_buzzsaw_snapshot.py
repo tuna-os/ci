@@ -64,6 +64,26 @@ class Retry(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertFalse([f for f in files if f.endswith(".err.1")])
 
+    def test_estimated_report_says_so_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / "out"
+            for body, first in (
+                ("echo table; echo 'estimate: 592 of 892 runs (66.4%) were timed as one job'",
+                 "ESTIMATE, do not compare with other snapshots. 592 of 892 runs (66.4%)"),
+                ("echo table", "table"),
+            ):
+                stub = pathlib.Path(d) / "stub"
+                stub.write_text("#!/bin/bash\n" + body + "\n")
+                stub.chmod(0o755)
+                r = subprocess.run(
+                    ["bash", str(S), "--repos", "o/r", "--end", "2026-12-18", "--out-dir", str(out)],
+                    capture_output=True, text=True, env={**ENV, "BUZZSAW_BIN": str(stub)})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                text = (out / "2026-12-18" / "o_r.measure.txt").read_text()
+                self.assertTrue(text.startswith(first), text)
+                self.assertIn("table", text)
+                self.assertEqual("::warning::" in r.stderr, first != "table")
+
     def test_bad_delay_exits_64(self):
         self.assertEqual(self.go("echo ok\n", delay="abc")[0].returncode, 64)
 
