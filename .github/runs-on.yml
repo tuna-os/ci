@@ -31,13 +31,17 @@ runners:
     spot: price-capacity-optimized
     retry: when-interrupted
   # VM tests that need /dev/kvm. Nested virtualization: Intel x64 only.
+  # Spot-only trial (2026-12-24): wait for Spot instead of falling back to
+  # on-demand when the Spot quota is hit. Image installer caps AWS cells at
+  # max-parallel 8 (64 vCPUs), so this pool should rarely wait. Other pools
+  # keep the fallback until the trial is measured.
   kvm-amd64:
     family: ["m8i"]
     cpu: [8]
     image: ubuntu24-full-x64
     nested-virt: true
     volume: 150gb:gp3:500mbs:6000iops
-    spot: price-capacity-optimized
+    spot: only
     retry: when-interrupted
   # Short helpers in front of an AWS job, so that it does not wait in GitHub's
   # queue first. Not for general use (docs/decisions/0007-runner-groups.md).
