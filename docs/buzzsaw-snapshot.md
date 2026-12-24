@@ -31,17 +31,30 @@ Use `measure` for the per-merged-PR figure and `diagnose` for sink ranking
 
 ## Trend
 
-Append one row per weekly snapshot (compare against the baseline above).
+Append one row per weekly snapshot, with the estimated share.
 
-| Window end | Repo | Runner-min/merged PR mean | p50 | p90 | Heads/PR |
-|---|---|---:|---:|---:|---:|
-| 2026-12-18 (baseline) | tuna-desktop | 187 | 52 | 322 | 2.27 |
-| 2026-12-18 (baseline) | tunaOS | 240 | 149 | 583 | 1.69 |
-| 2026-12-18 (baseline) | gtk-office-suite | 232 | 162 | 440 | 1.75 |
-| 2026-12-20 (window 12-13→12-20, dispatched run 50612384154) | gtk-office-suite | 264 | 126 | 485 | 1.97 |
+**Rows with an estimated share cannot be compared with each other.** Buzzsaw
+reads job times for at most 300 runs per command (`BUZZSAW_JOB_BUDGET`) and
+counts every other run as one job with the run's elapsed time. For tuna-desktop,
+2026-12-22 to 2026-12-24, the default gave 102 runner-min per merged PR with 66%
+of the runs estimated; with every run measured it was 271. A report that holds
+estimates starts with `ESTIMATE` and the share. To measure every run, run the
+script with `BUZZSAW_JOB_BUDGET` above the number of runs in the window and a
+token whose request limit allows it (one request per run).
 
-- The tuna-desktop and tunaOS rows from that run are in its 90-day
-  `buzzsaw-snapshot` artifact and are not copied yet.
+| Window end | Repo | Runs estimated | Runner-min/merged PR mean | p50 | p90 | Heads/PR |
+|---|---|---:|---:|---:|---:|---:|
+| 2026-12-18 (baseline) | tuna-desktop | not recorded | 187 | 52 | 322 | 2.27 |
+| 2026-12-18 (baseline) | tunaOS | not recorded | 240 | 149 | 583 | 1.69 |
+| 2026-12-18 (baseline) | gtk-office-suite | not recorded | 232 | 162 | 440 | 1.75 |
+| 2026-12-20 (run 50612384154) | tuna-desktop | 32% | 372 | 47 | 1418 | 2.16 |
+| 2026-12-20 (run 50612384154) | tunaOS | 85% | 207 | 69 | 388 | 1.83 |
+| 2026-12-20 (run 50612384154) | gtk-office-suite | 91% | 264 | 126 | 485 | 1.97 |
+| 2026-12-21 (run 50911944517) | tuna-desktop | 36% | 487 | 147 | 1453 | 2.44 |
+| 2026-12-21 (run 50911944517) | tunaOS | 86% | 306 | 58 | 598 | 2.18 |
+| 2026-12-21 (run 50911944517) | gtk-office-suite | 91% | 252 | 126 | 469 | 1.90 |
+| 2026-12-24 (2 days, measured locally, buzzsaw 105b2f2) | tuna-desktop | **0%** | 271 | 89 | 693 | 2.21 |
+
 - gtk-office-suite `diagnose` failed on a transient GitHub 500 in that run,
   so the script now retries each failed command once
   (`BUZZSAW_RETRY_DELAY`, default 60s; first attempt's stderr kept in

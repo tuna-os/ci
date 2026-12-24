@@ -21,6 +21,9 @@ seconds (default 60) to ride out transient GitHub 5xx errors. The first
 attempt's stderr is kept in <repo>.<cmd>.err.1; only a failed retry counts
 as a failure (exit 2).
 
+A report in which buzzsaw estimated some runs starts with "ESTIMATE" and the
+share of runs it estimated.
+
 Default repos: tuna-os/tuna-desktop tuna-os/tunaOS tuna-os/gtk-office-suite
 Exit 2: some repos failed (partial results). See docs/buzzsaw-snapshot.md.
 USAGE
@@ -68,6 +71,14 @@ for repo in $repos; do
         echo "::warning::buzzsaw $cmd failed for $repo after retry" >&2
         rc=2
       }
+    fi
+    # Buzzsaw times a run by its elapsed time once its job fetch budget is
+    # spent, and says so only on the last line. Put that first.
+    note=$(grep -m1 '^estimate:' "$o.txt" || true)
+    if [ -n "$note" ]; then
+      printf 'ESTIMATE, do not compare with other snapshots. %s\n\n' "${note#estimate: }" \
+        | cat - "$o.txt" > "$o.tmp" && mv "$o.tmp" "$o.txt"
+      echo "::warning::buzzsaw $cmd for $repo is an estimate: ${note#estimate: }" >&2
     fi
   done
 done
