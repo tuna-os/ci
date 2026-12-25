@@ -1,7 +1,7 @@
 # Self-hosted drain plan (issue #60)
 
-- **Status:** plan of record, 2026-12-20. Docs only: this change makes
-  no on-host, ARC, runner-group or repo-variable changes.
+- **Status:** superseded, closed 2026-12-25. It was the plan of record
+  from 2026-12-20. See [Outcome](#outcome-2026-12-25).
 - **Issue:** [#60](https://github.com/tuna-os/ci/issues/60)
 - **Related:** #2 (throttle evidence), #3 (karnataka ARC), #7
   ([decisions/0001-build-farm.md](decisions/0001-build-farm.md)),
@@ -12,9 +12,59 @@
   overnight counts, recorded in
   [enterprise-perks-for-ci.md](enterprise-perks-for-ci.md).
 
-Each step is independently shippable and reversible. Steps marked
-**human** need on-host access or another repo's settings; agents cannot
-do them.
+## Outcome (2026-12-25)
+
+**Do not follow the sequence below, including the variable-flip command
+path.** Do not set tuna-desktop `CI_RUNNERS=karnataka` and do not route
+more repositories to karnataka under this plan. Everything after this
+section is dated history, kept as written.
+
+Where work runs now:
+[decision 0005](decisions/0005-where-jobs-run.md),
+[decision 0007](decisions/0007-runner-groups.md),
+[decision 0010](decisions/0010-merge-queues.md) and
+[STATUS.md](../STATUS.md).
+
+| Step | Outcome |
+|---|---|
+| 1. Verify karnataka ARC | #3 closed with [decision 0002](decisions/0002-arc-revive-vs-rebuild.md) (revive). [STATUS.md](../STATUS.md) (2026-12-22) shows the listeners running and idle, max runners 2/2/1/4. No dedicated smoke run on 24.04 and 26.04 is recorded here, so the gate is not recorded as passed as written |
+| 2. Flip tuna-desktop | Not done and no longer wanted. [Decision 0007](decisions/0007-runner-groups.md) keeps other pull request checks GitHub-hosted. [Decision 0010](decisions/0010-merge-queues.md) (2026-12-23) moved tuna-desktop's light jobs off the 2-runner karnataka pool: waiting for it added 5 to 14 minutes, while hosted jobs mostly waited 0.1 minutes |
+| 3. Bihar buildcache push | tunaOS#5870 (a failed cache push no longer fails the build) closed on 2026-12-22. No bihar wall-time verdict is recorded. #13 was closed as not planned. The tuna-mail Android experiment stays tracked in #12 |
+| 4. Route more repos | Replaced by decisions [0004](decisions/0004-runs-on-rollout.md), [0005](decisions/0005-where-jobs-run.md), [0007](decisions/0007-runner-groups.md) and [0008](decisions/0008-konflux-overflow-on-aws.md): hosted first, AWS for long builds, Konflux for Utah packages |
+| 5. Heavy lanes | Replaced, as step 4 |
+| 6. Guardrails | [tuna-os/cluster#20](https://github.com/tuna-os/cluster/issues/20) is closed as completed; see it for the guardrails |
+
+Remaining karnataka disk and ARC revival work stays in
+[#93](https://github.com/tuna-os/ci/issues/93).
+
+### Follow-up observation (2026-12-25)
+
+Read from the public Actions API on 2026-12-25: tuna-os/tuna-desktop
+`ci` runs
+[51695040895](https://github.com/tuna-os/tuna-desktop/actions/runs/51695040895)
+(`pull_request`),
+[51694450418](https://github.com/tuna-os/tuna-desktop/actions/runs/51694450418)
+(`pull_request`),
+[51694218050](https://github.com/tuna-os/tuna-desktop/actions/runs/51694218050)
+(`merge_group`) and
+[51693995066](https://github.com/tuna-os/tuna-desktop/actions/runs/51693995066)
+(`push`).
+
+| Metric | 2026-12-19 | 2026-12-25 |
+|---|---|---|
+| Queue wait | up to 19.3 h (oldest queued run) | job created-to-started: 1 to 97 s |
+| Runner labels | not recorded | every non-skipped job GitHub-hosted (`ubuntu-24.04` or `ubuntu-latest`) |
+
+Limits: this is a four-run sample on a holiday date, and the two waits
+are not measured the same way. It is not a before/after of self-hosted
+routing, which was not measured. The improvement is not attributed to
+any one change.
+
+## Original plan (2026-12-20, history)
+
+Each step was meant to be independently shippable and reversible. Steps
+marked **human** needed on-host access or another repo's settings, which
+agents did not have.
 
 ## Why
 
@@ -93,13 +143,18 @@ before step 1.
 
 ## Acceptance checklist
 
+Closed 2026-12-25. An unchecked box was not shown as met in this repo.
+
 - [ ] Karnataka ARC verified healthy with smoke runs on 24.04/26.04
+      (tracked in #93)
 - [ ] tuna-desktop trusted lane on karnataka 24 h, before/after
-      queue-wait numbers filed
+      queue-wait numbers filed (dropped)
 - [ ] Bihar image-build verdict (wall time vs hosted) filed on #12/#13
+      (dropped; the Android experiment in #12 is a different measurement)
 - [ ] At least two more fan-out repos routed with trusted-only
-      expressions
+      expressions (dropped)
 - [ ] Quotas + disk kill-switch in place before maxRunners is raised
+      (dropped here; see tuna-os/cluster#20)
 
 ## Rollback levers (summary)
 
