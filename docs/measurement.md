@@ -627,6 +627,34 @@ measured yet; the hosted baseline is not in this repo, so it is blank.
 | hosted | | | | | | |
 | bihar | | | | | | |
 
+## Image installer AWS cap (#173)
+
+Approved change: raise the AWS `max-parallel` of the tunaOS Image
+installer from 8 to 24. Baseline dated 2026-12-25; its figures are copied from
+[#173](https://github.com/tuna-os/ci/issues/173) as filed and were not
+re-measured.
+
+The nightly is 76 e2e cells at 8 vCPU each. Cell durations are from the
+22 completed cells of tunaOS run 51796566060.
+
+| Metric | Before (cap 8) | After (cap 24) |
+|---|---|---|
+| Installer spot vCPUs at cap, of 512 | 64 | open |
+| Cell duration median / mean / p90 (min) | 28.9 / 29.3 / 36.5 | open |
+| Nightly wall | Dec 23 about 6.5 h; Dec 24 about 9.1 h (cancelled run, one 547-min straggler) | open |
+| `MaxSpotInstanceCountExceeded` alerts | 5, 08:03-08:25 CST (all pools share the quota, so not attributable to the installer alone) | open |
+| RunsOn daily total cost, $40/day budget | Dec 22 $40.18; Dec 23 $69.57; Dec 24 $56.07 (installer nightly: an estimated $7-8 of a daily total) | open |
+
+The change is
+[tuna-os/tunaOS#6245](https://github.com/tuna-os/tunaOS/pull/6245),
+approved in the #173 thread. It had not merged on 2026-12-25 because a
+tunaOS test still expected cap 8.
+
+Measure one normal-load day after it merges: nightly wall (projected
+1.6-2.5 h, a projection and not a result), alert count and RunsOn daily
+cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
+24 is clean.
+
 ## Follow-ups
 
 - 2026-12-18: [ci-wins-2026-12-18.md](ci-wins-2026-12-18.md):
@@ -649,6 +677,9 @@ measured yet; the hosted baseline is not in this repo, so it is blank.
   numbers measured yet; 7-day before/after pending.
 - 2026-12-19: [overnight throughput collapse evidence](enterprise-perks-for-ci.md#overnight-throughput-collapse-2026-12-1819-evidence-for-ticket-5167528)
   for Support ticket #5167528 (#11).
+- 2026-12-25: [Image installer AWS cap](#image-installer-aws-cap-173)
+  8 -> 24 (#173). Baseline recorded; after-measurement pending one
+  normal-load day after tuna-os/tunaOS#6245 merges.
 
 ## Phase-0 instrumentation spec
 
