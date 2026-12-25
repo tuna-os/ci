@@ -1,7 +1,8 @@
 name: RunsOn watchdog
 # Issue #165: report runs whose jobs RunsOn lost (queued over 90 minutes).
-# Dry run only: github.token cannot cancel runs in other repositories. Adding
-# --apply needs a token with Actions write there (docs/runs-on-aws.md).
+# On main with the two RUNS_ON_WATCHDOG_* secrets set, a GitHub App token
+# cancels and reruns them (--apply). Otherwise a dry run: github.token cannot
+# cancel runs in other repositories. Setup: docs/runs-on-aws.md.
 # Hourly, because a lost run blocks its workflow until someone cancels it.
 on:
   schedule:
@@ -18,17 +19,31 @@ jobs:
     permissions:
       actions: read
       contents: read
+    env:
+      APPLY: ${{ secrets.RUNS_ON_WATCHDOG_APP_ID != '' && secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY != '' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Find lost runs (dry run)
+      # If this fails, the job fails: no silent fall back to a dry run.
+      - name: Mint the App token
+        id: app-token
+        if: env.APPLY == 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ secrets.RUNS_ON_WATCHDOG_APP_ID }}
+          private-key: ${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}
+          owner: tuna-os
+          permission-actions: write
+      - name: Find lost runs (cancel and rerun only with the App token)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         run: |
           set -o pipefail
           rc=0
-          python3 -I -u scripts/runs-on-watchdog.py | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          flags=()
+          if [ "$APPLY" = true ]; then flags+=(--apply); fi
+          python3 -I -u scripts/runs-on-watchdog.py "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
           if [ "$rc" -eq 3 ]; then
             echo "::warning::runs-on-watchdog: some repositories could not be read; results are partial"
             exit 0

@@ -1,4 +1,10 @@
-import contextlib, datetime as dt, importlib.util, io, pathlib, unittest
+import contextlib, datetime as dt, importlib.util, io, os, pathlib, subprocess
+import tempfile, unittest
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "runs-on-watchdog.py"
 _s = importlib.util.spec_from_file_location("runs_on_watchdog", _p)
@@ -137,7 +143,9 @@ class Main(unittest.TestCase):
         self.assertIn("https://example.test/7", out)
 
     def test_says_that_unlisted_repositories_are_not_checked(self):
-        self.assertIn("private repositories are not checked", watch(Api())[1])
+        out = watch(Api())[1]
+        self.assertIn("private repositories are not checked", out)
+        self.assertIn("unless the token is granted", out)
 
 
 class AfterCancel(unittest.TestCase):
@@ -193,6 +201,56 @@ class Client(unittest.TestCase):
             gh.get("x")
         with self.assertRaises(wd.GhError):
             gh.list("x", None)
+
+
+@unittest.skipUnless(yaml, "PyYAML not installed")
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        path = _p.parent.parent / ".github/workflows/runs-on-watchdog.yml"
+        self.job = yaml.safe_load(path.read_text())["jobs"]["watchdog"]
+        self.steps = self.job["steps"]
+
+    def test_apply_needs_both_secrets_on_main(self):
+        self.assertEqual(
+            self.job["env"],
+            {"APPLY": "${{ secrets.RUNS_ON_WATCHDOG_APP_ID != '' && "
+                      "secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY != '' && "
+                      "github.ref == 'refs/heads/main' }}"})
+
+    def test_app_token_has_only_actions_write_and_may_not_fail_quietly(self):
+        mint = self.steps[1]
+        self.assertEqual(mint["uses"], "actions/create-github-app-token@"
+                         "fee1f7d63c2ff003460e3d139729b119787bc349")
+        self.assertEqual(mint["if"], "env.APPLY == 'true'")
+        self.assertEqual(mint["with"], {
+            "app-id": "${{ secrets.RUNS_ON_WATCHDOG_APP_ID }}",
+            "private-key": "${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}",
+            "owner": "tuna-os", "permission-actions": "write"})
+        self.assertNotIn("continue-on-error", mint)
+        self.assertNotIn("if", self.steps[2])
+        self.assertEqual(self.steps[2]["env"]["GH_TOKEN"],
+                         f"${{{{ steps.{mint['id']}.outputs.token || "
+                         "github.token }}")
+
+    def test_the_step_passes_apply_only_when_enabled(self):
+        for apply, flag in (("true", " --apply"), ("false", "")):
+            for rc, want in ((0, 0), (1, 1), (3, 0)):
+                with tempfile.TemporaryDirectory() as tmp:
+                    stub = pathlib.Path(tmp, "python3")
+                    stub.write_text(f'#!/bin/sh\necho "$@"\nexit {rc}\n')
+                    stub.chmod(0o755)
+                    summary = pathlib.Path(tmp, "summary")
+                    p = subprocess.run(
+                        ["bash", "-e", "-c", self.steps[-1]["run"]],
+                        capture_output=True, env={
+                            "PATH": f"{tmp}:{os.environ['PATH']}",
+                            "APPLY": apply,
+                            "GITHUB_STEP_SUMMARY": str(summary)})
+                    self.assertEqual(p.returncode, want, (apply, rc))
+                    self.assertEqual(
+                        summary.read_text(),
+                        f"-I -u scripts/runs-on-watchdog.py{flag}\n")
+
 
 if __name__ == "__main__":
     unittest.main()

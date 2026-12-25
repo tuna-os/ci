@@ -105,10 +105,22 @@ On 2026-12-24 three `kvm-amd64` jobs of a tunaOS nightly stayed queued for
 nine hours and blocked the workflow
 ([#165](https://github.com/tuna-os/ci/issues/165)).
 [`scripts/runs-on-watchdog.py`](../scripts/runs-on-watchdog.py) finds such
-runs every hour. It is a dry run: cancelling and rerunning (`--apply`) needs
-a token with Actions write on the other repositories. It checks only what its
-token can see: with `github.token` that is the public repositories, so private
-ones are not checked.
+runs every hour. Cancelling and rerunning (`--apply`) needs a token with
+Actions write on the other repositories. The workflow mints one from a GitHub
+App on `main` when both secrets below are set; otherwise it is a dry run with
+`github.token`. It checks only what its token can see: private repositories are
+not checked unless the token is granted access to them (`github.token` is not).
+
+Setup (not done by the workflow):
+
+- A GitHub App owned by tuna-os with the repository permission Actions: read and
+  write (Metadata: read is implicit), no other permissions and no webhook.
+- Install it on tuna-os/ci and on every tuna-os repository that uses RunsOn.
+- Store its app ID and private key in tuna-os/ci as the repository secrets
+  `RUNS_ON_WATCHDOG_APP_ID` and `RUNS_ON_WATCHDOG_PRIVATE_KEY`.
+
+A lost run in a repository where the App is not installed makes `--apply` report
+FAILED.
 
 The cause is **not confirmed**. Checked on 2026-12-25:
 

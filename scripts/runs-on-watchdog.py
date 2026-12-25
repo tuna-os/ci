@@ -182,8 +182,9 @@ def main(argv=None, api=None, now=None, sleep=time.sleep):
                   f"{run['run_attempt']}: {what}. Queued: {names}")
     print(f"\n{found} lost run(s); {read} of {len(repos)} repositories read.")
     if not a.repos:
-        print("The list holds only repositories the token can see: with "
-              "github.token, private repositories are not checked.")
+        print("The list holds only repositories the token can see: private "
+              "repositories are not checked unless the token is granted "
+              "access to them (github.token is not).")
     for line in unread:
         print(f"- could not read {line}")
     print(ABOUT_RUNSON)
