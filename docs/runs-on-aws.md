@@ -106,7 +106,9 @@ nine hours and blocked the workflow
 ([#165](https://github.com/tuna-os/ci/issues/165)).
 [`scripts/runs-on-watchdog.py`](../scripts/runs-on-watchdog.py) finds such
 runs every hour. It is a dry run: cancelling and rerunning (`--apply`) needs
-a token with Actions write on the other repositories.
+a token with Actions write on the other repositories. It checks only what its
+token can see: with `github.token` that is the public repositories, so private
+ones are not checked.
 
 The cause is **not confirmed**. Checked on 2026-12-25:
 

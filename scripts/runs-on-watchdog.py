@@ -13,7 +13,8 @@ Usage: runs-on-watchdog.py [--repos a,b]     dry run: report, change nothing
        runs-on-watchdog.py --apply           cancel and rerun (needs
                                              Actions write on the repos)
 Needs `gh`. Stdlib only. Prints markdown for the job summary. Exit 1 when
-a cancel or rerun failed, 2 when something could not be read.
+a cancel or rerun failed, 3 when something could not be read (2 is what
+Python and argparse use when the script cannot start).
 """
 import argparse, datetime as dt, json, subprocess, sys, time
 
@@ -47,10 +48,17 @@ class Gh:
         jq = f".{key or ''}[]|tojson"
         # --jq prints each tojson string as one line of JSON.
         out = self._run("--paginate", path, "--jq", jq)
-        return [json.loads(x) for x in out.splitlines() if x.strip()]
+        return [self._parse(x) for x in out.splitlines() if x.strip()]
 
     def get(self, path):
-        return json.loads(self._run(path))
+        return self._parse(self._run(path))
+
+    @staticmethod
+    def _parse(text):
+        try:
+            return json.loads(text)
+        except ValueError as e:
+            raise GhError(f"reply is not JSON: {text[:100]}") from e
 
     def post(self, path):
         self._run("-X", "POST", path)
@@ -97,15 +105,34 @@ def act(api, repo, run, now, sleep):
     # Look again just before cancelling: a machine may have arrived.
     if not lost_jobs(run_jobs(api, repo, run["id"]), now):
         return "left alone: it moved while being checked"
-    api.post(f"{path}/cancel")
-    if run["run_attempt"] > 1:
+    again = run["run_attempt"] > 1
+    try:
+        api.post(f"{path}/cancel")
+    except GhError as e:
+        # A request that timed out may still have reached GitHub.
+        hint = "" if again else ": if it is cancelled, rerun it by hand"
+        raise GhError(f"cancel failed, check the run{hint} ({e})") from e
+    if again:
         return "cancelled; lost again after a rerun, so not rerun"
+    try:
+        rerun_when_done(api, path, sleep)
+    except GhError as e:
+        raise GhError(f"cancelled but not rerun: rerun it by hand ({e})") from e
+    return "cancelled and rerun"
+
+
+def rerun_when_done(api, path, sleep):
+    last = "the run did not finish"
     for _ in range(CANCEL_POLLS):
-        if api.get(path)["status"] == "completed":
-            api.post(f"{path}/rerun-failed-jobs")
-            return "cancelled and rerun"
+        try:
+            if api.get(path)["status"] == "completed":
+                break
+        except GhError as e:
+            last = str(e)  # may pass: ask again
         sleep(POLL_SECONDS)
-    raise GhError("cancelled, but the run did not finish: rerun it by hand")
+    else:
+        raise GhError(last)
+    api.post(f"{path}/rerun-failed-jobs")
 
 
 def main(argv=None, api=None, now=None, sleep=time.sleep):
@@ -122,32 +149,45 @@ def main(argv=None, api=None, now=None, sleep=time.sleep):
             if not r["archived"])
     except GhError as e:
         repos, unread = [], [f"list of repositories: {e}"]
+    read = 0
     for repo in repos:
         try:
-            for run in open_runs(api, repo, now):
-                lost = lost_jobs(run_jobs(api, repo, run["id"]), now)
-                if not lost:
-                    continue
-                found += 1
-                what = ("would cancel and rerun" if run["run_attempt"] == 1
-                        else "would cancel (lost again)")
-                if a.apply:
-                    try:
-                        what = act(api, repo, run, now, sleep)
-                    except GhError as e:
-                        what = f"FAILED: {e}"
-                        failed.append(run["id"])
-                names = ", ".join(f"`{j['name']}`" for j in lost)
-                print(f"- {repo} [run {run['id']}]({run['html_url']}) attempt "
-                      f"{run['run_attempt']}: {what}. Queued: {names}")
+            runs = open_runs(api, repo, now)
         except GhError as e:
-            if "404" not in str(e):  # 404: Actions is off for the repository
-                unread.append(f"{repo}: {e}")
-    print(f"\n{found} lost run(s) in {len(repos)} repositories.")
+            # 404 too: GitHub answers it when the token has no access.
+            unread.append(f"{repo}: {e}")
+            continue
+        read += 1
+        for run in runs:
+            try:
+                lost = lost_jobs(run_jobs(api, repo, run["id"]), now)
+            except GhError as e:
+                unread.append(f"{repo} run {run['id']}: {e}")
+                continue
+            if not lost:
+                continue
+            found += 1
+            what = ("would cancel and rerun" if run["run_attempt"] == 1
+                    else "would cancel (lost again)")
+            if a.apply:
+                # Printed first: the job may be killed while it waits.
+                print(f"- {repo}: cancelling {run['html_url']}", flush=True)
+                try:
+                    what = act(api, repo, run, now, sleep)
+                except GhError as e:
+                    what = f"FAILED: {e}"
+                    failed.append(run["id"])
+            names = ", ".join(f"`{j['name']}`" for j in lost)
+            print(f"- {repo} [run {run['id']}]({run['html_url']}) attempt "
+                  f"{run['run_attempt']}: {what}. Queued: {names}")
+    print(f"\n{found} lost run(s); {read} of {len(repos)} repositories read.")
+    if not a.repos:
+        print("The list holds only repositories the token can see: with "
+              "github.token, private repositories are not checked.")
     for line in unread:
         print(f"- could not read {line}")
     print(ABOUT_RUNSON)
-    return 1 if failed else 2 if unread else 0
+    return 1 if failed else 3 if unread else 0
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ jobs:
           set -o pipefail
           rc=0
           python3 -I -u scripts/runs-on-watchdog.py | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
-          if [ "$rc" -eq 2 ]; then
+          if [ "$rc" -eq 3 ]; then
             echo "::warning::runs-on-watchdog: some repositories could not be read; results are partial"
             exit 0
           fi

@@ -108,17 +108,91 @@ class Main(unittest.TestCase):
         self.assertEqual(api.posts, [])
 
     def test_unreadable_repository_is_reported(self):
+        for error in ("gh: Forbidden (HTTP 403)", "gh: Not Found (HTTP 404)"):
+            api = Api()
+
+            def fail(path, key):
+                raise wd.GhError(error)
+            api.list = fail
+            rc, out = watch(api, "--repos", "typo")
+            self.assertEqual(rc, 3, error)
+            self.assertIn(f"could not read typo: {error}", out)
+            self.assertIn("0 of 1 repositories read", out)
+
+    def test_one_unreadable_run_does_not_hide_the_others(self):
+        api = Api()
+        gone = {**api.run, "id": 404}
+        listing = api.list
+
+        def fake(path, key):
+            if "/runs/404/jobs" in path:
+                raise wd.GhError("gh: Not Found (HTTP 404)")
+            if "status=queued" in path:
+                return [gone, api.run]
+            return listing(path, key)
+        api.list = fake
+        rc, out = watch(api)
+        self.assertEqual(rc, 3)
+        self.assertIn("could not read tunaOS run 404", out)
+        self.assertIn("https://example.test/7", out)
+
+    def test_says_that_unlisted_repositories_are_not_checked(self):
+        self.assertIn("private repositories are not checked", watch(Api())[1])
+
+
+class AfterCancel(unittest.TestCase):
+    def failing(self, method, match, times=99):
+        """An Api whose `method` raises for paths holding `match`."""
+        api, left = Api(), [times]
+        real = getattr(api, method)
+
+        def fake(path):
+            if match in path and left[0]:
+                left[0] -= 1
+                raise wd.GhError("gh: Server Error (HTTP 502)")
+            return real(path)
+        setattr(api, method, fake)
+        return api
+
+    def test_failed_rerun_says_to_rerun_by_hand(self):
+        for method, match in (("post", "/rerun-failed-jobs"), ("get", "/7")):
+            rc, out = watch(self.failing(method, match), "--apply")
+            self.assertEqual(rc, 1)
+            self.assertIn("cancelled but not rerun: rerun it by hand", out)
+            self.assertIn("HTTP 502", out)
+
+    def test_one_failed_poll_does_not_stop_the_rerun(self):
+        api = self.failing("get", "/7", times=1)
+        self.assertEqual(watch(api, "--apply")[0], 0)
+        self.assertEqual(api.posts, ["7/cancel", "7/rerun-failed-jobs"])
+
+    def test_failed_cancel_may_have_gone_through(self):
+        rc, out = watch(self.failing("post", "/cancel"), "--apply")
+        self.assertEqual(rc, 1)
+        self.assertIn("if it is cancelled, rerun it by hand", out)
+
+    def test_run_is_named_before_it_is_cancelled(self):
+        # A job killed while waiting must still leave the run's address.
         api = Api()
 
-        def fail(path, key):
-            if path.startswith("orgs/"):
-                return [{"name": "secret", "archived": False}]
-            raise wd.GhError("HTTP 403")
-        api.list = fail
-        rc, out = watch(api)
-        self.assertEqual(rc, 2)
-        self.assertIn("secret: HTTP 403", out)
+        def killed(path):
+            raise KeyboardInterrupt
+        api.get = killed
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), \
+                self.assertRaises(KeyboardInterrupt):
+            wd.main(["--apply"], api=api, now=NOW, sleep=lambda s: None)
+        self.assertIn("cancelling https://example.test/7", out.getvalue())
 
+
+class Client(unittest.TestCase):
+    def test_a_reply_that_is_not_json_is_a_gh_error(self):
+        gh = wd.Gh()
+        gh._run = lambda *args: "<html>"
+        with self.assertRaises(wd.GhError):
+            gh.get("x")
+        with self.assertRaises(wd.GhError):
+            gh.list("x", None)
 
 if __name__ == "__main__":
     unittest.main()
