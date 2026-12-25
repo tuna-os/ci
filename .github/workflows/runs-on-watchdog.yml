@@ -1,0 +1,36 @@
+name: RunsOn watchdog
+# Issue #165: report runs whose jobs RunsOn lost (queued over 90 minutes).
+# Dry run only: github.token cannot cancel runs in other repositories. Adding
+# --apply needs a token with Actions write there (docs/runs-on-aws.md).
+# Hourly, because a lost run blocks its workflow until someone cancels it.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Find lost runs (dry run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          rc=0
+          python3 -I -u scripts/runs-on-watchdog.py | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::runs-on-watchdog: some repositories could not be read; results are partial"
+            exit 0
+          fi
+          exit "$rc"

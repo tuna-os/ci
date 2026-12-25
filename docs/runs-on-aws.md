@@ -99,6 +99,31 @@ RunsOn starts a machine for any job in an installed repository whose
 - Runners are one VM per job, but all repos on a stack share one runner role.
 - The free license needs a public link back to RunsOn. The README has it.
 
+## Jobs that stay queued
+
+On 2026-12-24 three `kvm-amd64` jobs of a tunaOS nightly stayed queued for
+nine hours and blocked the workflow
+([#165](https://github.com/tuna-os/ci/issues/165)).
+[`scripts/runs-on-watchdog.py`](../scripts/runs-on-watchdog.py) finds such
+runs every hour. It is a dry run: cancelling and rerunning (`--apply`) needs
+a token with Actions write on the other repositories.
+
+The cause is **not confirmed**. Checked on 2026-12-25:
+
+- AWS logs of the stack: **not read** (no access). Search them for the three
+  job IDs and for "exhausted its retry budget".
+- [runs-on#597](https://github.com/runs-on/runs-on/issues/597), open, seen on
+  v3.4.0: after about 6 launch attempts in 55 minutes RunsOn tries no more,
+  and the job stays queued. The best match.
+- [runs-on#543](https://github.com/runs-on/runs-on/issues/543): a related
+  race, fixed in v3.3.0, so not this one on v3.8.1.
+- [Release notes](https://github.com/runs-on/runs-on/releases): v3.8.1 is the
+  latest and lists no fix for this.
+- `kvm-amd64` became `spot: only` at 15:34Z that day (#163). Such a job
+  [waits for Spot](https://runs-on.com/configuration/spot-instances/) and
+  never moves to on-demand. Whether the three jobs were queued under it, and
+  whether it played a part, is unknown.
+
 ## Pilot
 
 [tunaos-packages#1458](https://github.com/tuna-os/tunaos-packages/pull/1458)
