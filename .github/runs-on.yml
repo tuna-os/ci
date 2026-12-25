@@ -33,7 +33,8 @@ runners:
   # VM tests that need /dev/kvm. Nested virtualization: Intel x64 only.
   # Spot-only trial (2026-12-24): wait for Spot instead of falling back to
   # on-demand when the Spot quota is hit. Image installer caps AWS cells at
-  # max-parallel 8 (64 vCPUs), so this pool should rarely wait. Other pools
+  # max-parallel 24 (192 of 512 spot vCPUs, tuna-os/ci#173), so this
+  # pool should rarely wait. Other pools
   # keep the fallback until the trial is measured.
   kvm-amd64:
     family: ["m8i"]
