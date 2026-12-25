@@ -998,4 +998,4 @@ are cancelled.
 | point | lost runs blocking their workflow | runner-minutes | source |
 |---|---|---|---|
 | baseline 2026-12-24 | 1 run, 3 jobs queued 9 h; a dispatched run blocked over 8 h | 0 (no watchdog) | [run 51600864414](https://github.com/tuna-os/tunaOS/actions/runs/51600864414), #165 |
-| follow-up | open: record hours blocked once `--apply` is on | open: hourly hosted job, up to 24 runs a day | |
+| follow-up | open: record hours blocked once `--apply` is on (it turns on when the App ID variable and key secret exist, #167) | open: hourly hosted job, up to 24 runs a day | |

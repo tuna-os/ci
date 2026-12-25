@@ -2,7 +2,8 @@ name: RunsOn watchdog
 # Issue #165: report runs whose jobs RunsOn lost (queued over 90 minutes).
 # Dry run until the variable RUNS_ON_WATCHDOG_APP_ID names a GitHub App: on
 # main, its token then cancels and reruns (--apply). github.token cannot do that
-# in other repositories. Setup: docs/runs-on-aws.md, "Jobs that stay queued".
+# in other repositories. The App's key is a secret of the runs-on-watchdog
+# environment. Setup: docs/runs-on-aws.md, "Jobs that stay queued".
 # Hourly, because a lost run blocks its workflow until someone cancels it.
 on:
   schedule:
@@ -16,6 +17,9 @@ jobs:
   watchdog:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Holds the App key; its branch policy allows only main. Other branches
+    # name no environment, so their dry runs are not rejected.
+    environment: ${{ github.ref == 'refs/heads/main' && 'runs-on-watchdog' || '' }}
     permissions:
       actions: read
       contents: read

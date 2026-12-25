@@ -143,7 +143,9 @@ class Main(unittest.TestCase):
         self.assertIn("https://example.test/7", out)
 
     def test_says_that_unlisted_repositories_are_not_checked(self):
-        self.assertIn("private repositories are not checked", watch(Api())[1])
+        out = watch(Api())[1]
+        self.assertIn("private repositories are not checked", out)
+        self.assertIn("unless the token is granted", out)
 
 
 class AfterCancel(unittest.TestCase):
@@ -200,6 +202,8 @@ class Client(unittest.TestCase):
         with self.assertRaises(wd.GhError):
             gh.list("x", None)
 
+
+
 @unittest.skipUnless(yaml, "needs PyYAML")
 class Workflow(unittest.TestCase):
     def setUp(self):
@@ -222,6 +226,18 @@ class Workflow(unittest.TestCase):
             "owner": "tuna-os",
             "permission-actions": "write",
             "permission-metadata": "read"})
+
+    def test_only_main_gets_the_environment_that_holds_the_app_key(self):
+        # The `if` on a step is in a file any branch can edit. The
+        # environment's branch policy is what keeps the key on main.
+        self.assertEqual(
+            self.job["environment"],
+            "${{ github.ref == 'refs/heads/main' && "
+            "'runs-on-watchdog' || '' }}")
+
+    def test_a_failed_token_does_not_fall_back_to_a_dry_run(self):
+        self.assertNotIn("continue-on-error", self.token)
+        self.assertNotIn("if", self.watch)
 
     def test_apply_and_the_app_token_go_together(self):
         self.assertEqual(self.watch["env"], {
