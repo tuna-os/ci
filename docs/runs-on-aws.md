@@ -107,20 +107,29 @@ nine hours and blocked the workflow
 [`scripts/runs-on-watchdog.py`](../scripts/runs-on-watchdog.py) finds such
 runs every hour. Cancelling and rerunning (`--apply`) needs a token with
 Actions write on the other repositories. The workflow mints one from a GitHub
-App on `main` when both secrets below are set; otherwise it is a dry run with
-`github.token`. It checks only what its token can see: private repositories are
-not checked unless the token is granted access to them (`github.token` is not).
+App on `main` when both environment secrets below are set; otherwise it is a
+dry run with `github.token`. It checks only what its token can see: private
+repositories are not checked unless the token is granted access to them
+(`github.token` is not).
 
-Setup (not done by the workflow):
+Setup (not done by the workflow), in this order:
 
+- In tuna-os/ci, create the environment `runs-on-watchdog` with deployment
+  branches and tags set to "Selected branches and tags", allowing only the
+  branch `main`. Set no required reviewers and no wait timer: either would
+  stall the hourly run. A run on `main` creates a missing environment without
+  any restriction, so if it already exists, set the policy on it.
 - A GitHub App owned by tuna-os with the repository permission Actions: read and
   write (Metadata: read is implicit), no other permissions and no webhook.
 - Install it on tuna-os/ci and on every tuna-os repository that uses RunsOn.
-- Store its app ID and private key in tuna-os/ci as the repository secrets
-  `RUNS_ON_WATCHDOG_APP_ID` and `RUNS_ON_WATCHDOG_PRIVATE_KEY`.
+- Only then store its app ID and private key as secrets of that environment,
+  named `RUNS_ON_WATCHDOG_APP_ID` and `RUNS_ON_WATCHDOG_PRIVATE_KEY`. Do not
+  store them as repository or organization secrets: a workflow edited on any
+  branch could read those.
 
 A lost run in a repository where the App is not installed makes `--apply` report
-FAILED.
+FAILED. tuna-os/ci is public, so the log and job summary show the names of
+repositories with lost runs, including private ones the App is installed on.
 
 The cause is **not confirmed**. Checked on 2026-12-25:
 

@@ -217,6 +217,14 @@ class Workflow(unittest.TestCase):
                       "secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY != '' && "
                       "github.ref == 'refs/heads/main' }}"})
 
+    def test_only_main_gets_the_environment_that_holds_the_app_key(self):
+        # The `if` on a step is in a file any branch can edit. The
+        # environment's branch policy is what keeps the key on main.
+        self.assertEqual(
+            self.job["environment"],
+            "${{ github.ref == 'refs/heads/main' && "
+            "'runs-on-watchdog' || '' }}")
+
     def test_app_token_has_only_actions_write_and_may_not_fail_quietly(self):
         mint = self.steps[1]
         self.assertEqual(mint["uses"], "actions/create-github-app-token@"
