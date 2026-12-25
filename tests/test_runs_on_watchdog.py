@@ -203,19 +203,29 @@ class Client(unittest.TestCase):
             gh.list("x", None)
 
 
-@unittest.skipUnless(yaml, "PyYAML not installed")
+
+@unittest.skipUnless(yaml, "needs PyYAML")
 class Workflow(unittest.TestCase):
     def setUp(self):
-        path = _p.parent.parent / ".github/workflows/runs-on-watchdog.yml"
-        self.job = yaml.safe_load(path.read_text())["jobs"]["watchdog"]
-        self.steps = self.job["steps"]
+        path = _p.parent.parent / ".github" / "workflows" / "runs-on-watchdog.yml"
+        self.flow = yaml.safe_load(path.read_text())
+        self.job = self.flow["jobs"]["watchdog"]
+        self.token, self.watch = self.job["steps"][-2:]
 
-    def test_apply_needs_both_secrets_on_main(self):
-        self.assertEqual(
-            self.job["env"],
-            {"APPLY": "${{ secrets.RUNS_ON_WATCHDOG_APP_ID != '' && "
-                      "secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY != '' && "
-                      "github.ref == 'refs/heads/main' }}"})
+    def test_app_token_only_with_the_variable_and_on_main(self):
+        self.assertEqual(self.token["id"], "app")
+        self.assertEqual(self.token["if"],
+                         "vars.RUNS_ON_WATCHDOG_APP_ID != '' && "
+                         "github.ref == 'refs/heads/main'")
+        self.assertEqual(self.token["uses"],
+                         "actions/create-github-app-token@"
+                         "fee1f7d63c2ff003460e3d139729b119787bc349")
+        self.assertEqual(self.token["with"], {
+            "app-id": "${{ vars.RUNS_ON_WATCHDOG_APP_ID }}",
+            "private-key": "${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}",
+            "owner": "tuna-os",
+            "permission-actions": "write",
+            "permission-metadata": "read"})
 
     def test_only_main_gets_the_environment_that_holds_the_app_key(self):
         # The `if` on a step is in a file any branch can edit. The
@@ -225,39 +235,34 @@ class Workflow(unittest.TestCase):
             "${{ github.ref == 'refs/heads/main' && "
             "'runs-on-watchdog' || '' }}")
 
-    def test_app_token_has_only_actions_write_and_may_not_fail_quietly(self):
-        mint = self.steps[1]
-        self.assertEqual(mint["uses"], "actions/create-github-app-token@"
-                         "fee1f7d63c2ff003460e3d139729b119787bc349")
-        self.assertEqual(mint["if"], "env.APPLY == 'true'")
-        self.assertEqual(mint["with"], {
-            "app-id": "${{ secrets.RUNS_ON_WATCHDOG_APP_ID }}",
-            "private-key": "${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}",
-            "owner": "tuna-os", "permission-actions": "write"})
-        self.assertNotIn("continue-on-error", mint)
-        self.assertNotIn("if", self.steps[2])
-        self.assertEqual(self.steps[2]["env"]["GH_TOKEN"],
-                         f"${{{{ steps.{mint['id']}.outputs.token || "
-                         "github.token }}")
+    def test_a_failed_token_does_not_fall_back_to_a_dry_run(self):
+        self.assertNotIn("continue-on-error", self.token)
+        self.assertNotIn("if", self.watch)
 
-    def test_the_step_passes_apply_only_when_enabled(self):
-        for apply, flag in (("true", " --apply"), ("false", "")):
-            for rc, want in ((0, 0), (1, 1), (3, 0)):
-                with tempfile.TemporaryDirectory() as tmp:
-                    stub = pathlib.Path(tmp, "python3")
-                    stub.write_text(f'#!/bin/sh\necho "$@"\nexit {rc}\n')
-                    stub.chmod(0o755)
-                    summary = pathlib.Path(tmp, "summary")
-                    p = subprocess.run(
-                        ["bash", "-e", "-c", self.steps[-1]["run"]],
-                        capture_output=True, env={
-                            "PATH": f"{tmp}:{os.environ['PATH']}",
-                            "APPLY": apply,
-                            "GITHUB_STEP_SUMMARY": str(summary)})
-                    self.assertEqual(p.returncode, want, (apply, rc))
-                    self.assertEqual(
-                        summary.read_text(),
-                        f"-I -u scripts/runs-on-watchdog.py{flag}\n")
+    def test_apply_and_the_app_token_go_together(self):
+        self.assertEqual(self.watch["env"], {
+            "GH_TOKEN": "${{ steps.app.outputs.token || github.token }}",
+            "APPLY": "${{ steps.app.outputs.token && '--apply' || '' }}"})
+        self.assertEqual(self.job["permissions"],
+                         {"actions": "read", "contents": "read"})
+        # YAML 1.1 reads the key `on` as true.
+        self.assertEqual(set(self.flow[True]), {"schedule", "workflow_dispatch"})
+
+    def test_script_gets_apply_only_when_set_and_exit_codes_stay(self):
+        for apply, rc, want in (("", 0, 0), ("--apply", 0, 0),
+                                ("--apply", 1, 1), ("", 3, 0)):
+            with tempfile.TemporaryDirectory() as tmp:
+                fake = pathlib.Path(tmp, "python3")
+                fake.write_text(f'#!/bin/sh\necho "$@"\nexit {rc}\n')
+                fake.chmod(0o755)
+                summary = pathlib.Path(tmp, "summary")
+                env = {"PATH": f"{tmp}:{os.environ['PATH']}", "APPLY": apply,
+                       "GITHUB_STEP_SUMMARY": str(summary)}
+                p = subprocess.run(["bash", "-e", "-c", self.watch["run"]],
+                                   env=env, capture_output=True, text=True)
+                args = f"-I -u scripts/runs-on-watchdog.py {apply}".strip()
+                self.assertEqual(p.returncode, want, p.stderr)
+                self.assertEqual(summary.read_text().strip(), args)
 
 
 if __name__ == "__main__":

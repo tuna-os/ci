@@ -105,31 +105,34 @@ On 2026-12-24 three `kvm-amd64` jobs of a tunaOS nightly stayed queued for
 nine hours and blocked the workflow
 ([#165](https://github.com/tuna-os/ci/issues/165)).
 [`scripts/runs-on-watchdog.py`](../scripts/runs-on-watchdog.py) finds such
-runs every hour. Cancelling and rerunning (`--apply`) needs a token with
-Actions write on the other repositories. The workflow mints one from a GitHub
-App on `main` when both environment secrets below are set; otherwise it is a
-dry run with `github.token`. It checks only what its token can see: private
-repositories are not checked unless the token is granted access to them
-(`github.token` is not).
+runs every hour. It is a dry run until a GitHub App is set up: cancelling and
+rerunning (`--apply`) needs a token with Actions write on the other
+repositories. It checks only what its token can see: private repositories are
+not checked unless the token is granted access to them (`github.token` is not).
 
-Setup (not done by the workflow), in this order:
+To turn on cancel and rerun, in this order:
 
-- In tuna-os/ci, create the environment `runs-on-watchdog` with deployment
-  branches and tags set to "Selected branches and tags", allowing only the
-  branch `main`. Set no required reviewers and no wait timer: either would
-  stall the hourly run. A run on `main` creates a missing environment without
-  any restriction, so if it already exists, set the policy on it.
-- A GitHub App owned by tuna-os with the repository permission Actions: read and
-  write (Metadata: read is implicit), no other permissions and no webhook.
-- Install it on tuna-os/ci and on every tuna-os repository that uses RunsOn.
-- Only then store its app ID and private key as secrets of that environment,
-  named `RUNS_ON_WATCHDOG_APP_ID` and `RUNS_ON_WATCHDOG_PRIVATE_KEY`. Do not
-  store them as repository or organization secrets: a workflow edited on any
-  branch could read those.
+1. In tuna-os/ci, create the environment `runs-on-watchdog` with deployment
+   branches and tags set to "Selected branches and tags", allowing only the
+   branch `main`. Set no required reviewers and no wait timer: either would
+   stall the hourly run. A run on `main` creates a missing environment without
+   any restriction, so if it already exists, set the policy on it.
+2. Create a GitHub App owned by tuna-os with the repository permissions
+   **Actions: read and write** and **Metadata: read**, no others and no webhook.
+3. Install it on tuna-os/ci and on every tuna-os repository that uses RunsOn,
+   including tunaOS.
+4. In tuna-os/ci, add the repository variable `RUNS_ON_WATCHDOG_APP_ID` and,
+   as a secret of the `runs-on-watchdog` environment, the App's private key,
+   named `RUNS_ON_WATCHDOG_PRIVATE_KEY`. Do not store the key as a repository
+   or organization secret: a workflow edited on any branch could read it.
 
-A lost run in a repository where the App is not installed makes `--apply` report
-FAILED. tuna-os/ci is public, so the log and job summary show the names of
-repositories with lost runs, including private ones the App is installed on.
+Runs of the workflow on `main` then use the App token and `--apply`. Runs on
+other branches stay dry runs. With the App token the watchdog checks only the
+repositories the App is installed on, plus whatever public ones it can read. A
+cancel on a repository without the App fails and is reported, and the workflow
+run fails. tuna-os/ci is public, so the log and job summary show the names of
+repositories with lost runs, including private ones the App is installed on. To
+go back to the dry run, delete the variable.
 
 The cause is **not confirmed**. Checked on 2026-12-25:
 
