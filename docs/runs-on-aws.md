@@ -105,10 +105,24 @@ On 2026-12-24 three `kvm-amd64` jobs of a tunaOS nightly stayed queued for
 nine hours and blocked the workflow
 ([#165](https://github.com/tuna-os/ci/issues/165)).
 [`scripts/runs-on-watchdog.py`](../scripts/runs-on-watchdog.py) finds such
-runs every hour. It is a dry run: cancelling and rerunning (`--apply`) needs
-a token with Actions write on the other repositories. It checks only what its
-token can see: with `github.token` that is the public repositories, so private
-ones are not checked.
+runs every hour. It is a dry run until a GitHub App is set up: cancelling and
+rerunning (`--apply`) needs a token with Actions write on the other
+repositories. With `github.token` it checks only the public repositories, so
+private ones are not checked.
+
+To turn on cancel and rerun:
+
+1. Create a GitHub App with the repository permissions **Actions: read and
+   write** and **Metadata: read**.
+2. Install it on the tuna-os repositories that use RunsOn, including tunaOS.
+3. In tuna-os/ci, add the repository variable `RUNS_ON_WATCHDOG_APP_ID` and the
+   secret `RUNS_ON_WATCHDOG_PRIVATE_KEY` (the App's private key).
+
+Runs of the workflow on `main` then use the App token and `--apply`. Runs on
+other branches stay dry runs. With the App token the watchdog checks only the
+repositories the App is installed on, plus whatever public ones it can read. A
+cancel on a repository without the App fails and is reported, and the workflow
+run fails. To go back to the dry run, delete the variable.
 
 The cause is **not confirmed**. Checked on 2026-12-25:
 

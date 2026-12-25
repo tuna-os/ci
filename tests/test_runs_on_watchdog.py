@@ -1,4 +1,10 @@
-import contextlib, datetime as dt, importlib.util, io, pathlib, unittest
+import contextlib, datetime as dt, importlib.util, io, os, pathlib, subprocess
+import tempfile, unittest
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "runs-on-watchdog.py"
 _s = importlib.util.spec_from_file_location("runs_on_watchdog", _p)
@@ -193,6 +199,55 @@ class Client(unittest.TestCase):
             gh.get("x")
         with self.assertRaises(wd.GhError):
             gh.list("x", None)
+
+@unittest.skipUnless(yaml, "needs PyYAML")
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        path = _p.parent.parent / ".github" / "workflows" / "runs-on-watchdog.yml"
+        self.flow = yaml.safe_load(path.read_text())
+        self.job = self.flow["jobs"]["watchdog"]
+        self.token, self.watch = self.job["steps"][-2:]
+
+    def test_app_token_only_with_the_variable_and_on_main(self):
+        self.assertEqual(self.token["id"], "app")
+        self.assertEqual(self.token["if"],
+                         "vars.RUNS_ON_WATCHDOG_APP_ID != '' && "
+                         "github.ref == 'refs/heads/main'")
+        self.assertEqual(self.token["uses"],
+                         "actions/create-github-app-token@"
+                         "fee1f7d63c2ff003460e3d139729b119787bc349")
+        self.assertEqual(self.token["with"], {
+            "app-id": "${{ vars.RUNS_ON_WATCHDOG_APP_ID }}",
+            "private-key": "${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}",
+            "owner": "tuna-os",
+            "permission-actions": "write",
+            "permission-metadata": "read"})
+
+    def test_apply_and_the_app_token_go_together(self):
+        self.assertEqual(self.watch["env"], {
+            "GH_TOKEN": "${{ steps.app.outputs.token || github.token }}",
+            "APPLY": "${{ steps.app.outputs.token && '--apply' || '' }}"})
+        self.assertEqual(self.job["permissions"],
+                         {"actions": "read", "contents": "read"})
+        # YAML 1.1 reads the key `on` as true.
+        self.assertEqual(set(self.flow[True]), {"schedule", "workflow_dispatch"})
+
+    def test_script_gets_apply_only_when_set_and_exit_codes_stay(self):
+        for apply, rc, want in (("", 0, 0), ("--apply", 0, 0),
+                                ("--apply", 1, 1), ("", 3, 0)):
+            with tempfile.TemporaryDirectory() as tmp:
+                fake = pathlib.Path(tmp, "python3")
+                fake.write_text(f'#!/bin/sh\necho "$@"\nexit {rc}\n')
+                fake.chmod(0o755)
+                summary = pathlib.Path(tmp, "summary")
+                env = {"PATH": f"{tmp}:{os.environ['PATH']}", "APPLY": apply,
+                       "GITHUB_STEP_SUMMARY": str(summary)}
+                p = subprocess.run(["bash", "-e", "-c", self.watch["run"]],
+                                   env=env, capture_output=True, text=True)
+                args = f"-I -u scripts/runs-on-watchdog.py {apply}".strip()
+                self.assertEqual(p.returncode, want, p.stderr)
+                self.assertEqual(summary.read_text().strip(), args)
+
 
 if __name__ == "__main__":
     unittest.main()
