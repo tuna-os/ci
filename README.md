@@ -158,7 +158,7 @@ Policies, audits and runbooks:
 - [ci-wins-2026-12-18.md](docs/ci-wins-2026-12-18.md): speed-ups of 2026-12-18, before and after
 - [org-settings.md](docs/org-settings.md): org Actions settings, runner groups and rulesets
 - [aws-setup-commands.md](docs/aws-setup-commands.md): AWS setup from the command line
-- [self-hosted-drain-plan.md](docs/self-hosted-drain-plan.md): moving work to the home runners
+- [self-hosted-drain-plan.md](docs/self-hosted-drain-plan.md): superseded plan (2026-12-19) for moving work to the home runners
 - [bihar-baked-runner.md](docs/bihar-baked-runner.md): runner image for bihar
 - [bihar-android-experiment.md](docs/bihar-android-experiment.md): Android builds on bihar
 - [bihar-zot-staging.md](docs/bihar-zot-staging.md): image mirror and staging registry on bihar

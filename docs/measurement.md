@@ -36,8 +36,9 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
   within runs). 300-cap biases busy repos recent.
 
-Sequenced self-hosted drain plan and its 2026-12-19 overnight baseline:
-[self-hosted-drain-plan.md](self-hosted-drain-plan.md).
+The self-hosted drain plan is superseded (closed 2026-12-25); see its
+[outcome](self-hosted-drain-plan.md#outcome-2026-12-25). The same file keeps
+the 2026-12-19 overnight baseline.
 
 Runner-min per merged PR baseline and weekly buzzsaw snapshot:
 [buzzsaw-snapshot.md](buzzsaw-snapshot.md).
