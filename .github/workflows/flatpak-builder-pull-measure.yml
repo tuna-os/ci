@@ -188,12 +188,11 @@ jobs:
         run: |
           set -euo pipefail
           start=$(date +%s.%N)
+          # Written first, so that a failed load keeps the restore time.
+          echo "restore=$(awk -v a="$RESTORE_START" -v b="$start" 'BEGIN { printf "%.1f", b - a }')" >> "$GITHUB_OUTPUT"
           zstd -dc "$ARCHIVE" | docker load
           end=$(date +%s.%N)
-          {
-            echo "restore=$(awk -v a="$RESTORE_START" -v b="$start" 'BEGIN { printf "%.1f", b - a }')"
-            echo "load=$(awk -v a="$start" -v b="$end" 'BEGIN { printf "%.1f", b - a }')"
-          } >> "$GITHUB_OUTPUT"
+          echo "load=$(awk -v a="$start" -v b="$end" 'BEGIN { printf "%.1f", b - a }')" >> "$GITHUB_OUTPUT"
 
   report:
     needs: [build-slim, pull, build-check, cache-save, cache-load]
