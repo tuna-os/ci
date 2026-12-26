@@ -147,7 +147,7 @@ Policies, audits and runbooks:
 - [slot-budget.md](docs/slot-budget.md): how many hosted jobs each repo may use
 - [cache-strategy.md](docs/cache-strategy.md): actions/cache or ORAS on GHCR
 - [cache-key-fixes.md](docs/cache-key-fixes.md): cache key fixes and the ORAS pilot
-- [flatpak-builder-pull.md](docs/flatpak-builder-pull.md): installer's Flatpak builder image pull time; slim image and cache still to measure
+- [flatpak-builder-pull.md](docs/flatpak-builder-pull.md): installer's Flatpak builder image pull time; slim image and cache measured, neither adopted
 - [fanout-audit.md](docs/fanout-audit.md): job fan-out audit
 - [workflow-consolidation.md](docs/workflow-consolidation.md): which workflows to merge
 - [rerun-policy.md](docs/rerun-policy.md): when to rerun a job
