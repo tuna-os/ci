@@ -96,6 +96,9 @@ verified. If it does, the saving shrinks or disappears.
 ## Still to measure under #177
 
 No build or gate changes for either.
+The manual workflow
+[flatpak-builder-pull-measure.yml](../.github/workflows/flatpak-builder-pull-measure.yml)
+measures both for `gnome-51` on amd64.
 
 1. **Slim image.** Publish a trial image without Locale, GL and codecs-extra,
    for example `gnome-51` on amd64. Pull it and the current image on the same

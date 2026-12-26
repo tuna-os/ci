@@ -1,0 +1,226 @@
+name: Flatpak builder pull measure
+# tuna-os/ci#177: measurement only, by hand, gnome-51 on amd64. Compares the
+# builder image installer pins with a trial image without Locale, GL and
+# codecs-extra, and times a `docker save` archive in actions/cache.
+# Results go into docs/flatpak-builder-pull.md. It changes no build or gate.
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: flatpak-builder-pull-measure
+  cancel-in-progress: false
+env:
+  CURRENT: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+  SLIM: ghcr.io/tuna-os/ci-flatpak-builder-slim-trial:${{ github.run_id }}
+  ARCHIVE: /tmp/flatpak-builder-image.tar.zst
+jobs:
+  build-slim:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      packages: write # pushes the trial image only
+    outputs:
+      current_ref: ${{ steps.build.outputs.current_ref }}
+      slim_ref: ${{ steps.build.outputs.slim_ref }}
+      current_bytes: ${{ steps.build.outputs.current_bytes }}
+      slim_bytes: ${{ steps.build.outputs.slim_bytes }}
+    steps:
+      - name: Build and push the slim image
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # The layout of flathub-infra/actions-images: the lint image, the
+          # remotes, then one `flatpak install` layer.
+          mkdir "$RUNNER_TEMP/slim"
+          cat > "$RUNNER_TEMP/slim/Dockerfile" <<'DOCKERFILE'
+          # syntax=docker/dockerfile:1-labs@sha256:36366b12c1dffb228bb25e9feffb73707b93388f084f4927d2b7686dba29e76a
+          FROM ghcr.io/flathub/flatpak-builder-lint@sha256:b896b484425c9268d3ce12fc7b88688f4a254c29532f15d1fffd7d3da48db0cb
+          LABEL org.opencontainers.image.source=https://github.com/tuna-os/ci
+          ENTRYPOINT []
+          ENV TMPDIR=/tmp
+          RUN flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          RUN flatpak remote-add --if-not-exists flathub-beta https://flathub.org/beta-repo/flathub-beta.flatpakrepo
+          RUN flatpak remote-add --if-not-exists gnome-nightly https://nightly.gnome.org/gnome-nightly.flatpakrepo
+          RUN --security=insecure flatpak install -y --noninteractive --no-related flathub org.gnome.Platform//51 org.gnome.Sdk//51
+          DOCKERFILE
+          docker buildx create --use --driver docker-container \
+            --buildkitd-flags '--allow-insecure-entitlement security.insecure'
+          docker buildx build --allow security.insecure --provenance=false --push -t "$SLIM" "$RUNNER_TEMP/slim"
+
+          # Compressed layer total of the amd64 manifest.
+          bytes() {
+            local ref=$1 raw digest
+            raw=$(docker buildx imagetools inspect --raw "$ref")
+            digest=$(jq -r '[.manifests[]? | select(.platform.architecture == "amd64") | .digest][0] // empty' <<<"$raw")
+            if [ -n "$digest" ]; then
+              raw=$(docker buildx imagetools inspect --raw "${ref%%[:@]*}@$digest")
+            fi
+            jq -e '[.layers[].size] | add' <<<"$raw"
+          }
+          current_bytes=$(bytes "$CURRENT")
+          slim_bytes=$(bytes "$SLIM")
+          {
+            echo "current_ref=$CURRENT"
+            echo "slim_ref=$SLIM"
+            echo "current_bytes=$current_bytes"
+            echo "slim_bytes=$slim_bytes"
+          } >> "$GITHUB_OUTPUT"
+
+  pull:
+    name: pull ${{ matrix.image }} ${{ matrix.sample }}
+    needs: build-slim
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [current, slim]
+        sample: [1, 2, 3, 4, 5]
+    container:
+      image: ${{ matrix.image == 'slim' && needs.build-slim.outputs.slim_ref || needs.build-slim.outputs.current_ref }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+      options: --privileged
+      volumes:
+        - /var/lib/flatpak
+    steps:
+      - name: List the installed refs
+        run: flatpak list --all
+
+  build-check:
+    needs: build-slim
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.build-slim.outputs.slim_ref }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+      options: --privileged
+      volumes:
+        - /var/lib/flatpak
+    outputs:
+      before: ${{ steps.before.outputs.refs }}
+      after: ${{ steps.after.outputs.refs }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: tuna-os/installer
+          ref: dev
+          submodules: recursive
+          persist-credentials: false
+      - name: Record the refs before
+        id: before
+        shell: bash
+        run: |
+          { echo 'refs<<REFS'; flatpak list --all --columns=ref,active; echo REFS; } >> "$GITHUB_OUTPUT"
+      # Apart from the build, so that the download has its own duration.
+      - name: Download missing build dependencies
+        run: flatpak-builder --install-deps-from=flathub --install-deps-only deps-build flatpak/org.bootcinstaller.Installer.json
+      - name: Build (production)
+        uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
+        with:
+          bundle: org.bootcinstaller.Installer.flatpak
+          manifest-path: flatpak/org.bootcinstaller.Installer.json
+          upload-artifact: false
+          # Keep the measurement out of this repository's cache.
+          restore-cache: false
+          save-cache: false
+      - name: Record the refs after
+        id: after
+        if: always()
+        shell: bash
+        run: |
+          { echo 'refs<<REFS'; flatpak list --all --columns=ref,active; echo REFS; } >> "$GITHUB_OUTPUT"
+
+  cache-save:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {}
+    outputs:
+      archive_bytes: ${{ steps.save.outputs.archive_bytes }}
+    steps:
+      - name: Pull and save the current image
+        id: save
+        run: |
+          set -euo pipefail
+          docker pull "$CURRENT"
+          docker tag "$CURRENT" flatpak-builder:measure
+          docker save flatpak-builder:measure | zstd -T0 -q -o "$ARCHIVE"
+          echo "archive_bytes=$(stat -c %s "$ARCHIVE")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ env.ARCHIVE }}
+          key: flatpak-builder-pull-${{ github.run_id }}
+
+  cache-load:
+    needs: cache-save
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    outputs:
+      cache_restore_seconds: ${{ steps.load.outputs.restore }}
+      docker_load_seconds: ${{ steps.load.outputs.load }}
+    steps:
+      - name: Start the restore timer
+        run: echo "RESTORE_START=$(date +%s.%N)" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ env.ARCHIVE }}
+          key: flatpak-builder-pull-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Load the image
+        id: load
+        run: |
+          set -euo pipefail
+          start=$(date +%s.%N)
+          zstd -dc "$ARCHIVE" | docker load
+          end=$(date +%s.%N)
+          {
+            echo "restore=$(awk -v a="$RESTORE_START" -v b="$start" 'BEGIN { printf "%.1f", b - a }')"
+            echo "load=$(awk -v a="$start" -v b="$end" 'BEGIN { printf "%.1f", b - a }')"
+          } >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: [build-slim, pull, build-check, cache-save, cache-load]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Write the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | @json' > "$RUNNER_TEMP/jobs.jsonl"
+          python3 scripts/flatpak-pull-measure.py --jobs "$RUNNER_TEMP/jobs.jsonl" --out flatpak-builder-pull-measure
+          cat flatpak-builder-pull-measure.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: flatpak-builder-pull-measure
+          path: |
+            flatpak-builder-pull-measure.json
+            flatpak-builder-pull-measure.md
+          retention-days: 90
