@@ -6,9 +6,12 @@ tuna-os/installer#577, whose numbers are in that repo's
 2026-12-19T09:19:26Z, `Initialize containers` took 1227.0 job-minutes in
 `flatpak.yml` and 770.3 in `flatpak-frontends.yml`.
 
-**Result: do not build our own image now.** A slimmer one would save an
-estimated 20–35 s per job. We would have to publish and rebuild three images
-on two architectures.
+**Provisional result: do not build our own image yet.** The current image is
+measured. The slim image and the cache option that #177 asks to compare it
+with are not, so #177 stays open (see
+[Still to measure](#still-to-measure-under-177)). A slimmer image might save
+20–35 s per job. That is an estimate, and it has to be weighed against
+publishing and rebuilding three images on two architectures.
 
 ## Current images: pull time (measured)
 
@@ -47,21 +50,22 @@ figures are close to, but not exactly, their share of the layer.
 | layer total | 1317 | 1631 | 1044 |
 
 The manifests need the Sdk and Platform, so those stay. Locale, GL and
-codecs-extra are the candidates to drop: 445 MB (21%) of `gnome-51`, 458 MB
-(19%) of `kde-6.11`, 436 MB (24%) of `freedesktop-25.08`.
+codecs-extra are the candidates to drop (no build has been tried without
+them): 445 MB (21%) of `gnome-51`, 458 MB (19%) of `kde-6.11`, 436 MB (24%)
+of `freedesktop-25.08`.
 
 ## Slimmer image (estimated, not measured)
 
-No slim image was built or pulled: that needs a container engine and a
-published image. The range comes from the current images:
+No slim image was built or pulled: the environment that wrote this had no
+container engine, and the upstream repository lists no slim tag. The two
+figures come from the current images and are not measured bounds:
 
-- low: the time falls in proportion to size (19–24%), about 19–24 s a job;
-- high: each MB removed saves what separates the three images from each other,
-  about 0.08 s (median 80 s at 1829 MB, 127 s at 2415 MB), about 35 s a job.
+- time falls in proportion to size (19–24%): about 19–24 s a job;
+- each MB removed saves what separates the current images from each other,
+  about 0.08 s (median 80 s at 1829 MB, 127 s at 2415 MB): about 35 s a job.
 
-At the job-minutes above and a mean pull of about 100 s, that is roughly
-400–700 job-minutes a week out of 1997. Each build job gets about half a
-minute shorter.
+At the job-minutes above and a mean pull of about 100 s, 20–35 s a job is
+roughly 400–700 job-minutes a week out of 1997.
 
 This assumes the build does not download the dropped refs again. That is not
 verified. If it does, the saving shrinks or disappears.
@@ -71,20 +75,38 @@ verified. If it does, the saving shrinks or disappears.
 - A job-level `container:` is pulled before the first step, so `actions/cache`
   cannot feed it. Using a cached `docker save` archive means replacing
   `container:` and the `flatpak-builder` action with our own `docker run`
-  steps. It still downloads and loads gigabytes, in a repository cache limited
-  to 10 GB (see [cache-strategy.md](cache-strategy.md)).
+  steps.
+- The archive still has to be restored and loaded. Neither time was measured,
+  nor was the archive size. If it compresses about as well as the registry
+  layers, the six archives total about 12 GB, more than the default 10 GB
+  repository cache (see [cache-strategy.md](cache-strategy.md)).
 - Hosted jobs run on separate machines, so one pull cannot be shared.
 
-## Why not adopt
+## Why not adopt yet
 
-- Cost: upstream publishes no image without these refs. Ours would have to be
-  rebuilt whenever a runtime updates, for GNOME, KDE and Freedesktop on amd64
-  and arm64. A stale runtime is updated during the build, which downloads it
-  again and has failed with `Invalid cross-device link` (see the comments in
-  installer's `flatpak.yml`).
-- Gain: about half a minute per job, estimated. The repository is public, so
-  standard hosted runner minutes are not billed.
+- Cost: the upstream repository lists no slim tag. Our own images would have
+  to be rebuilt whenever a runtime updates, for GNOME, KDE and Freedesktop on
+  amd64 and arm64. The build updates a stale runtime, which downloads it
+  again. installer's `flatpak.yml` records `Invalid cross-device link`
+  failures from such updates, and works around them with a volume and a second
+  attempt.
+- Gain: not measured. The repository is public, so standard hosted runner
+  minutes are not billed.
 
-Look again if upstream offers a slimmer tag, or if these pulls start to limit
-job slots. The first step then is one hosted-runner pull of a trial image, to
-replace the estimate with a measurement. No build or gate changes.
+## Still to measure under #177
+
+No build or gate changes for either.
+
+1. **Slim image.** Publish a trial image without Locale, GL and codecs-extra,
+   for example `gnome-51` on amd64. Pull it and the current image on the same
+   hosted runner label, with the same `/var/lib/flatpak` volume, several times
+   each. Record the compressed size and the `Initialize containers` time. Then
+   run the build in it and record whether it downloads any dropped ref again,
+   and how long that takes. Publishing needs a workflow that can write to a
+   registry.
+2. **Cache.** On a hosted runner, save the current image with `docker save`,
+   store it with `actions/cache`, and record the archive size, the restore
+   time and the `docker load` time. Compare their sum with the pull time above.
+
+Adopt an image only if the measured saving clearly outweighs the cost of
+publishing and rebuilding it.
