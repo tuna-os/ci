@@ -752,13 +752,53 @@ Filled in 7 days after each fix with
 
 | Repo | Baseline | After | Date | Fix PR |
 |---|---|---|---|---|
-| tuna-mail | see baseline | pending | pending | pending |
+| tuna-mail | 11.7 GB | 9 GB / 9 caches (see below) | 2026-12-27 | [tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103) |
 | tuna-desktop | see baseline | pending | pending | pending |
 | escape-hatch | see baseline | pending | pending | pending |
 | spindle | see baseline | pending | pending | pending |
 | tunaOS | see baseline | pending | pending | pending |
 | tunaos-packages | see baseline | pending | pending | pending |
 | gtk-office-suite | see baseline | pending | pending | pending |
+
+### tuna-mail Gradle cache, before/after (issue #182)
+
+Fix: the content-only Gradle cache key prescribed in
+[tuna-mail#110](https://github.com/tuna-os/tuna-mail/issues/110) (ci#23)
+landed in [tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103)
+(2026-12-18). It drops `run_id` from the key and saves only on `main`
+and only on a miss. [tuna-mail#104](https://github.com/tuna-os/tuna-mail/pull/104)
+added cache stats to the job summary.
+
+Source: read-only cache report on tuna-mail `main`, workflow
+`cache-report.yml`, Actions run
+[52047899181](https://github.com/tuna-os/tuna-mail/actions/runs/52047899181)
+(2026-12-27). Figures are quoted from that report and were not
+re-collected here.
+
+| Metric | Before (2026-12-18) | After (2026-12-27) |
+|---|---|---|
+| Total cache size | 11.7 GB | 9 GB in 9 caches |
+| Old run-id-keyed caches | ~8 near-identical ~1.2 GB gradle/setup-java caches | 0 |
+| `gradle-v1-Linux-` prefix | not split out | 4 caches, ~9 GB |
+| `v0-rust-quality-markdown` prefix | not split out | 5 caches, 0.04 GB |
+| Restore on recent `Build - Android` runs on `main` | not measured | 6 of 6 restored; 1 failure among the listed runs |
+
+Notes:
+
+- The 4 `gradle-v1-Linux-` caches are one per distinct dependency
+  hash, after several dependency changes on `main`. This is the
+  intended key behaviour, not duplication.
+- Total size is under the 10 GB/repo cap. The Gradle caches are almost
+  all of it (about 2.2 GB each on average, derived from ~9 GB / 4), so
+  further dependency changes on `main` add roughly that much each
+  until old hashes age out.
+- Not measured: restore wall time and job-minutes saved. The
+  failure among the listed runs is not attributed to the cache.
+- Not done: re-running
+  `scripts/cache-audit.py --repo tuna-os/tuna-mail` to confirm that no
+  duplicate groups remain. It needs a GitHub token for the Actions
+  API, which this run does not have. The report above already shows
+  0 old run-id keys.
 
 ## Actions cache audit, 2026-12-18 (issue #10)
 
