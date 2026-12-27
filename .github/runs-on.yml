@@ -34,7 +34,7 @@ runners:
   # Spot-only (James 2026-12-27, ci#187): cheapest compute only, jobs
   # wait for Spot instead of falling back to on-demand. All pools.
   kvm-amd64:
-    family: ["m8i", "m7i", "m6i"]
+    family: ["m8i", "m7i", "c8i", "c7i"]
     cpu: [8]
     image: ubuntu24-full-x64
     nested-virt: true
