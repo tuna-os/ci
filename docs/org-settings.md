@@ -63,7 +63,10 @@ prints name, target, enforcement, whether a `merge_queue` rule is
 present, and the sorted `required_status_checks` contexts;
 unreadable endpoints become notes. This section is report-only
 (never drift), and live values are **not captured in this doc**
-yet. Org-level rulesets are still reported only with
+yet. Classic branch protection (`repos/<repo>/branches/<b>/protection`)
+and merge-queue parameters (group size, wait time) are **not
+reported**: the script sees only whether a `merge_queue` rule exists
+in a ruleset. Org-level rulesets are still reported only with
 `ORG_DRIFT_TOKEN`; Enterprise-level policies are **not captured**
 because they need an enterprise-admin read. Context: the merge
 queue was cut to 4 jobs on 2026-12-17
