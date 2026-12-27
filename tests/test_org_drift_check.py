@@ -93,6 +93,34 @@ class Rulesets(unittest.TestCase):
         self.assertIn("org rulesets unreadable: HTTP 403", out)
 
 
+class RunnerGroupsUnreadable(unittest.TestCase):
+    GROUPS = f"orgs/{ORG}/actions/runner-groups?per_page=100"
+
+    def test_403_still_runs_other_checks_returns_2(self):
+        code, out = run_main({
+            self.GROUPS: ("ERR", "HTTP 403"),
+            RULESETS: [{"name": "main-protect", "target": "branch",
+                        "enforcement": "active"}]})
+        self.assertEqual(code, 2)
+        self.assertIn("approval_policy=all_external_contributors matches", out)
+        self.assertIn("allowed_actions=all", out)
+        self.assertIn("org ruleset main-protect target=branch enforcement=active", out)
+        self.assertIn("FAIL:", out)
+        self.assertIn("runner groups unreadable: HTTP 403", out)
+        self.assertIn("Self-hosted runners (read)", out)
+
+    def test_unreadable_plus_drift_returns_2_and_prints_both(self):
+        code, out = run_main({
+            self.GROUPS: ("ERR", "HTTP 403"),
+            FORK: {"approval_policy": "first_time_contributors"}})
+        self.assertEqual(code, 2)
+        self.assertIn("DRIFT:", out)
+        self.assertIn("fork-PR approval_policy=first_time_contributors", out)
+        self.assertIn("FAIL:", out)
+        self.assertIn("runner groups unreadable", out)
+        self.assertNotIn("OK: no drift", out)
+
+
 class ExpectedConfig(unittest.TestCase):
     def test_expected_file_loads(self):
         cfg = json.loads(CONFIG.read_text())

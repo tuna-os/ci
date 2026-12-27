@@ -3,7 +3,7 @@
 
 Read-only audit of tuna-os org Actions settings vs the expected
 policy in config/org-settings.expected.json. Exit 1 (and print a
-diff) on drift so a scheduled workflow fails visibly; never writes
+diff) on drift, 2 on an unreadable required check so a scheduled workflow fails visibly; never writes
 anything.
 
 Expected policy (2026-12-17 review, versioned in
@@ -33,12 +33,22 @@ repo section. It needs no org admin read, but a repo-scoped token (the
 workflow default) probably cannot read other private repos' rulesets;
 those become "unreadable" notes.
 
-Auth: org-level checks need a token with org admin read. The default
+Exit codes: 0 OK, 1 drift, 2 a required check was unreadable (2 wins
+over 1). An unreadable runner-groups call does not stop the run: it is
+recorded as a failure, the runner-group comparison is skipped, and the
+Actions permissions, workflow permissions, fork-PR approval and org
+rulesets checks still run. Notes and DRIFT print first, then FAIL.
+
+Auth: org-level checks need a token with org read access. The default
 GITHUB_TOKEN in a workflow CANNOT read org runner groups or
-org Actions permissions. In CI, set repo secret
-ORG_DRIFT_TOKEN to a fine-grained PAT (org: administration
-read, actions read) or GitHub App installation token with
-those read permissions; the workflow passes it as GH_TOKEN.
+org Actions permissions. In CI, set repo secret ORG_DRIFT_TOKEN to a
+fine-grained PAT or GitHub App installation token with these read
+permissions (names from GitHub's REST docs; unverified until a
+token-backed run): organization "Self-hosted runners" (runner groups)
+and "Administration" (org Actions permissions, rulesets); plus
+repository "Administration" and "Metadata" for the repos in
+config/org-settings.expected.json if per-repo rulesets should be
+readable. The workflow passes the token as GH_TOKEN.
 Locally, the operator's `gh` auth works.
 """
 import argparse, json, pathlib, subprocess, sys
@@ -61,35 +71,40 @@ def gh(path):
         return None, r.stderr.strip()
     return json.loads(r.stdout), None
 
-def org_checks(drift, notes):
+def org_checks(drift, notes, fails):
     groups, err = gh(f"orgs/{ORG}/actions/runner-groups?per_page=100")
     if groups is None:
-        print(f"FAIL: cannot read runner groups: {err}\n"
-              "Token likely lacks org admin read (see docstring).")
-        return 2
+        fails.append(f"runner groups unreadable: {err}; token needs org "
+                     "Self-hosted runners (read)")
     seen = {}
-    for g in groups.get("runner_groups", []):
-        seen[g["name"]] = g
-        if g["name"] in EXPECTED_GROUPS:
-            if g["visibility"] != "selected":
-                drift.append(f"group {g['name']}: visibility "
-                             f"{g['visibility']} != selected")
-            repos, err = gh(f"orgs/{ORG}/actions/runner-groups/"
-                            f"{g['id']}/repositories?per_page=100")
-            if repos is None:
-                drift.append(f"group {g['name']}: repo list unreadable: {err}")
-            else:
-                actual = {r["full_name"] for r in repos.get("repositories", [])}
-                if actual != EXPECTED_GROUPS[g["name"]]:
-                    drift.append(f"group {g['name']}: repos {sorted(actual)} "
-                                 f"!= expected {sorted(EXPECTED_GROUPS[g['name']])}")
-        elif g["name"] != "Default":
-            notes.append(f"unexpected runner group {g['name']} "
-                         f"(visibility {g['visibility']}) — review")
-    for name in EXPECTED_GROUPS:
-        if name not in seen:
-            drift.append(f"expected runner group {name} missing")
+    for g in (groups or {}).get("runner_groups", []):
+        check_group(g, seen, drift, notes)
+    if groups is not None:
+        for name in EXPECTED_GROUPS:
+            if name not in seen:
+                drift.append(f"expected runner group {name} missing")
+    org_policy_checks(drift, notes)
 
+def check_group(g, seen, drift, notes):
+    seen[g["name"]] = g
+    if g["name"] in EXPECTED_GROUPS:
+        if g["visibility"] != "selected":
+            drift.append(f"group {g['name']}: visibility "
+                         f"{g['visibility']} != selected")
+        repos, err = gh(f"orgs/{ORG}/actions/runner-groups/"
+                        f"{g['id']}/repositories?per_page=100")
+        if repos is None:
+            drift.append(f"group {g['name']}: repo list unreadable: {err}")
+        else:
+            actual = {r["full_name"] for r in repos.get("repositories", [])}
+            if actual != EXPECTED_GROUPS[g["name"]]:
+                drift.append(f"group {g['name']}: repos {sorted(actual)} "
+                             f"!= expected {sorted(EXPECTED_GROUPS[g['name']])}")
+    elif g["name"] != "Default":
+        notes.append(f"unexpected runner group {g['name']} "
+                     f"(visibility {g['visibility']}) — review")
+
+def org_policy_checks(drift, notes):
     perms, err = gh(f"orgs/{ORG}/actions/permissions")
     if perms:
         notes.append(f"allowed_actions={perms.get('allowed_actions')} "
@@ -133,7 +148,6 @@ def org_checks(drift, notes):
                          f"enforcement={r.get('enforcement')}")
     else:
         notes.append(f"org rulesets unreadable: {err}")
-    return 0
 
 def repo_checks(notes):
     # Per-repo rulesets, merge queue and required checks: report only,
@@ -176,11 +190,9 @@ def main(argv=()):
                         help="skip org-level checks; report per-repo rulesets only")
     args = parser.parse_args(argv)
 
-    drift, notes = [], []
+    drift, notes, fails = [], [], []
     if not args.repo_only:
-        rc = org_checks(drift, notes)
-        if rc:
-            return rc
+        org_checks(drift, notes, fails)
     repo_checks(notes)
 
     for n in notes:
@@ -189,6 +201,12 @@ def main(argv=()):
         print("DRIFT:")
         for d in drift:
             print(f"  - {d}")
+    if fails:
+        print("FAIL:")
+        for f in fails:
+            print(f"  - {f}")
+        return 2
+    if drift:
         return 1
     if not args.repo_only:
         print("OK: no drift vs expected policy")
