@@ -9,35 +9,32 @@
 runners:
   # Package builds: 8 mock roots side by side (tunaos-packages).
   chain-amd64:
-    family: ["m8a", "m8i", "m7a", "m7i"]
+    family: ["m8a", "m8i", "m7a", "m7i", "m6a", "m6i", "c7a", "c7i", "c6a", "c6i"]
     cpu: [16]
     image: ubuntu24-full-x64
     volume: 200gb:gp3:500mbs:6000iops
-    spot: price-capacity-optimized
+    spot: only
     retry: when-interrupted
   chain-arm64:
-    family: ["m8g", "m7g"]
+    family: ["m8g", "m7g", "m6g", "c7g", "c6g"]
     cpu: [16]
     image: ubuntu24-full-arm64
     volume: 200gb:gp3:500mbs:6000iops
-    spot: price-capacity-optimized
+    spot: only
     retry: when-interrupted
   # BuildStream core builds (tromso, ohio, brussels through bst-ci).
   bst-amd64:
-    family: ["m8a", "m8i", "m7a", "m7i"]
+    family: ["m8a", "m8i", "m7a", "m7i", "m6a", "m6i", "c7a", "c7i", "c6a", "c6i"]
     cpu: [16]
     image: ubuntu24-full-x64
     volume: 300gb:gp3:500mbs:6000iops
-    spot: price-capacity-optimized
+    spot: only
     retry: when-interrupted
   # VM tests that need /dev/kvm. Nested virtualization: Intel x64 only.
-  # Spot-only trial (2026-12-24): wait for Spot instead of falling back to
-  # on-demand when the Spot quota is hit. Image installer caps AWS cells at
-  # max-parallel 24 (192 of 512 spot vCPUs, tuna-os/ci#173), so this
-  # pool should rarely wait. Other pools
-  # keep the fallback until the trial is measured.
+  # Spot-only (James 2026-12-27, ci#187): cheapest compute only, jobs
+  # wait for Spot instead of falling back to on-demand. All pools.
   kvm-amd64:
-    family: ["m8i"]
+    family: ["m8i", "m7i", "m6i"]
     cpu: [8]
     image: ubuntu24-full-x64
     nested-virt: true
@@ -47,11 +44,11 @@ runners:
   # Short helpers in front of an AWS job, so that it does not wait in GitHub's
   # queue first. Not for general use (docs/decisions/0007-runner-groups.md).
   small-amd64:
-    family: ["c7i", "c7a", "m7i", "m7a"]
+    family: ["c7i", "c7a", "m7i", "m7a", "c6i", "c6a", "m6i", "m6a", "t3", "t3a"]
     cpu: [2]
     image: ubuntu24-full-x64
     volume: 40gb:gp3
-    spot: price-capacity-optimized
+    spot: only
     retry: when-interrupted
   # One machine that joins the home cluster to build Utah packages while many
   # wait (.github/workflows/konflux-aws-node.yml). 128 GB, because 16 builds run
@@ -61,7 +58,7 @@ runners:
     cpu: [16]
     image: ubuntu24-full-x64
     volume: 200gb:gp3:500mbs:6000iops
-    spot: price-capacity-optimized
+    spot: only
     retry: false
   # One NVIDIA GPU, for desktop tests that need a real graphics driver
   # (tuna-desktop's runa-gpu.yml, started by hand). Needs the quota "All G and
@@ -71,5 +68,5 @@ runners:
     cpu: [4]
     image: ubuntu24-gpu-x64
     volume: 100gb:gp3
-    spot: price-capacity-optimized
+    spot: only
     retry: when-interrupted
