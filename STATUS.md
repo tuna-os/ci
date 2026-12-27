@@ -88,11 +88,11 @@ trims that cache. CI storage belongs on scratch, never on root. Whether #93
 ## Known problems
 
 - **Org settings drift check runs only its per-repo part:** the secret
-  `ORG_DRIFT_TOKEN` is not set. The run is green with a `::warning::`, but only
-  the per-repo ruleset report ran, with the repo-scoped default token, so
-  rulesets of other private repos probably show as "unreadable" (unverified
-  until a run). The org-level checks (runner groups, token permissions,
-  fork-PR approval) are skipped, so a green run does not mean org settings
+  `ORG_DRIFT_TOKEN` is not set (tuna-os/ci#185). The run is green with a
+  `::warning::`. The per-repo ruleset report read all five configured repos on
+  2026-12-27 (values in docs/org-settings.md section 3). The org-level checks
+  (runner groups, token permissions, fork-PR approval, org rulesets) are still
+  skipped until the token exists, so a green run does not mean org settings
   were verified. A person has to create the token; the workflow header says
   how.
 - **A check can stay "queued"** on GitHub although its PipelineRun finished,

@@ -7,8 +7,11 @@
 Sources: maintainer's 2026-12-17 drift-check comment on #5 (first
 local run of `scripts/org-drift-check.py`), STATUS.md (2026-12-17),
 docs/runner-plan.md, and the workflows in this repo. This agent has
-no org-admin credentials, so nothing here was re-read from the org
-API on 2026-12-27. Items marked **not captured** need a maintainer
+no org-admin credentials, so the org-level values here were not
+re-read on 2026-12-27. The per-repo ruleset table in section 3 comes
+from the 2026-12-27 `org-drift-check.yml` run
+[52126248516](https://github.com/tuna-os/ci/actions/runs/52126248516).
+Items marked **not captured** need a maintainer
 (or the drift token) to fill in.
 
 Names and scope only; never record secret values.
@@ -57,17 +60,13 @@ repo sets for both groups and notes unexpected groups.
 Per-repo rulesets, merge queue and required checks for the repos
 listed in `config/org-settings.expected.json` (tunaOS,
 tuna-desktop, iso-builder, ci, bst-ci) are now **reported** by
-`scripts/org-drift-check.py --repo-only`. With the workflow's
-default `GITHUB_TOKEN` only this repo (tuna-os/ci) is likely
-readable: that token is scoped to its own repo, so for the other
-private repos the call probably returns 403/404 and appears as an
-"unreadable" note. This is **unverified until a run**; reporting all
-five repos needs `ORG_DRIFT_TOKEN` (or a local `gh` login). For each ruleset it
-prints name, target, enforcement, whether a `merge_queue` rule is
-present, and the sorted `required_status_checks` contexts;
-unreadable endpoints become notes. This section is report-only
-(never drift), and live values are **not captured in this doc**
-yet. Classic branch protection (`repos/<repo>/branches/<b>/protection`)
+`scripts/org-drift-check.py --repo-only`. The 2026-12-27 repo-only
+run (`ORG_DRIFT_TOKEN` still unset), using the default
+`GITHUB_TOKEN`, read the rulesets of all five configured repos. For
+each ruleset the script prints name, target, enforcement, whether a
+`merge_queue` rule is present, and the sorted
+`required_status_checks` contexts; unreadable endpoints become
+notes. This section is report-only (never drift). Classic branch protection (`repos/<repo>/branches/<b>/protection`)
 and merge-queue parameters (group size, wait time) are **not
 reported**: the script sees only whether a `merge_queue` rule exists
 in a ruleset. Org-level rulesets are still reported only with
@@ -75,6 +74,27 @@ in a ruleset. Org-level rulesets are still reported only with
 because they need an enterprise-admin read. Context: the merge
 queue was cut to 4 jobs on 2026-12-17
 ([ci-wins-2026-12-18.md](ci-wins-2026-12-18.md)).
+
+**Per-repo rulesets (run 52126248516, 2026-12-27)**
+
+| repo | ruleset | target | enforcement | merge queue | required checks |
+|---|---|---|---|---|---|
+| tuna-os/tunaOS | (name cut off in the log tail) | branch | active | yes | Lint, Ratchet, Unit Tests, gnome-setup series builds |
+| tuna-os/tunaOS | prod branches | branch | disabled | yes | none |
+| tuna-os/tuna-desktop | baseline: protect default branch | branch | active | no | none |
+| tuna-os/tuna-desktop | release tags: no delete or move (installer#529) | tag | active | no | none |
+| tuna-os/tuna-desktop | merge-queue | branch | active | yes | ci-gate |
+| tuna-os/iso-builder | baseline: protect default branch | branch | active | no | none |
+| tuna-os/iso-builder | release tags: no delete or move (installer#529) | tag | active | no | none |
+| tuna-os/iso-builder | tier-b: required checks | branch | active | no | native-linux, qualification-contract, wasm |
+| tuna-os/ci | baseline: protect default branch | branch | active | no | none |
+| tuna-os/ci | release tags: no delete or move (installer#529) | tag | active | no | none |
+| tuna-os/bst-ci | baseline: protect default branch | branch | active | no | none |
+| tuna-os/bst-ci | release tags: no delete or move (installer#529) | tag | active | no | none |
+
+- The log tail used was truncated, so tunaOS may have more rulesets
+  that came before the listed one.
+- The tunaOS `prod branches` ruleset is **disabled**.
 
 **Decision: as-code reporting, no as-code writes.** The expected
 policy and repo list live in `config/org-settings.expected.json`
@@ -152,9 +172,12 @@ rulesets (name, target, enforcement; never drift) — all once
 and required checks from `config/org-settings.expected.json` are
 reported by `--repo-only`; without the secret the workflow emits a
 `::warning::` and runs it with `contents: read` and `github.token`
-(report-only, no drift exit). That token is repo-scoped, so other
-private repos probably appear as "unreadable" notes (unverified
-until a run); full coverage needs `ORG_DRIFT_TOKEN`. The secret is
+(report-only, no drift exit). The 2026-12-27 run read all five
+repos this way, so per-repo ruleset values are recorded in
+section 3. The org-level checks (runner groups,
+`default_workflow_permissions`, fork-PR approval, org rulesets) are
+still skipped until `ORG_DRIFT_TOKEN` exists (tracked in
+[tuna-os/ci#185](https://github.com/tuna-os/ci/issues/185)). The secret is
 set only on the step that runs the script, not job-wide.
 Not covered: secrets, Apps, retention, Enterprise-level policies.
 `default_workflow_permissions=write` is a known drift awaiting the
@@ -172,8 +195,10 @@ changed.
    run that has the token; if the endpoint is unreadable, verify in
    org settings and record the result here.
 4. Fill the **not captured** rows: org secrets/variables, installed
-   Apps, retention, Enterprise-level policies (and record the
-   reported rulesets/merge queue values here).
+   Apps, retention, Enterprise-level policies, and org-level
+   rulesets. Per-repo ruleset and merge queue values are recorded in
+   section 3 (2026-12-27). The org-level checks stay skipped until
+   `ORG_DRIFT_TOKEN` exists (#185).
 5. Decide `allowed_actions` / SHA-pinning posture.
 
 Any setting change that affects queue or throughput needs
