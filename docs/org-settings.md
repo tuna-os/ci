@@ -1,14 +1,14 @@
 # tuna-os org settings inventory (Actions / runners / rulesets)
 
-> Dated **2026-12-19**. Issue #5. Current overall state:
+> Dated **2026-12-27**. Issue #5. Current overall state:
 > [../STATUS.md](../STATUS.md). Security line:
 > [runner-plan.md](runner-plan.md#security-line-non-negotiable).
 
 Sources: maintainer's 2026-12-17 drift-check comment on #5 (first
 local run of `scripts/org-drift-check.py`), STATUS.md (2026-12-17),
 docs/runner-plan.md, and the workflows in this repo. This agent has
-no org-admin credentials, so nothing here was re-read from the API
-on 2026-12-19. Items marked **not captured** need a maintainer
+no org-admin credentials, so nothing here was re-read from the org
+API on 2026-12-27. Items marked **not captured** need a maintainer
 (or the drift token) to fill in.
 
 Names and scope only; never record secret values.
@@ -24,8 +24,10 @@ Names and scope only; never record secret values.
 | `can_approve_pull_request_reviews` | true | review | Report only. |
 | Fork-PR approval policy | **not captured** (asserted by the script once `ORG_DRIFT_TOKEN` exists; unverified until a token-backed run) | `all_external_contributors` | UI-verify as fallback; see section 6. |
 | Cache / artifact retention | **not captured** | n/a | No as-code; record in UI audit. Cache cap context: [cache-strategy.md](cache-strategy.md). |
+| Enterprise-level policies | **not captured** (needs an enterprise-admin read) | n/a | No as-code; record in UI audit. |
 
 **Decision: script-based audit (no Terraform).** One-seat org;
+`config/org-settings.expected.json` holds the expected policy and
 `scripts/org-drift-check.py` reads and reports, never writes.
 Revisit as-code writes only if drift recurs.
 
@@ -52,16 +54,29 @@ repo sets for both groups and notes unexpected groups.
 
 ## 3. Rulesets, branch protection, merge queue
 
-**Not captured** per top repo (tunaOS, tuna-desktop, iso-builder,
-ci, bst-ci). To fill in: required checks, merge-queue on/off and
-its settings, org-level vs repo-level rulesets. Context: the merge
-queue was cut to 4 jobs on 2026-12-17 ([ci-wins-2026-12-18.md](ci-wins-2026-12-18.md)).
+Per-repo rulesets, merge queue and required checks for the repos
+listed in `config/org-settings.expected.json` (tunaOS,
+tuna-desktop, iso-builder, ci, bst-ci) are now **reported** by
+`scripts/org-drift-check.py --repo-only` with the default
+`GITHUB_TOKEN` — no `ORG_DRIFT_TOKEN` needed. For each ruleset it
+prints name, target, enforcement, whether a `merge_queue` rule is
+present, and the sorted `required_status_checks` contexts;
+unreadable endpoints become notes. This section is report-only
+(never drift), and live values are **not captured in this doc**
+yet. Org-level rulesets are still reported only with
+`ORG_DRIFT_TOKEN`; Enterprise-level policies are **not captured**
+because they need an enterprise-admin read. Context: the merge
+queue was cut to 4 jobs on 2026-12-17
+([ci-wins-2026-12-18.md](ci-wins-2026-12-18.md)).
 
-**Decision: no as-code yet.** Required check names are coupled to
-workflow job names, so changes are infrequent and visible in review.
-Reconsider an API export (read-only snapshot diff) if a required
-check is renamed and silently stops gating. Rulesets are already
-org-wide on this plan; Enterprise-only features are not needed
+**Decision: as-code reporting, no as-code writes.** The expected
+policy and repo list live in `config/org-settings.expected.json`
+and live settings are checked against them by
+`scripts/org-drift-check.py`. Required check names are coupled to
+workflow job names, so writes are not worth the churn; reconsider
+a read-only snapshot diff if a required check is renamed and
+silently stops gating. Rulesets are already org-wide on this plan;
+Enterprise-only features are not needed
 ([enterprise-perks-for-ci.md](enterprise-perks-for-ci.md)).
 
 ## 4. Secrets and variables (names and scope only)
@@ -115,19 +130,27 @@ Status: **consistent in design, not verified in the org UI.**
 
 ## 7. Drift coverage
 
+`config/org-settings.expected.json` holds the expected policy:
+runner groups and their exact repo sets, `default_workflow_permissions`
+target read, `fork_pr_approval` target
+`all_external_contributors`, and the `repos` list.
 `scripts/org-drift-check.py` (weekly via
-`.github/workflows/org-drift-check.yml`, read-only,
-`permissions: {}`) covers: runner-group visibility and repo
-membership, and default token permissions. It only reports
-`allowed_actions`, `enabled_repositories`, `sha_pinning_required`,
-`can_approve_pull_request_reviews`. It also asserts the fork-PR
-approval policy (`all_external_contributors`) and reports org
-rulesets (name, target, enforcement; never drift), both once
-`ORG_DRIFT_TOKEN` exists. Not covered: merge queue settings,
-secrets, Apps, retention.
+`.github/workflows/org-drift-check.yml`, read-only, top-level
+`permissions: {}`) asserts runner-group visibility and repo
+membership, default token permissions, and the fork-PR approval
+policy, and reports `allowed_actions`, `enabled_repositories`,
+`sha_pinning_required`, `can_approve_pull_request_reviews` and org
+rulesets (name, target, enforcement; never drift) — all once
+`ORG_DRIFT_TOKEN` exists. Per-repo rulesets, merge queue presence
+and required checks from `config/org-settings.expected.json` are
+reported without the org token; without the secret the workflow
+emits a `::warning::` and runs `--repo-only` with `contents: read`
+and `github.token` (report-only, no drift exit).
+Not covered: secrets, Apps, retention, Enterprise-level policies.
 `default_workflow_permissions=write` is a known drift awaiting the
-maintainer's decision; the scheduled run fails until the token
-secret exists and the drift is resolved or the expectation changed.
+maintainer's decision; the full check fails on drift once the
+token secret exists and the drift is resolved or the expectation
+changed.
 
 ## Open items for the maintainer (issue stays open)
 
@@ -138,8 +161,9 @@ secret exists and the drift is resolved or the expectation changed.
 3. Fork-PR approval policy: verified automatically on the first
    run that has the token; if the endpoint is unreadable, verify in
    org settings and record the result here.
-4. Fill the **not captured** rows: rulesets/merge queue, org
-   secrets/variables, installed Apps, retention.
+4. Fill the **not captured** rows: org secrets/variables, installed
+   Apps, retention, Enterprise-level policies (and record the
+   reported rulesets/merge queue values here).
 5. Decide `allowed_actions` / SHA-pinning posture.
 
 Any setting change that affects queue or throughput needs

@@ -2,10 +2,12 @@
 """Org settings drift check (issue #5, lightweight — no Terraform).
 
 Read-only audit of tuna-os org Actions settings vs the expected
-policy below. Exit 1 (and print a diff) on drift so a scheduled
-workflow fails visibly; never writes anything.
+policy in config/org-settings.expected.json. Exit 1 (and print a
+diff) on drift so a scheduled workflow fails visibly; never writes
+anything.
 
-Expected policy (2026-12-17 review):
+Expected policy (2026-12-17 review, versioned in
+config/org-settings.expected.json):
 - Runner groups: Default (all) holds NO scale sets we control;
   tuna-ci-bihar selected to exactly the 5 trusted repos;
   tuna-desktop-karnataka selected to iso-builder/tuna-desktop/
@@ -16,13 +18,20 @@ Expected policy (2026-12-17 review):
   asserted (drift on mismatch). If the endpoint is unreadable it is
   reported with a UI-verify note, never guessed. Unverified until a
   token-backed run.
-- Org rulesets (orgs/tuna-os/rulesets): reported only, never drift.
+- Org and per-repo rulesets: reported only, never drift. For each
+  repo in config's repos list, repos/<repo>/rulesets?per_page=100
+  and repos/<repo>/rulesets/<id> are read; prints name, target,
+  enforcement, whether a merge_queue rule is present, and sorted
+  required_status_checks contexts.
 - Default GITHUB_TOKEN permissions: read (currently write —
   known drift, tracked in issue #5; flipping it is James's call
   because workflows may rely on write).
 - allowed_actions / enabled_repositories reported for review.
 
-Auth: needs a token with org admin read. The default
+--repo-only skips all org-level checks and runs only the report-only
+repo section with the default GITHUB_TOKEN (no org admin read).
+
+Auth: org-level checks need a token with org admin read. The default
 GITHUB_TOKEN in a workflow CANNOT read org runner groups or
 org Actions permissions. In CI, set repo secret
 ORG_DRIFT_TOKEN to a fine-grained PAT (org: administration
@@ -30,19 +39,19 @@ read, actions read) or GitHub App installation token with
 those read permissions; the workflow passes it as GH_TOKEN.
 Locally, the operator's `gh` auth works.
 """
-import json, subprocess, sys
+import argparse, json, pathlib, subprocess, sys
 
-ORG = "tuna-os"
-EXPECTED_GROUPS = {
-    "tuna-ci-bihar": {"tuna-os/tunaOS", "tuna-os/ci",
-                      "tuna-os/tuna-mail", "tuna-os/escape-hatch",
-                      "tuna-os/spindle"},
-    "tuna-desktop-karnataka": {"tuna-os/iso-builder",
-                               "tuna-os/tuna-desktop",
-                               "tuna-os/tunaOS"},
-}
-EXPECTED_TOKEN_PERMS = "read"  # known drift: currently write
-EXPECTED_FORK_APPROVAL = "all_external_contributors"
+CONFIG = (pathlib.Path(__file__).resolve().parent.parent / "config"
+          / "org-settings.expected.json")
+with CONFIG.open() as f:
+    _EXPECTED = json.load(f)
+
+ORG = _EXPECTED["org"]
+EXPECTED_GROUPS = {name: set(repos)
+                   for name, repos in _EXPECTED["expected_groups"].items()}
+EXPECTED_TOKEN_PERMS = _EXPECTED["default_workflow_permissions"]
+EXPECTED_FORK_APPROVAL = _EXPECTED["fork_pr_approval"]
+REPOS = list(_EXPECTED["repos"])
 
 def gh(path):
     r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
@@ -50,8 +59,7 @@ def gh(path):
         return None, r.stderr.strip()
     return json.loads(r.stdout), None
 
-def main():
-    drift, notes = [], []
+def org_checks(drift, notes):
     groups, err = gh(f"orgs/{ORG}/actions/runner-groups?per_page=100")
     if groups is None:
         print(f"FAIL: cannot read runner groups: {err}\n"
@@ -113,7 +121,7 @@ def main():
     else:
         notes.append(f"fork-PR approval_policy={pol} matches expected")
 
-    # Rulesets: report only, never drift.
+    # Org rulesets: report only, never drift.
     rs, err = gh(f"orgs/{ORG}/rulesets?per_page=100")
     if isinstance(rs, list):
         if not rs:
@@ -123,6 +131,54 @@ def main():
                          f"enforcement={r.get('enforcement')}")
     else:
         notes.append(f"org rulesets unreadable: {err}")
+    return 0
+
+def repo_checks(notes):
+    # Per-repo rulesets, merge queue and required checks: report only,
+    # never drift. Readable with the default GITHUB_TOKEN.
+    for repo in REPOS:
+        rs, err = gh(f"repos/{repo}/rulesets?per_page=100")
+        if not isinstance(rs, list):
+            notes.append(f"repo {repo} rulesets unreadable: {err}")
+            continue
+        if not rs:
+            notes.append(f"repo {repo} rulesets: none")
+        for r in rs:
+            name, rid = r.get("name"), r.get("id")
+            detail, err = gh(f"repos/{repo}/rulesets/{rid}")
+            if not isinstance(detail, dict):
+                notes.append(f"repo {repo} ruleset {name} unreadable: {err}")
+                continue
+            rules = detail.get("rules", [])
+            merge_queue = any(rule.get("type") == "merge_queue"
+                              for rule in rules)
+            contexts = []
+            for rule in rules:
+                if rule.get("type") == "required_status_checks":
+                    params = rule.get("parameters", {})
+                    contexts = sorted(
+                        c.get("context", "")
+                        for c in params.get("required_status_checks", []))
+                    break
+            notes.append(f"repo {repo} ruleset {detail.get('name', name)} "
+                         f"target={detail.get('target')} "
+                         f"enforcement={detail.get('enforcement')} "
+                         f"merge_queue={merge_queue} "
+                         f"required_checks={','.join(contexts) or 'none'}")
+
+def main(argv=()):
+    parser = argparse.ArgumentParser(
+        description="Read-only tuna-os org settings drift check")
+    parser.add_argument("--repo-only", action="store_true",
+                        help="skip org-level checks; report per-repo rulesets only")
+    args = parser.parse_args(argv)
+
+    drift, notes = [], []
+    if not args.repo_only:
+        rc = org_checks(drift, notes)
+        if rc:
+            return rc
+    repo_checks(notes)
 
     for n in notes:
         print(f"note: {n}")
@@ -131,8 +187,9 @@ def main():
         for d in drift:
             print(f"  - {d}")
         return 1
-    print("OK: no drift vs expected policy")
+    if not args.repo_only:
+        print("OK: no drift vs expected policy")
     return 0
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
