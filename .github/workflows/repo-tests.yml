@@ -7,6 +7,7 @@ on:
     paths:
       - 'tests/**'
       - 'scripts/**'
+      - 'config/**'
       - 'runners/**'
       - '.github/workflows/**'
       - '.github/runs-on.yml'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'tests/**'
       - 'scripts/**'
+      - 'config/**'
       - 'runners/**'
       - '.github/workflows/**'
       - '.github/runs-on.yml'

@@ -87,8 +87,14 @@ trims that cache. CI storage belongs on scratch, never on root. Whether #93
 
 ## Known problems
 
-- **Org settings drift check fails every run:** the secret `ORG_DRIFT_TOKEN`
-  is not set. A person has to create the token; the workflow header says how.
+- **Org settings drift check runs only its per-repo part:** the secret
+  `ORG_DRIFT_TOKEN` is not set. The run is green with a `::warning::`, but only
+  the per-repo ruleset report ran, with the repo-scoped default token, so
+  rulesets of other private repos probably show as "unreadable" (unverified
+  until a run). The org-level checks (runner groups, token permissions,
+  fork-PR approval) are skipped, so a green run does not mean org settings
+  were verified. A person has to create the token; the workflow header says
+  how.
 - **A check can stay "queued"** on GitHub although its PipelineRun finished,
   when k3s restarts during the run. Push a new commit to rerun it.
 - Fork pull requests need approval for every outside contributor in tromso,

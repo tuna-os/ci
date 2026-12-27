@@ -1,0 +1,26 @@
+{
+  "org": "tuna-os",
+  "expected_groups": {
+    "tuna-ci-bihar": [
+      "tuna-os/tunaOS",
+      "tuna-os/ci",
+      "tuna-os/tuna-mail",
+      "tuna-os/escape-hatch",
+      "tuna-os/spindle"
+    ],
+    "tuna-desktop-karnataka": [
+      "tuna-os/iso-builder",
+      "tuna-os/tuna-desktop",
+      "tuna-os/tunaOS"
+    ]
+  },
+  "default_workflow_permissions": "read",
+  "fork_pr_approval": "all_external_contributors",
+  "repos": [
+    "tuna-os/tunaOS",
+    "tuna-os/tuna-desktop",
+    "tuna-os/iso-builder",
+    "tuna-os/ci",
+    "tuna-os/bst-ci"
+  ]
+}
