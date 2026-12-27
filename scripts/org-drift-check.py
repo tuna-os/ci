@@ -29,7 +29,9 @@ config/org-settings.expected.json):
 - allowed_actions / enabled_repositories reported for review.
 
 --repo-only skips all org-level checks and runs only the report-only
-repo section with the default GITHUB_TOKEN (no org admin read).
+repo section. It needs no org admin read, but a repo-scoped token (the
+workflow default) probably cannot read other private repos' rulesets;
+those become "unreadable" notes.
 
 Auth: org-level checks need a token with org admin read. The default
 GITHUB_TOKEN in a workflow CANNOT read org runner groups or
@@ -135,7 +137,8 @@ def org_checks(drift, notes):
 
 def repo_checks(notes):
     # Per-repo rulesets, merge queue and required checks: report only,
-    # never drift. Readable with the default GITHUB_TOKEN.
+    # never drift. A workflow's default GITHUB_TOKEN is scoped to its own
+    # repo, so other private repos may come back unreadable (notes).
     for repo in REPOS:
         rs, err = gh(f"repos/{repo}/rulesets?per_page=100")
         if not isinstance(rs, list):

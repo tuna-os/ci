@@ -57,8 +57,12 @@ repo sets for both groups and notes unexpected groups.
 Per-repo rulesets, merge queue and required checks for the repos
 listed in `config/org-settings.expected.json` (tunaOS,
 tuna-desktop, iso-builder, ci, bst-ci) are now **reported** by
-`scripts/org-drift-check.py --repo-only` with the default
-`GITHUB_TOKEN` — no `ORG_DRIFT_TOKEN` needed. For each ruleset it
+`scripts/org-drift-check.py --repo-only`. With the workflow's
+default `GITHUB_TOKEN` only this repo (tuna-os/ci) is likely
+readable: that token is scoped to its own repo, so for the other
+private repos the call probably returns 403/404 and appears as an
+"unreadable" note. This is **unverified until a run**; reporting all
+five repos needs `ORG_DRIFT_TOKEN` (or a local `gh` login). For each ruleset it
 prints name, target, enforcement, whether a `merge_queue` rule is
 present, and the sorted `required_status_checks` contexts;
 unreadable endpoints become notes. This section is report-only
@@ -146,9 +150,12 @@ policy, and reports `allowed_actions`, `enabled_repositories`,
 rulesets (name, target, enforcement; never drift) — all once
 `ORG_DRIFT_TOKEN` exists. Per-repo rulesets, merge queue presence
 and required checks from `config/org-settings.expected.json` are
-reported without the org token; without the secret the workflow
-emits a `::warning::` and runs `--repo-only` with `contents: read`
-and `github.token` (report-only, no drift exit).
+reported by `--repo-only`; without the secret the workflow emits a
+`::warning::` and runs it with `contents: read` and `github.token`
+(report-only, no drift exit). That token is repo-scoped, so other
+private repos probably appear as "unreadable" notes (unverified
+until a run); full coverage needs `ORG_DRIFT_TOKEN`. The secret is
+set only on the step that runs the script, not job-wide.
 Not covered: secrets, Apps, retention, Enterprise-level policies.
 `default_workflow_permissions=write` is a known drift awaiting the
 maintainer's decision; the full check fails on drift once the
