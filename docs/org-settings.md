@@ -112,7 +112,7 @@ Referenced by workflows in this repo:
 
 | Name | Kind | Used by | Scope |
 |---|---|---|---|
-| `ORG_DRIFT_TOKEN` | repo secret | org-drift-check.yml | tuna-os/ci. **Not yet set** (open item). Needs org Administration + Actions read. |
+| `ORG_DRIFT_TOKEN` | repo secret | org-drift-check.yml | tuna-os/ci. **Set**; first token-backed run 2026-12-27 (run 52150521963) got 403 on org runner groups: the token lacks the runner-groups permission. Needs org Self-hosted runners (read) and Administration (read); plus repo Administration and Metadata (read) for per-repo rulesets. Permission names are from GitHub's REST docs, unverified until the next token-backed run. |
 | `GITHUB_TOKEN` | automatic | other workflows | per job |
 
 Org-level and other repos' secrets/variables: **not captured**
@@ -187,8 +187,10 @@ changed.
 
 ## Open items for the maintainer (issue stays open)
 
-1. Create the `ORG_DRIFT_TOKEN` repo secret (fine-grained PAT or
-   App token: org Administration + Actions read).
+1. Add organization **Self-hosted runners (read)** to the existing
+   `ORG_DRIFT_TOKEN` token (and confirm Administration read), then
+   re-run `org-drift-check.yml`. The script no longer stops at the
+   runner-groups 403: it reports the other org checks and exits 2.
 2. Decide on `default_workflow_permissions` write → read (audit
    workflows that rely on write first).
 3. Fork-PR approval policy: verified automatically on the first
