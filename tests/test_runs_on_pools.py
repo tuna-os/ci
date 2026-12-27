@@ -17,10 +17,8 @@ def test_sizes_stay_under_the_ceiling():
     """The spend ceiling in docs/runs-on-aws.md assumes 16 vCPUs at most, on spot."""
     for name, runner in RUNNERS.items():
         assert max(runner["cpu"]) <= 16, name
-        # kvm-amd64 is on a spot-only trial (2026-12-24); every other pool
-        # keeps the on-demand fallback.
-        expected = "only" if name == "kvm-amd64" else "price-capacity-optimized"
-        assert runner["spot"] == expected, name
+        # Cheapest only (James 2026-12-27, ci#187): wait for Spot.
+        assert runner["spot"] == "only", name
 
 
 def test_image_matches_architecture_and_kvm_is_x64():
