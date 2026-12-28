@@ -589,19 +589,19 @@ table below is schedule-only.
 Windows (UTC, inclusive): before = 2026-12-13..2026-12-19, after =
 2026-12-21..2026-12-27. The merge day 2026-12-20 is excluded. Do not
 read the after window before 2026-12-28. The before column is filled
-from the ci-measure run below. The after column is **pending**: no
-dispatch for it has run yet, and no figures are estimated.
+from the ci-measure run below and the after column from the run cited
+after it.
 
 | Metric | Before (12-13..12-19) | After (12-21..12-27) |
 |---|---|---|
-| delivered runs/day (expected 24 before, 4 after) | 3.0 (21 runs; 12.5% of 24) | pending |
-| job-min/day | 82.4 | pending |
-| job-min per delivered run | 27.5 | pending |
-| job-min per expected tick | 3.4 | pending |
-| jobs/run (p50 / p90) | 14 / 15 | pending |
-| peak concurrent slots (filtered jobs only) | 12 | pending |
-| wall critical path (p50 / max, min) | 2.8 / 143.9 | pending |
-| failure rate (failure / completed runs) | 0.19 (4 / 21) | pending |
+| delivered runs/day (expected 24 before, 4 after) | 3.0 (21 runs; 12.5% of 24) | 0.29 (2 runs; 7.1% of 4) |
+| job-min/day | 82.4 | 2.4 |
+| job-min per delivered run | 27.5 | 8.3 |
+| job-min per expected tick | 3.4 | 0.6 |
+| jobs/run (p50 / p90) | 14 / 15 | 4 / 4 |
+| peak concurrent slots (filtered jobs only) | 12 | 3 |
+| wall critical path (p50 / max, min) | 2.8 / 143.9 | 7.5 / 7.7 |
+| failure rate (failure / completed runs) | 0.19 (4 / 21) | 0.00 (0 / 2) |
 
 Before-window source: ci-measure run
 [52212213753](https://github.com/tuna-os/ci/actions/runs/52212213753),
@@ -627,10 +627,32 @@ keeps a `run_id` concurrency key for push/merge_group runs, so only
 schedule/dispatch runs queue on `github.ref`; this table is
 `event=schedule` only.
 
-Missing window: after (2026-12-21..2026-12-27) has no ci-measure run
-yet. Dispatch the "after" command below (all inputs identical apart
-from `since`/`until`), then fill the pending column from
-`repos.hive.runs_filtered`, with expected ticks 4/day.
+After-window source: ci-measure run
+[52219533190](https://github.com/tuna-os/ci/actions/runs/52219533190),
+read 2026-12-28, artifact `measure-summary.json`, key
+`repos.hive.runs_filtered`. Its `filters` block is
+`workflow_path=.github/workflows/v2-tests.yml`, `event=schedule`; its
+window is 2026-12-21..2026-12-27 UTC, `max_runs_per_day=0`,
+`complete: true` (2 of 2 runs fanned out, 20 jobs, 0 read errors), so
+the job-derived cells are exact for that window, not lower bounds. The
+query is the "after" `gh workflow run ci-measure.yml` command below.
+Job-min per delivered run and per expected tick are computed from
+`runner_min_per_day` (2.4) as 2.4 / 0.29 and 2.4 / 4.
+
+After-window result. The cron expected 4 ticks/day (28 in the window)
+and 2 runs were delivered, 0.29/day or 7.1%, against 12.5% before. Both
+ran on 2026-12-21 (05:35Z and 15:10Z, both success); `runs_by_day`
+shows no run on 2026-12-22..2026-12-27. The sample is two runs, so the
+p50/p90 and the 0% failure rate carry little weight. Per run, the after
+window cost 8.3 job-min against 27.5 before, with 4 jobs against 14.
+Per day, job-min fell from 82.4 to 2.4, but this is mostly a drop in
+delivered ticks (3.0 to 0.29 runs/day, a 10x drop) and only partly a
+drop in cost per run (3.3x). Compare the per-run row when judging the
+change, and read the per-day row together with the delivery shortfall.
+Skipped gate runs would count as delivered runs with few jobs. The
+records carry only job counts, not step outcomes, so they cannot show
+whether either 4-job run was a gate skip; both took 7.5 to 7.7 min of
+wall and 8.3 to 8.7 job-min, which suggests they did real work.
 
 Collection. `scripts/measure.py` filters runs by `--workflow-path` and
 `--event` before fan-out and writes a `runs_filtered` block per repo
@@ -647,7 +669,7 @@ The numbers are in the run's job summary and the `ci-measure` artifact
 gh workflow run ci-measure.yml -R tuna-os/ci -f repos=hive \
   -f since=2026-12-13 -f until=2026-12-19 -f max_runs_per_day=0 \
   -f workflow_path=.github/workflows/v2-tests.yml -f event=schedule
-# after (not before 2026-12-28; not yet run)
+# after (ran 2026-12-28 as ci-measure run 52219533190)
 gh workflow run ci-measure.yml -R tuna-os/ci -f repos=hive \
   -f since=2026-12-21 -f until=2026-12-27 -f max_runs_per_day=0 \
   -f workflow_path=.github/workflows/v2-tests.yml -f event=schedule
