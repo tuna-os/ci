@@ -33,7 +33,8 @@
    (cluster#10) blocked every run because LimitRange defaults were
    added to Workloads under `BlockUndeclared`; reverted (#13), fixed
    with `quotaCheckStrategy: IgnoreUndeclared` (#14). Second switch-on
-   cluster#15 awaits merge. Choose this first: it addresses the
+   cluster#15 merged 2026-12-20T01:08:26Z (exact go-live time and
+   continuous label presence unverified). Choose this first: it addresses the
    measured cause and is the precondition for the rest.
 2. **PaC per-repo concurrency limits.** Done in Kueue tokens
    (installer 1, tunaos 1, gtk-office-suite 3, others 2, unknown 2,
@@ -60,8 +61,13 @@ Manifests live in tuna-os/cluster, not here.
   Kueue-held (PipelineRunPending) runs stay compatible on PaC upgrades.
   Not done as a standing check.
 - Is 16 the right cap? It is the research starting value; tune from the
-  after-numbers.
-- Switch-on rollout (cluster#15) and rollback rule: remove the label;
+  after-numbers. The check-run figures of 2026-12-28 are in
+  [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)
+  (partial, lower bounds, not comparable to the cluster-side baseline, and
+  with no timeouts found in either window), so they do not yet tune the
+  cap. Peak check-run overlap was 5, a proxy, not the cluster's running
+  count. The cap is unchanged.
+- Switch-on rollout (cluster#15, merged) and rollback rule: remove the label;
   never clear `spec.status` by hand (Kueue cancels such runs).
 - k3s/etcd restarts on karnataka (about hourly under load) may ease
   with the cap; unverified.
@@ -70,12 +76,22 @@ Manifests live in tuna-os/cluster, not here.
 
 Baseline and follow-up metrics: timeout share of finished runs
 (target <5%), succeeded share, median/p90 duration, concurrent running.
-Baseline row is in [../measurement.md](../measurement.md). The follow-up
-row stays empty until a dispatch of
-[`konflux-measure.yml`](../../.github/workflows/konflux-measure.yml) runs
-[`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py) for
-before 2026-12-18..2026-12-20 and after 2026-12-21..2026-12-27 (or the
-whole period with `--split 2026-12-21T00:00:00Z`).
+Baseline and after rows are in [../measurement.md](../measurement.md).
+The after window (2026-12-21..2026-12-27) was measured on 2026-12-28 from
+[run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366):
+timeout share 0/176 = 0%, succeeded share 175/176 = 99.4%. The <5% target is
+not shown to be met: the same source reports 0/9 = 0% timeouts for the
+before window, and it did not reproduce the 13-22% cluster-side timeout share
+of 2026-12-19/20. The before window is a date split (2026-12-21T00:00Z), and
+its last ~23 h are after the cluster#15 merge, so it is not a pre-cap
+baseline. The data is partial (`partial_reason` "per-repo API share"; PR-run
+counts are lower bounds, with 1,255 tuna-desktop and 417 tunaOS PRs unscanned;
+PaC check runs, not cluster PipelineRun counts). The figures are saved in
+[`data/summaries/pac-checks-measure-2026-12-28.json`](../../data/summaries/pac-checks-measure-2026-12-28.json).
+For fuller per-repo numbers, dispatch
+[`konflux-measure.yml`](../../.github/workflows/konflux-measure.yml) (it runs
+[`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py))
+with the `repos` input, one or two repos per run.
 
 Method and limits (full text in
 [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)):

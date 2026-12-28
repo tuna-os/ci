@@ -1255,8 +1255,11 @@ runner + $300 pool check in org settings/billing).
 ## Konflux admission-cap baseline (2026-12-19, issue #67)
 
 Decision: [decisions/0003-konflux-admission-cap.md](decisions/0003-konflux-admission-cap.md).
-Source: #67 body and maintainer comments (2026-12-20). The cap is not
-yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
+Source: #67 body and maintainer comments (2026-12-20). The rows up to
+00:39Z were taken before the cap applied to pac-tuna-os. cluster#15 (the
+switch-on label) merged 2026-12-20T01:08:26Z; the exact go-live time and
+whether the label stayed on are not in the report. The two PaC check-run
+rows at the end are the follow-up (after window starts 2026-12-21T00:00Z).
 
 | point | finished | succeeded share | timeout share | median / p90 duration | concurrent running |
 |---|---|---|---|---|---|
@@ -1264,15 +1267,58 @@ yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
 | 2026-12-19 23:39Z, last hour | 66 | not recorded | 10/66 = 15.2% | not recorded (pod queue p50/p90 7.0/30.9 min) | 57 |
 | 2026-12-20 00:09Z, last hour | 68 | not recorded | 9/68 = 13.2% | not recorded (pod queue p50/p90 1.1/41.0 min) | 30 |
 | 2026-12-20 00:39Z, cap not on pac-tuna-os, lighter load | 60 | not recorded | 1/60 = 1.7% | not recorded (pod queue p50/p90 1.4/7.9 min) | 17 |
-| follow-up, 1h+ after cluster#15 live | | | | | |
+| before (date split, not a pre-cap baseline: its last ~23 h are after the cluster#15 merge), 2026-12-18 to 2026-12-21T00:00Z, PaC check runs (generated 2026-12-28T18:12:41Z, [run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366)) | 9 | 5/9 = 55.6% | 0/9 = 0% | 3.98 min (239.0 s) / 13.52 min (811.2 s) | proxy: peak 2, time-weighted mean 0.013 |
+| after window, 2026-12-21T00:00Z to 2026-12-27, PaC check runs (generated 2026-12-28T18:12:41Z, [run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366)) | 176 | 175/176 = 99.4% | 0/176 = 0% | 0.35 min (21.0 s) / 2.42 min (145.0 s) | proxy: peak 5, time-weighted mean 0.014 |
 
-The follow-up row will come from
+The two rows above are the `before` and `after` aggregate windows of
 [`.github/workflows/konflux-measure.yml`](../.github/workflows/konflux-measure.yml)
 (dispatch only; it runs
-[`scripts/pac-checks-measure.py`](../scripts/pac-checks-measure.py)). Dispatch
-it for the before window 2026-12-18..2026-12-20 and the after window
-2026-12-21..2026-12-27, or for the whole period with `--split
-2026-12-21T00:00:00Z`. Until then the row stays empty.
+[`scripts/pac-checks-measure.py`](../scripts/pac-checks-measure.py)), [run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366),
+with `--split 2026-12-21T00:00:00Z`, `since` 2026-12-18, `until` 2026-12-27.
+The after window was measured on 2026-12-28. The figures of both rows are
+saved in
+[`data/summaries/pac-checks-measure-2026-12-28.json`](../data/summaries/pac-checks-measure-2026-12-28.json)
+(transcribed from the artifact, which GitHub keeps 90 days). "Concurrent running" in these
+rows is a proxy from check-run start/end overlap (peak and time-weighted
+mean), not the cluster's running count.
+
+For fuller, per-repo numbers, dispatch the workflow again with the `repos`
+input, one or two repos per run, for before 2026-12-18..2026-12-20 and after
+2026-12-21..2026-12-27 (or the whole period with `--split
+2026-12-21T00:00:00Z`).
+
+**Result (2026-12-28).** The after window's timeout share is 0/176 = 0%
+and its succeeded share is 175/176 = 99.4% (1 cancelled). The before
+window has 9 finished runs, 5/9 = 55.6% succeeded and 0/9 = 0% timeouts.
+The <5% target is **not shown to be met**: this source reports 0% timeouts
+in both windows, and it did not reproduce the 13-22% timeout share the
+cluster-side rows show for 2026-12-19/20. A 0% from a detector that finds 0%
+on both sides says nothing about whether the cap cut timeouts. The check-run
+rows are not comparable to the cluster-side rows. Limits:
+
+- **Partial.** The report has `partial: true` and `partial_reason` "per-repo
+  API share" (900 API calls, all 8 repos read).
+  `capped_repos`: gtk-office-suite, hive-lite, installer, tuna-desktop,
+  tunaOS, tunaos-packages. PRs not scanned (API share): cluster 102,
+  gtk-office-suite 282, hive-lite 245, installer 98, spindle 89,
+  tuna-desktop 1255, tunaOS 417, tunaos-packages 208.
+- **PR-run counts are lower bounds.** Unscanned PRs, and PR commits pushed
+  before the window, are missing.
+- **Source.** The figures come from PaC check runs on GitHub, not from the
+  cluster's PipelineRun count, so they do not line up with the cluster-side
+  rows above. The before window has only 9 finished runs.
+- **The before window is not a pre-cap baseline.** The 2026-12-21T00:00Z
+  split is a date convention. cluster#15 merged 2026-12-20T01:08:26Z, so
+  about the last 23 hours of the before window fall after that merge, and
+  its runs may include capped ones.
+- **Timeout detection.** A check counts as a timeout only when its
+  conclusion is `timed_out` or a `failure` whose title or summary uses PaC's
+  PipelineRun timeout wording. It found none in either window, so it may
+  miss the timeouts seen on the cluster.
+- **Not in report:** cluster-level concurrent running after the switch-on,
+  and the time cluster#15 went live (it merged 2026-12-20T01:08:26Z, before
+  the after window). Whether the cap stayed on for the whole after window
+  is unverified.
 
 Method and limits:
 
