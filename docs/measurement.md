@@ -1215,7 +1215,7 @@ The before window has 9 finished runs, 5/9 = 55.6% succeeded and 0/9 = 0%
 timeouts. Limits:
 
 - **Partial.** The report has `partial: true` and `partial_reason` "per-repo
-  API share" (900 API calls, about 112 per repo, all 8 repos read).
+  API share" (900 API calls, all 8 repos read).
   `capped_repos`: gtk-office-suite, hive-lite, installer, tuna-desktop,
   tunaOS, tunaos-packages. PRs not scanned (API share): cluster 102,
   gtk-office-suite 282, hive-lite 245, installer 98, spindle 89,
