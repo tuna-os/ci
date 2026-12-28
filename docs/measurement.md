@@ -31,7 +31,8 @@ Source: hanthor/dotfiles#498 baseline JSON (2,335 completed runs,
   James's hypothesis, unproven. API hosted-runners list shows
   zero larger/custom configurations (standard pool is separate).
   Evidence: [evidence.md](evidence.md).
-- Honest limits: run-level queue wait is unmeasurable from
+- Honest limits (the [per-job baseline](#per-job-baseline-issue-1-phase-0)
+  below supersedes these run-level estimates): run-level queue wait is unmeasurable from
   `run_started_at` (stamped at creation; only 15/2,335 runs >1 min,
   max 455 min). Wall time ≠ runner-minutes (jobs parallelize
   within runs). 300-cap biases busy repos recent.
@@ -86,16 +87,72 @@ per-day values):
 - Post-Build LUKS E2E: 49.5
 - Randomized Tests: 48.8
 
-The rows for the other repos and the peak concurrency vs the 180 cap are
-in that run's artifact (90-day retention) and have not been copied here
-yet.
+### 7-day per-job baseline, all 8 default repos (2026-12-15..21 UTC)
 
-Current state on #1. Done: 1-day baseline (2026-12-17); weekly
-`ci-measure.yml` schedule plus the first 7-day run (50603802717). Still
-open: copy the other repos' 7-day rows and the concurrency peak into this
-doc from the next scheduled Monday run; cross-check against the org
-Insights Actions Performance Metrics CSV export; the artifact keeps data
-for 90 days only (see the data branch below for the durable copy).
+Source: `ci-measure-data:summaries/2026-12-21.json` (generated_at
+2026-12-21T22:06:42Z, window 2026-12-15..2026-12-21 UTC, job fan-out cap 40
+runs/day/repo, `partial` false, `read_errors` empty). Wait is
+started-created, exec is completed-started. These come from sampled jobs
+(fan-out cap above). Job counts, runner-minutes, wait max and the
+concurrency peaks are lower bounds on the true values. The wait and exec
+p50/p90 are estimates from a sample: the true percentiles may be higher or
+lower, because the completed-run and fan-out selection can bias them either
+way. Read them as sample estimates in before/after comparisons.
+
+| repo | runs sampled | jobs | phantom excluded | wait p50 / p90 / max (min) | exec p50 / p90 (min) | runner-min (exec total) |
+|---|---|---|---|---|---|---|
+| tunaOS | 5718 | 1992 | 0 | 0.0 / 0.3 / 61.0 | 0.0 / 10.0 | 6327 |
+| tuna-desktop | 1706 | 5382 | 0 | 0.0 / 4.5 / 51.0 | 0.0 / 15.9 | 26425 |
+| tunaos-packages | 2099 | 1839 | 0 | 0.1 / 18.4 / 52.5 | 0.9 / 6.3 | 9316 |
+| tuna-mail | 366 | 452 | 1 | 3.7 / 40.0 / 96.0 | 3.4 / 16.4 | 3103 |
+| escape-hatch | 1786 | 2111 | 0 | 0.0 / 7.7 / 81.0 | 0.2 / 5.6 | 4617 |
+| spindle | 788 | 1201 | 0 | 0.1 / 3.9 / 21.1 | 0.2 / 9.0 | 4176 |
+| gtk-office-suite | 4883 | 1073 | 0 | 0.0 / 76.7 / 161.1 | 0.2 / 14.7 | 4616 |
+| ci | 82 | 82 | 0 | 0.1 / 0.4 / 20.0 | 0.5 / 39.5 | 937 |
+
+Concurrency (same file, sampled jobs only, a lower bound on true
+concurrency): cap 180, 60-min intervals (167 in the window), peak 101
+concurrent sampled jobs, `intervals_over_cap` 0, `peak_queued` 997.
+Time-weighted mean across intervals, computed from the series: about 5.9
+concurrent jobs.
+
+Top 5 workflows per repo by runner-minutes, summed over the 7 days from
+`runner_minutes`:
+
+- tunaOS: Build Icefish 2358.7; Tuna PR images 1554.1; Build Bonito 1080.1;
+  Attest SBOMs 440.0; Build Marlin 333.7
+- tuna-desktop: ci 25822.7; bench-vs-gnome 202.3; Marlin performance
+  samples 127.7; marlin-tuna-nightly 81.7; Measured test coverage 80.0
+- tunaos-packages: Package Factory pull_request 3931.3; Package Factory
+  schedule 3424.0; Package Factory push 933.2; Lint 422.4; Tideforge
+  portable payload experiment 163.6
+- tuna-mail: Build - Android 2371.9; Quality - Checks 604.3; Security -
+  CodeQL 58.7; Quality - Check Markdown 42.6; Tuna Mail - Touchpoints 5.8
+- escape-hatch: PR 1888.0; E2E nightly 762.1; E2E Migration Tests 697.9;
+  media-writer-release 251.8; E2E matrix (full, script,
+  grep=bootables-win11pro) 195.4
+- spindle: CI 2100.9; Matrix compliance 1824.6; Release readiness 79.2;
+  Coverage 66.9; Performance 34.3
+- gtk-office-suite: Render parity 1339.5; CI 948.1; Render parity (real
+  documents) 658.4; Mandelbrot 490.8; GUI Tests 446.3
+- ci: Slot budget 419.1; CI measure 373.4; Rerun audit 75.7; Buzzsaw
+  snapshot 28.7; Bihar runner image 26.0
+
+Current state on #1. Done: a run/job-API collector in `scripts/measure.py`
+that records, per job, repo, workflow, event and the created, started and
+completed timestamps; the weekly `ci-measure.yml` schedule; the append-only
+`ci-measure-data` store (summaries 2026-12-20 and 2026-12-21, plus
+`history.jsonl`); per-job queue wait p50/p90 per repo, workflow and event,
+runner-minutes and concurrency for all 8 repos over 7 days.
+
+Still open on #1:
+- Collector fields the issue lists but the job records do not keep: labels,
+  fork-vs-internal flag, job conclusion and runner group.
+- Derived queue wait p50/p90 per label (it is per repo, workflow and event
+  today).
+- The cross-check against the org Insights Actions Performance Metrics CSV
+  export, which needs an org-admin UI export.
+- Posting the weekly summary to issue #1.
 
 Since this baseline `measure.py` also emits, per run:
 - `runner_minutes` per repo, workflow and UTC day (per repo in the summary);
