@@ -65,6 +65,37 @@ def runner_minutes(jobs):
         d[day] = round(d.get(day, 0) + (e - s).total_seconds() / 60, 1)
     return out
 
+def run_is_fork(run):
+    """True when the run's head repo differs from its repo; None when unknown."""
+    head = (run.get("head_repository") or {}).get("full_name")
+    base = (run.get("repository") or {}).get("full_name")
+    if not head or not base:
+        return None
+    return head != base
+
+def job_breakdowns(jobs):
+    """Wait stats by label set, fork flag and runner group, plus conclusion counts.
+
+    jobs: per-job records (created_at/started_at/completed_at; labels, fork,
+    runner_group, conclusion optional, so older records still work).
+    """
+    def stats(groups):
+        return {k: {"jobs": len(v), "p50": pct(v, 50), "p90": pct(v, 90)}
+                for k, v in sorted(groups.items())}
+    labels, forks, groups, concl = {}, {}, {}, {}
+    for j in jobs:
+        w = (parse(j["started_at"]) - parse(j["created_at"])).total_seconds() / 60
+        labels.setdefault(",".join(sorted(j.get("labels") or [])) or "(none)", []).append(w)
+        fk = j.get("fork")
+        forks.setdefault("unknown" if fk is None else "fork" if fk else "internal",
+                         []).append(w)
+        groups.setdefault(j.get("runner_group") or "(none)", []).append(w)
+        c = j.get("conclusion") or "(none)"
+        concl[c] = concl.get(c, 0) + 1
+    return {"label_wait_min": stats(labels), "fork_wait_min": stats(forks),
+            "runner_group_wait_min": stats(groups),
+            "conclusion_counts": dict(sorted(concl.items()))}
+
 def window_days(since=None, until=None, days=7, now=None):
     """UTC dates (YYYY-MM-DD) to sample. since/until are inclusive and override days."""
     now = now or datetime.now(timezone.utc)
@@ -262,6 +293,14 @@ def markdown(summary):
             tot = round(sum(rm.get(wf, {}).values()))
             lines.append(f"| {repo} | {wf} | {w.get('jobs', 0)} | {w.get('p50')} "
                          f"| {w.get('p90')} | {tot} |")
+    lines += ["", "| repo | labels | jobs | wait p50 (min) | wait p90 (min) |",
+              "|---|---|---:|---:|---:|"]
+    for repo, r in summary.get("repos", {}).items():
+        top = sorted(r.get("label_wait_min", {}).items(),
+                     key=lambda kv: (-kv[1].get("jobs", 0), kv[0]))[:5]
+        for label, w in top:
+            lines.append(f"| {repo} | {label} | {w.get('jobs', 0)} | "
+                         f"{w.get('p50')} | {w.get('p90')} |")
     lines += ["", "| repo | event | jobs | wait p50 (min) | wait p90 (min) |",
               "|---|---|---:|---:|---:|"]
     for repo, r in summary.get("repos", {}).items():
@@ -303,12 +342,15 @@ def markdown(summary):
                  f"peak_queued: **{ce.get('peak_queued', 0)}**.")
     return "\n".join(lines) + "\n"
 
+JSONL_SKIP = ("runner_minutes", "workflow_wait_min", "label_wait_min",
+              "fork_wait_min", "runner_group_wait_min", "conclusion_counts")
+
 def append_jsonl(path, summary):
     """Append one compact line per run (append mode only, never truncates)."""
     c = summary.get("concurrency", {})
     rec = {"generated_at": summary.get("generated_at"),
            "window_days": summary.get("window_days"),
-           "repos": {k: {f: v[f] for f in v if f not in ("runner_minutes", "workflow_wait_min")}
+           "repos": {k: {f: v[f] for f in v if f not in JSONL_SKIP}
                      for k, v in summary.get("repos", {}).items()},
            "concurrency": {k: c.get(k) for k in
                            ("peak", "cap", "intervals_over_cap", "peak_queued")},
@@ -428,6 +470,10 @@ def main():
                         njobs += 1
                         rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
                                       "event": event,
+                                      "labels": job.get("labels") or [],
+                                      "conclusion": job.get("conclusion"),
+                                      "runner_group": job.get("runner_group_name"),
+                                      "fork": run_is_fork(run),
                                       "created_at": job["created_at"],
                                       "started_at": job["started_at"],
                                       "completed_at": job["completed_at"]})
@@ -447,6 +493,7 @@ def main():
             "event_wait_min": {event: {"jobs": len(v), "p50": pct(v, 50),
                                        "p90": pct(v, 90)}
                                for event, v in sorted(event_waits.items())},
+            **job_breakdowns(rjobs),
         }
         if filtering:
             summary["repos"][repo]["runs_filtered"] = filtered_block(

@@ -145,11 +145,19 @@ completed timestamps; the weekly `ci-measure.yml` schedule; the append-only
 `history.jsonl`); per-job queue wait p50/p90 per repo, workflow and event,
 runner-minutes and concurrency for all 8 repos over 7 days.
 
+Also done on #1: the job records now keep `labels`, `conclusion`,
+`runner_group` (`runner_group_name` from the jobs API) and a `fork` flag
+(run `head_repository` differs from `repository`; unknown when either is
+missing). Each repo in the summary gets `label_wait_min` (keyed on the
+sorted labels joined with `,`, or `(none)`), `fork_wait_min` (`fork`,
+`internal`, `unknown`), `runner_group_wait_min` (group name or `(none)`),
+each as `{jobs, p50, p90}`, and `conclusion_counts`. The markdown report
+adds a top-5 labels table per repo. These keys are left out of the
+`history.jsonl` lines. They take effect from the next `ci-measure` run;
+the stored summaries and the baseline above predate them and do not carry
+these fields.
+
 Still open on #1:
-- Collector fields the issue lists but the job records do not keep: labels,
-  fork-vs-internal flag, job conclusion and runner group.
-- Derived queue wait p50/p90 per label (it is per repo, workflow and event
-  today).
 - The cross-check against the org Insights Actions Performance Metrics CSV
   export, which needs an org-admin UI export.
 - Posting the weekly summary to issue #1.
