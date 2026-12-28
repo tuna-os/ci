@@ -536,6 +536,80 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 (per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
 slots, wall critical path, failure rate). No after-numbers yet.
 
+### tuna-mail scheduled workflows, before/after (tuna-mail#111)
+
+Change under test: [tuna-os/tuna-mail#125](https://github.com/tuna-os/tuna-mail/pull/125)
+gave the nine scheduled workflows `group: ${{ github.workflow }}-${{ github.ref }}`
+with `cancel-in-progress: false` and staggered their crons. It merged
+at 2026-12-20T10:29:16Z as
+[70e6c303](https://github.com/tuna-os/tuna-mail/commit/70e6c30324a40e48226aea3ad6369a0faf72a03a).
+The reusable schedule gate was not part of that PR; only the groups
+and crons changed.
+
+Source: tuna-mail `Report - Workflow minutes` run
+[52295496959](https://github.com/tuna-os/tuna-mail/actions/runs/52295496959)
+(2026-12-28, success), artifact
+`minutes-before-67.1-after-10.2-peak-3-3` (`report.json`, 7-day
+retention from the run). The report was read on 2026-12-28. Its
+`event` field is empty, so the table below is **all events** for the
+nine scheduled workflow files, not schedule-only. The totals pool
+their jobs, so the peak is their real overlap, not a sum of
+per-workflow peaks.
+
+Windows (UTC, half-open): before = 2026-12-13T10:29:16Z to
+2026-12-20T10:29:16Z, after = 2026-12-20T10:29:16Z to
+2026-12-27T10:29:16Z. Both are seven days split at the merge instant.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Runs | 18 | 10 |
+| Job-minutes | 67.1 | 10.2 |
+| job-min/day | 9.6 | 1.5 |
+| jobs/run | 1.5 | 1.4 |
+| peak concurrent slots | 3 | 3 |
+| wall critical path (median / max, min) | 1.7 / 87.1 | 0.5 / 7.5 |
+| failure rate (failure / completed runs) | 77.8% (14 / 18) | 11.1% (1 / 9) |
+
+`jobs/run` is all jobs over all attempts divided by runs. The wall
+critical path is `run_started_at` to the latest job completion per run
+(`created_at` when `run_started_at` is absent), so it includes queue
+and approval delay before the first job, unlike the `measure.py` wall
+figures above. Failure rate is failed runs / completed runs, excluding
+cancelled and skipped runs. The after window has one skipped run
+(l10n translation update), so its denominator is 9 completed runs.
+
+The before failure rate is not a schedule-only rate. Of the 18 before
+runs, 11 were `schedule` and seven were `push`: seven failed
+`l10n-translation-update` push runs with no jobs. The other seven
+failures were `tunamail-upstream-sync` scheduled runs. All ten after
+runs were `schedule`; the one failure was `security-codeql`. The
+before/after failure-rate drop therefore mixes the event mix with any
+effect of #125. A schedule-only comparison was not in the artifact.
+
+Per workflow (all events), before -> after:
+
+| workflow | runs | job-min | failure rate |
+|---|---:|---:|---:|
+| `tunamail-auto-release.yml` | 2 -> 7 | 0.6 -> 1.8 | 0% -> 0% |
+| `pr-sentinel-autoclose.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `build-daily.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `tunamail-upstream-sync.yml` | 8 -> 1 | 15.8 -> 0.5 | 87.5% -> 0% |
+| `security-scorecard.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `security-fluidscan.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `l10n-translation-update.yml` | 7 -> 1 | 0 -> -0.2 | 100% -> n/a (0 completed) |
+| `security-codeql.yml` | 1 -> 1 | 50.6 -> 8.1 | 0% -> 100% |
+| `issue-needinfo-stale.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+
+Reading. The total fell by 56.9 job-minutes (67.1 -> 10.2), mostly
+CodeQL (50.6 -> 8.1) and upstream-sync (15.8 -> 0.5). The peak stayed
+at three because CodeQL's three jobs still overlap. These windows do
+not isolate #125: PR #129 (build-scripts concurrency) and PR #131
+(upstream sync daily -> weekly) merged inside the after window, the
+window has few scheduled runs for several workflows, and delivery is
+not expected-tick normalized. The artifact has no truncated-run
+warning field; completeness of each workflow's run list is not
+asserted here.
+
 ### spindle#1216 compliance schedule, before/after (issue #91)
 
 Change under test: [tuna-os/spindle#1228](https://github.com/tuna-os/spindle/pull/1228)
