@@ -1,28 +1,661 @@
 {
- "provenance": "Transcribed from the figures in docs/measurement.md (section 'tuna-mail scheduled workflows, before/after'). NOT the raw report.json: the raw file could not be fetched (GitHub API 403). Replace with the raw artifact before it expires (about 2027-01-04).",
- "source_run": "https://github.com/tuna-os/tuna-mail/actions/runs/52295496959",
- "source_artifact": "minutes-before-67.1-after-10.2-peak-3-3",
- "change": "tuna-os/tuna-mail#125, merged 2026-12-20T10:29:16Z",
- "event_filter": "none (all events)",
- "windows": {
-  "before": {"from": "2026-12-13", "to": "2026-12-20"},
-  "after": {"from": "2026-12-20", "to": "2026-12-27"},
-  "note": "Calendar-date windows split at the date of the merge (2026-12-20), not at the merge instant (10:29:16Z). The report's boundary handling is unknown: if [from, to) is half-open, the pre-merge hours of 2026-12-20 are in the after window."
- },
- "totals": {
-  "before": {"runs": 18, "completed_runs": 18, "failed_runs": 14, "job_minutes": 67.1, "job_min_per_day": 9.6, "jobs_per_run": 1.5, "peak_concurrent_slots": 3, "wall_min_median": 1.7, "wall_min_max": 87.1},
-  "after": {"runs": 10, "completed_runs": 9, "failed_runs": 1, "job_minutes": 10.2, "job_min_per_day": 1.5, "jobs_per_run": 1.4, "peak_concurrent_slots": 3, "wall_min_median": 0.5, "wall_min_max": 7.5}
- },
- "per_workflow": {
-  "tunamail-auto-release.yml": {"runs": [2, 7], "job_minutes": [0.6, 1.8], "failure_rate_pct": [0, 0]},
-  "tunamail-upstream-sync.yml": {"runs": [8, 1], "job_minutes": [15.8, 0.5], "failure_rate_pct": [87.5, 0]},
-  "l10n-translation-update.yml": {"runs": [7, 1], "job_minutes": [0, -0.2], "failure_rate_pct": [100, null], "note": "negative reported job time, likely completed_at before started_at; not checked"},
-  "security-codeql.yml": {"runs": [1, 1], "job_minutes": [50.6, 8.1], "failure_rate_pct": [0, 100]},
-  "pr-sentinel-autoclose.yml": {"runs": [0, 0], "job_minutes": [0, 0]},
-  "build-daily.yml": {"runs": [0, 0], "job_minutes": [0, 0]},
-  "security-scorecard.yml": {"runs": [0, 0], "job_minutes": [0, 0]},
-  "security-fluidscan.yml": {"runs": [0, 0], "job_minutes": [0, 0]},
-  "issue-needinfo-stale.yml": {"runs": [0, 0], "job_minutes": [0, 0]}
- },
- "event_mix_before": {"schedule": 11, "push": 7, "note": "7 push runs were l10n-translation-update with no jobs; the other 7 failures were tunamail-upstream-sync scheduled runs"}
+  "provenance": "Raw report.json from tuna-mail run 52295496959, artifact minutes-before-67.1-after-10.2-peak-3-3, fetched 2026-12-28 via hive-lite input_files. Embedded unchanged under \"report\".",
+  "source_run": "https://github.com/tuna-os/tuna-mail/actions/runs/52295496959",
+  "source_artifact": "minutes-before-67.1-after-10.2-peak-3-3",
+  "change": "tuna-os/tuna-mail#125, merged 2026-12-20T10:29:16Z",
+  "report": {
+    "event": "",
+    "workflows": [
+      {
+        "workflow": "tunamail-auto-release.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 2,
+          "conclusions": {
+            "success": 2,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 2,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0.6,
+          "job_minutes_per_day": 0.1,
+          "jobs_per_run": 1,
+          "peak_concurrent_jobs": 1,
+          "critical_path_median_min": 19.4,
+          "critical_path_max_min": 38.3,
+          "completed_runs": 2,
+          "failed_runs": 0,
+          "failure_rate_pct": 0
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 7,
+          "conclusions": {
+            "success": 7,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 7,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 1.8,
+          "job_minutes_per_day": 0.3,
+          "jobs_per_run": 1,
+          "peak_concurrent_jobs": 1,
+          "critical_path_median_min": 0.4,
+          "critical_path_max_min": 6.2,
+          "completed_runs": 7,
+          "failed_runs": 0,
+          "failure_rate_pct": 0
+        },
+        "change": {
+          "job_minutes": 1.2,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "pr-sentinel-autoclose.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "change": {
+          "job_minutes": 0,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "build-daily.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "change": {
+          "job_minutes": 0,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "tunamail-upstream-sync.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 8,
+          "conclusions": {
+            "success": 1,
+            "failure": 7,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 8,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 15.8,
+          "job_minutes_per_day": 2.3,
+          "jobs_per_run": 2.75,
+          "peak_concurrent_jobs": 1,
+          "critical_path_median_min": 1.2,
+          "critical_path_max_min": 87.1,
+          "completed_runs": 8,
+          "failed_runs": 7,
+          "failure_rate_pct": 87.5
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 1,
+          "conclusions": {
+            "success": 1,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 1,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0.5,
+          "job_minutes_per_day": 0.1,
+          "jobs_per_run": 3,
+          "peak_concurrent_jobs": 1,
+          "critical_path_median_min": 0.8,
+          "critical_path_max_min": 0.8,
+          "completed_runs": 1,
+          "failed_runs": 0,
+          "failure_rate_pct": 0
+        },
+        "change": {
+          "job_minutes": -15.3,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "security-scorecard.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "change": {
+          "job_minutes": 0,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "security-fluidscan.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "change": {
+          "job_minutes": 0,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "l10n-translation-update.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 7,
+          "conclusions": {
+            "success": 0,
+            "failure": 7,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 7,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": 0,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 7,
+          "failed_runs": 7,
+          "failure_rate_pct": 100
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 1,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 1,
+            "other": 0
+          },
+          "events": {
+            "schedule": 1,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": -0.2,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": 1,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": 0,
+          "critical_path_max_min": 0,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "change": {
+          "job_minutes": -0.2,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "security-codeql.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 1,
+          "conclusions": {
+            "success": 1,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 1,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 50.6,
+          "job_minutes_per_day": 7.2,
+          "jobs_per_run": 3,
+          "peak_concurrent_jobs": 3,
+          "critical_path_median_min": 49.2,
+          "critical_path_max_min": 49.2,
+          "completed_runs": 1,
+          "failed_runs": 0,
+          "failure_rate_pct": 0
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 1,
+          "conclusions": {
+            "success": 0,
+            "failure": 1,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 1,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 8.1,
+          "job_minutes_per_day": 1.2,
+          "jobs_per_run": 3,
+          "peak_concurrent_jobs": 3,
+          "critical_path_median_min": 7.5,
+          "critical_path_max_min": 7.5,
+          "completed_runs": 1,
+          "failed_runs": 1,
+          "failure_rate_pct": 100
+        },
+        "change": {
+          "job_minutes": -42.5,
+          "cancelled_runs": 0
+        }
+      },
+      {
+        "workflow": "issue-needinfo-stale.yml",
+        "before": {
+          "window": "before",
+          "start": "2026-12-13T10:29:16Z",
+          "end": "2026-12-20T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "after": {
+          "window": "after",
+          "start": "2026-12-20T10:29:16Z",
+          "end": "2026-12-27T10:29:16Z",
+          "runs": 0,
+          "conclusions": {
+            "success": 0,
+            "failure": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "other": 0
+          },
+          "events": {
+            "schedule": 0,
+            "push": 0,
+            "pull_request": 0,
+            "workflow_dispatch": 0,
+            "other": 0
+          },
+          "job_minutes": 0,
+          "job_minutes_per_day": 0,
+          "jobs_per_run": null,
+          "peak_concurrent_jobs": 0,
+          "critical_path_median_min": null,
+          "critical_path_max_min": null,
+          "completed_runs": 0,
+          "failed_runs": 0,
+          "failure_rate_pct": null
+        },
+        "change": {
+          "job_minutes": 0,
+          "cancelled_runs": 0
+        }
+      }
+    ],
+    "total": {
+      "workflow": "total",
+      "before": {
+        "window": "before",
+        "start": "2026-12-13T10:29:16Z",
+        "end": "2026-12-20T10:29:16Z",
+        "runs": 18,
+        "conclusions": {
+          "success": 4,
+          "failure": 14,
+          "cancelled": 0,
+          "skipped": 0,
+          "other": 0
+        },
+        "events": {
+          "schedule": 11,
+          "push": 7,
+          "pull_request": 0,
+          "workflow_dispatch": 0,
+          "other": 0
+        },
+        "job_minutes": 67.1,
+        "job_minutes_per_day": 9.6,
+        "jobs_per_run": 1.5,
+        "peak_concurrent_jobs": 3,
+        "critical_path_median_min": 1.7,
+        "critical_path_max_min": 87.1,
+        "completed_runs": 18,
+        "failed_runs": 14,
+        "failure_rate_pct": 77.8
+      },
+      "after": {
+        "window": "after",
+        "start": "2026-12-20T10:29:16Z",
+        "end": "2026-12-27T10:29:16Z",
+        "runs": 10,
+        "conclusions": {
+          "success": 8,
+          "failure": 1,
+          "cancelled": 0,
+          "skipped": 1,
+          "other": 0
+        },
+        "events": {
+          "schedule": 10,
+          "push": 0,
+          "pull_request": 0,
+          "workflow_dispatch": 0,
+          "other": 0
+        },
+        "job_minutes": 10.2,
+        "job_minutes_per_day": 1.5,
+        "jobs_per_run": 1.4,
+        "peak_concurrent_jobs": 3,
+        "critical_path_median_min": 0.5,
+        "critical_path_max_min": 7.5,
+        "completed_runs": 9,
+        "failed_runs": 1,
+        "failure_rate_pct": 11.1
+      },
+      "change": {
+        "job_minutes": -56.9,
+        "cancelled_runs": 0
+      }
+    }
+  }
 }
