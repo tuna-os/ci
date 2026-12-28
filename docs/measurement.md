@@ -649,27 +649,39 @@ Change under test: [tuna-os/spindle#1228](https://github.com/tuna-os/spindle/pul
 gated the nightly compliance run on a prior successful scheduled run of
 the same SHA and moved its cron to 09:41 UTC, out of the 02-08 UTC
 window. Tracking: [tuna-os/spindle#1216](https://github.com/tuna-os/spindle/issues/1216).
-Blank cells are not measured; no figures are estimated. Every After cell
-is copied from `measure-summary.json` of the run named under the table.
+No figures are estimated. Every cell is copied from `repos.spindle` of the
+`measure-summary.json` of the run named in its row.
 
 | Metric | Before | After | Date range | Source |
 |---|---|---|---|---|
-| job-min/day | 143 (from #29 above, unfiltered) | 143.6 (`runs_filtered.runner_min_per_day`; also `exec_min.total` 1005 / 7 days = 143.6) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
-| jobs/run | | 16 (112 jobs / 7 runs; `jobs_per_run` p50 16, p90 16) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
-| peak concurrent slots | | 11 (`runs_filtered.peak_concurrent_jobs`, spindle only; sampled jobs, a lower bound) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
-| wall critical path | | p50 53.4 min, max 144.0 min (`wall_min`) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
-| failure rate | | 3 of 7 completed runs = 0.429 (`failed_runs` / `completed_runs`) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
+| job-min/day | 132.8 (`runs_filtered.runner_min_per_day`; `exec_min.total` 929 / 7 days) | 143.6 (`runs_filtered.runner_min_per_day`; also `exec_min.total` 1005 / 7 days = 143.6) | before: 2026-12-13..2026-12-19 UTC; after: 2026-12-21..2026-12-27 UTC | ci-measure run 52314027511 (before), ci-measure run 52300299525 (after) |
+| jobs/run | 13 (91 jobs / 7 runs; `jobs_per_run` p50 13, p90 13) | 16 (112 jobs / 7 runs; `jobs_per_run` p50 16, p90 16) | before: 2026-12-13..2026-12-19 UTC; after: 2026-12-21..2026-12-27 UTC | ci-measure run 52314027511 (before), ci-measure run 52300299525 (after) |
+| peak concurrent slots | 10 (`runs_filtered.peak_concurrent_jobs`, spindle only; sampled jobs, a lower bound) | 11 (`runs_filtered.peak_concurrent_jobs`, spindle only; sampled jobs, a lower bound) | before: 2026-12-13..2026-12-19 UTC; after: 2026-12-21..2026-12-27 UTC | ci-measure run 52314027511 (before), ci-measure run 52300299525 (after) |
+| wall critical path | p50 54.5 min, max 172.2 min (`wall_min`) | p50 53.4 min, max 144.0 min (`wall_min`) | before: 2026-12-13..2026-12-19 UTC; after: 2026-12-21..2026-12-27 UTC | ci-measure run 52314027511 (before), ci-measure run 52300299525 (after) |
+| failure rate | 7 of 7 completed runs = 1.0 (`failed_runs` / `completed_runs`) | 3 of 7 completed runs = 0.429 (`failed_runs` / `completed_runs`) | before: 2026-12-13..2026-12-19 UTC; after: 2026-12-21..2026-12-27 UTC | ci-measure run 52314027511 (before), ci-measure run 52300299525 (after) |
 
-Source: `ci-measure.yml` dispatch (`scripts/measure.py --since 2026-12-21
---until 2026-12-27 --workflow-path .github/workflows/compliance.yml
---event schedule --max-runs-per-day 0`), run 52300299525, artifact
-`ci-measure` (90-day retention). Figures are transcribed to
-`data/summaries/spindle-1216-2026-12-28.json`; the raw artifact is not
-committed.
+Source: two `ci-measure.yml` dispatches with the same filters, artifact
+`ci-measure` (90-day retention):
 
-A schedule-only before window run with the same filters (for example
-`--since 2026-12-13 --until 2026-12-19`) was not taken, so the Before
-column has only the #29 figure of 143 job-min/day, which is unfiltered.
+- After: run 52300299525, `scripts/measure.py --since 2026-12-21
+  --until 2026-12-27 --workflow-path .github/workflows/compliance.yml
+  --event schedule --max-runs-per-day 0`.
+- Before: run 52314027511, `scripts/measure.py --since 2026-12-13
+  --until 2026-12-19 --workflow-path .github/workflows/compliance.yml
+  --event schedule --max-runs-per-day 0` (generated 2026-12-28T17:58Z).
+
+Figures are transcribed to `data/summaries/spindle-1216-2026-12-28.json`;
+the raw artifacts are not committed. Both windows passed the completeness
+checks: `runs_filtered.complete` true, `truncated_days` empty, headline
+`partial` false, no read errors, 7 runs sampled and 7 completed in each.
+
+The 143 job-min/day in the #29 baseline above is unfiltered (all events,
+all workflows of the repo), so it is not the Before value here. The
+filtered Before value is 132.8.
+
+The before runs were created between 09:25 and 23:26 UTC (2026-12-13..19),
+against the 02-08 UTC cron window they were scheduled in; that is the ~6h
+delivery lag noted under #29.
 
 Merge. spindle#1228 merged at 2026-12-20T12:27:42Z, merge commit
 `4b6e59d7970246f9b07b7db69e911905f7ef052d` (GitHub REST `pulls/1228`
@@ -679,32 +691,22 @@ The first after-window run was created 2026-12-21T19:24:45Z, 31 hours
 after the merge, so all 7 runs are post-merge. The after window excludes
 the merge day 2026-12-20, as in the hive v2-tests section below.
 
-Reading. The after job-min/day (143.6) is roughly equal to the 143
-baseline from #29; these numbers show no change in runner minutes. The
-report's `runs_skipped` is 0, but that is measure.py's fan-out counter
-(runs not sampled for the jobs API; 7 sampled, 7 fanned out, one per
-day). It does not count runs the #1228 gate skipped, so it says nothing
-about whether the gate fired. Queue wait over the 112 jobs was p50 0.1 /
-p90 22.1 / max 35.6 min. Without a matching before window, jobs/run,
-peak slots, wall time and failure rate have nothing to be compared with,
-and no saving is claimed. The before column stays open until the before
-window below is run.
-
-Collection of the before window. Run `ci-measure.yml` by
-`workflow_dispatch` with `since=2026-12-13`, `until=2026-12-19`,
-`workflow_path=.github/workflows/compliance.yml`, `event=schedule` and
-`max_runs_per_day=0` (the same filters as the after run; the merge day
-2026-12-20 is excluded). It runs
-`scripts/measure.py --since 2026-12-13 --until 2026-12-19 --workflow-path .github/workflows/compliance.yml --event schedule --max-runs-per-day 0`.
-Fill the Before cells from `repos.spindle.runs_filtered` of its
-`measure-summary.json`, the same fields as the After cells:
-`runner_min_per_day`, `jobs_per_run`, `peak_concurrent_jobs`, `wall_min`
-and `failed_runs` / `completed_runs`. Check `runs_filtered.complete` and
-`truncated_days` first. Copy the figures to
-`data/summaries/spindle-1216-2026-12-28.json` (`figures.before`,
-`window.before`) before the artifact's 90-day retention ends, and record
-the run id here. A before window has the cron at 02-08 UTC, so its runs
-are created with the ~6h delivery lag noted under #29.
+Reading. Job-min/day rose from 132.8 to 143.6 (+10.8, about 8%). Jobs
+per run rose from 13 to 16, and runs per day stayed at 1 in both windows,
+so the extra minutes track the extra jobs; this data does not show why
+jobs/run changed. Peak concurrent slots went from 10 to 11 (a lower bound
+in both windows, from sampled jobs). Wall critical path p50 is 54.5 min
+before and 53.4 min after, and the max is 172.2 min before and 144.0 min
+after; with 7 runs per window the max is a single run. Failure rate fell
+from 7 of 7 runs to 3 of 7. Queue wait over the jobs was p50 0.3 / p90
+58.2 / max 88.2 min before (91 jobs) and p50 0.1 / p90 22.1 / max 35.6 min
+after (112 jobs). The report's `runs_skipped` is 0 in both windows, but that
+is measure.py's fan-out counter (runs not sampled for the jobs API), not
+the #1228 gate, so it says nothing about whether the gate fired. The data
+show no reduction in runner minutes, slots or wall time after #1228. The
+lower failure rate and queue wait are observed differences between two
+7-run windows. This comparison does not show that #1228 caused them, and
+other changes merged between the windows were not ruled out.
 
 ### hive v2-tests schedule, before/after (tuna-os/hive#400, merged via hive#420)
 
