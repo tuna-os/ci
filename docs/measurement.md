@@ -314,11 +314,13 @@ The maintainer set the after window to 2026-12-22..2026-12-27, after the
 2026-12-21 move of light PR gates to hosted runners. The first after-window
 dispatch, run 52290914835, was cancelled with no result. The likely cause is
 the 60-minute job timeout on a 6-day uncapped window; this is not confirmed.
-The workflow now takes a `budget_minutes` input and has a 360-minute job
-timeout. The after numbers (per-job and `pull_request` concurrency peak,
-`peak_queued`, and `pull_request` queue-wait p50/p90 per repo) are still
-pending. Until they are recorded, there is no measured before/after
-conclusion.
+The workflow now takes an optional `budget_minutes` input (1-300); setting it
+raises the job timeout to 360 minutes, while the weekly schedule keeps the
+60-minute timeout and the script's 50-minute default budget. Dated windows
+are report-only and are not appended to `ci-measure-data`. The after numbers
+(per-job and `pull_request` concurrency peak, `peak_queued`, and
+`pull_request` queue-wait p50/p90 per repo) are still pending. Until they are
+recorded, there is no measured before/after conclusion.
 
 ### Serialization audit, top-8 repos
 

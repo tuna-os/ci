@@ -31,7 +31,7 @@ on:
         description: "Only runs of this event, e.g. schedule (report only, not appended to ci-measure-data)"
         required: false
       budget_minutes:
-        description: "Job fan-out time budget in minutes passed to measure.py --budget-minutes; default 50"
+        description: "Job fan-out time budget in minutes passed to measure.py --budget-minutes; empty uses 50. measure.py treats 0 as unlimited, but this workflow accepts only 1-300 so results publish before the 360-minute timeout"
         required: false
 permissions: {}
 concurrency:
@@ -40,7 +40,9 @@ concurrency:
 jobs:
   ci-measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    # The weekly schedule keeps the script's 50-minute budget and a 60-minute
+    # cap; only a dispatch that sets budget_minutes gets the long window.
+    timeout-minutes: ${{ inputs.budget_minutes != '' && 360 || 60 }}
     permissions:
       actions: read
       contents: write  # only for the ci-measure-data push step
@@ -67,7 +69,13 @@ jobs:
           [ -n "$REPOS" ] && args+=(--repos "$REPOS")
           [ -n "$WORKFLOW_PATH" ] && args+=(--workflow-path "$WORKFLOW_PATH")
           [ -n "$EVENT" ] && args+=(--event "$EVENT")
-          [ -n "$BUDGET" ] && args+=(--budget-minutes "$BUDGET")
+          if [ -n "$BUDGET" ]; then
+            case "$BUDGET" in
+              [1-9]|[1-9][0-9]|[1-2][0-9][0-9]|300) ;;
+              *) echo "::error::budget_minutes must be a whole number from 1 to 300 (0 is unlimited in measure.py and can lose the whole run to the job timeout)"; exit 1 ;;
+            esac
+            args+=(--budget-minutes "$BUDGET")
+          fi
           python3 -I -u scripts/measure.py "${args[@]}" --out measure-summary.json --markdown measure-summary.md --jsonl measure-line.jsonl >/dev/null || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "partial=true" >> "$GITHUB_OUTPUT"
@@ -101,9 +109,9 @@ jobs:
             cat serialization-audit.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Append to ci-measure-data branch
-        # Filtered runs are not the weekly org series, and a same-day dispatch
-        # would block the Monday run's summaries/<day>.json.
-        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != '' && inputs.workflow_path == '' && inputs.event == ''
+        # Filtered runs and dated windows are not the weekly org series, and a
+        # same-day dispatch would block the Monday run's summaries/<day>.json.
+        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != '' && inputs.workflow_path == '' && inputs.event == '' && inputs.since == ''
         run: |
           set -euo pipefail
           day=$(date -u +%F)
