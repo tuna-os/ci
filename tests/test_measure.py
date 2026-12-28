@@ -524,3 +524,86 @@ class FilteredRuns(unittest.TestCase):
         self.assertNotIn("filtered", s["note"])
         self.assertNotIn("Filtered runs", md)
         self.assertEqual(s["repos"]["a"]["jobs"], 7)
+
+
+def _jf(s, labels=None, group=None, conclusion="success"):
+    job = _job(s, s + 5, conclusion)
+    if labels is not None:
+        job["labels"] = labels
+    if group is not None:
+        job["runner_group_name"] = group
+    return job
+
+
+def _fields_runs():
+    base = {"name": "ci", "event": "pull_request",
+            "repository": {"full_name": "o/a"}}
+    return [dict(base, id=1, head_repository={"full_name": "x/a"}),
+            dict(base, id=2, head_repository={"full_name": "o/a"}),
+            dict(base, id=3)]
+
+
+def _fields_jobs():
+    return {1: [_jf(2, ["self-hosted", "linux"], "karnataka"),
+                _jf(4, ["linux", "self-hosted"], "karnataka")],
+            2: [_jf(6, [], None, "failure")],
+            3: [_jf(8, ["ubuntu-latest"], "GitHub Actions")]}
+
+
+class JobFields(unittest.TestCase):
+    def setUp(self):
+        s, self.md, rc = _run_main([], _fields_runs(), _fields_jobs())
+        self.assertEqual(rc, 0)
+        self.r = s["repos"]["a"]
+
+    def test_label_grouping_sorted_and_no_label(self):
+        self.assertEqual(self.r["label_wait_min"], {
+            "(none)": {"jobs": 1, "p50": 6.0, "p90": 6.0},
+            "linux,self-hosted": {"jobs": 2, "p50": 2.0, "p90": 4.0},
+            "ubuntu-latest": {"jobs": 1, "p50": 8.0, "p90": 8.0}})
+
+    def test_fork_internal_unknown(self):
+        self.assertEqual(self.r["fork_wait_min"], {
+            "fork": {"jobs": 2, "p50": 2.0, "p90": 4.0},
+            "internal": {"jobs": 1, "p50": 6.0, "p90": 6.0},
+            "unknown": {"jobs": 1, "p50": 8.0, "p90": 8.0}})
+
+    def test_runner_group_grouping(self):
+        self.assertEqual(self.r["runner_group_wait_min"], {
+            "(none)": {"jobs": 1, "p50": 6.0, "p90": 6.0},
+            "GitHub Actions": {"jobs": 1, "p50": 8.0, "p90": 8.0},
+            "karnataka": {"jobs": 2, "p50": 2.0, "p90": 4.0}})
+
+    def test_conclusion_counts(self):
+        self.assertEqual(self.r["conclusion_counts"],
+                         {"failure": 1, "success": 3})
+
+    def test_markdown_label_table(self):
+        self.assertIn("| repo | labels | jobs | wait p50 (min) | wait p90 (min) |",
+                      self.md)
+        self.assertIn("| a | linux,self-hosted | 2 | 2.0 | 4.0 |", self.md)
+
+    def test_jsonl_keeps_new_dicts_out(self):
+        import json, os, tempfile
+        s = {"repos": {"a": dict(self.r, jobs=4)}}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.jsonl")
+            m.append_jsonl(path, s)
+            line = json.loads(open(path).read())
+        for k in ("label_wait_min", "fork_wait_min", "runner_group_wait_min",
+                  "conclusion_counts"):
+            self.assertNotIn(k, line["repos"]["a"])
+        self.assertEqual(line["repos"]["a"]["jobs"], 4)
+
+    def test_old_fixture_keeps_existing_keys(self):
+        s, _, rc = _run_main([], _hive_runs(), _hive_jobs())
+        r = s["repos"]["a"]
+        for k in ("runs_sampled", "runs_fanned_out", "runs_skipped",
+                  "truncated_days", "jobs", "phantom_excluded", "queue_wait_min",
+                  "exec_min", "runner_minutes", "workflow_wait_min",
+                  "event_wait_min"):
+            self.assertIn(k, r)
+        self.assertEqual(r["jobs"], 7)
+        self.assertEqual(r["label_wait_min"]["(none)"]["jobs"], 7)
+        self.assertEqual(r["fork_wait_min"], {"unknown": r["fork_wait_min"]["unknown"]})
+        self.assertEqual(r["runner_group_wait_min"].keys(), {"(none)"})
