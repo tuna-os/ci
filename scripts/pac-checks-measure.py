@@ -24,8 +24,8 @@ Budget: --max-api-calls is shared out evenly. Before each repo, its share
 is (calls left) / (repos left), so unused calls roll over and no repo is
 skipped because an earlier one was large. A repo stops at its share and is
 reported as incomplete (`share_exhausted`). PR enumeration stops at half
-of the share so the rest goes to reading check runs; PRs left unscanned
-are counted in `prs_skipped`. Only the global call, time or rate-limit
+of the share so the rest goes to reading check runs (PR listing stops at
+a quarter); PRs left unscanned are counted in `prs_skipped`. Only the global call, time or rate-limit
 cap stops the run and lists later repos as not attempted.
 
 Limits: PR runs are a lower bound. A PR commit is read only when its
@@ -73,7 +73,13 @@ class Parser(argparse.ArgumentParser):
 
 
 class BudgetExhausted(Exception):
-    """The API call or wall-clock cap was reached."""
+    """The API call or wall-clock cap was reached.
+
+    `partial` holds the items a paged listing had read before the cap hit
+    (None when the error did not come from a listing).
+    """
+
+    partial = None
 
 
 class RepoShareExhausted(BudgetExhausted):
@@ -392,7 +398,11 @@ class Api:
         page = 1
         while True:
             sep = "&" if "?" in path else "?"
-            data = self.get(f"{path}{sep}per_page={PER_PAGE}&page={page}")
+            try:
+                data = self.get(f"{path}{sep}per_page={PER_PAGE}&page={page}")
+            except BudgetExhausted as err:
+                err.partial = items
+                raise
             if key:
                 if not isinstance(data, dict):
                     raise ReadError(f"gh api {path}: expected an object")
@@ -413,14 +423,22 @@ class Api:
                 f"&since={since}&until={until}")
         return self.pages(path)
 
-    def list_pulls(self, org, repo, start):
-        """Recent PRs, newest update first; stop once a page predates start."""
+    def list_pulls(self, org, repo, start, max_pages=None):
+        """Recent PRs, newest update first; stop once a page predates start.
+
+        A cap hit (or `max_pages` reached before the list ends) raises
+        BudgetExhausted with the PRs read so far in `.partial`.
+        """
         pulls = []
         page = 1
         while True:
-            data = self.get(
-                f"repos/{org}/{repo}/pulls?state=all&sort=updated&direction=desc"
-                f"&per_page={PER_PAGE}&page={page}")
+            try:
+                data = self.get(
+                    f"repos/{org}/{repo}/pulls?state=all&sort=updated"
+                    f"&direction=desc&per_page={PER_PAGE}&page={page}")
+            except BudgetExhausted as err:
+                err.partial = pulls
+                raise
             if not isinstance(data, list):
                 raise ReadError(f"gh api pulls for {org}/{repo}: expected a list")
             pulls.extend(data)
@@ -429,6 +447,12 @@ class Api:
             oldest = parse_time(data[-1].get("updated_at"))
             if oldest is not None and oldest < start:
                 return pulls
+            if max_pages is not None and page >= max_pages:
+                err = RepoShareExhausted(
+                    f"PR listing stopped after {page} pages (a quarter of "
+                    "the repo share)")
+                err.partial = pulls
+                raise err
             page += 1
 
     def pr_commits(self, org, repo, number):
@@ -449,9 +473,10 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
     A later failure keeps what was collected: an unreadable PR or commit is
     recorded in info["read_errors"], and an exhausted API/time cap in
     info["budget_exhausted"] (`share_exhausted` when it was this repo's
-    share). A cap hit while listing PRs does not skip the SHA phase: the
-    SHAs known so far are still read. PR scanning stops at half the repo
-    share, leaving the rest for check runs.
+    share). A cap hit while listing commits or PRs keeps what the listing
+    read so far and the SHA phase still runs with the budget left. PR
+    listing stops at a quarter of the repo share and PR scanning at half,
+    leaving the rest for check runs.
     """
     info = {
         "default_branch": None,
@@ -469,9 +494,13 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
     }
 
     def note_budget(err):
-        if info["budget_exhausted"] is None:
+        # The first error wins, except that a global cap outranks a share
+        # hit: it must stop the run, not just this repo.
+        share = isinstance(err, RepoShareExhausted)
+        if info["budget_exhausted"] is None or (
+                info["share_exhausted"] and not share):
             info["budget_exhausted"] = str(err)
-            info["share_exhausted"] = isinstance(err, RepoShareExhausted)
+            info["share_exhausted"] = share
 
     checks = []
     seen_checks = set()
@@ -479,9 +508,19 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
         meta = api.get(f"repos/{org}/{repo}")
         branch = meta.get("default_branch") or "main"
         info["default_branch"] = branch
-        commits = api.list_commits(org, repo, branch, start, end)
+        try:
+            commits = api.list_commits(org, repo, branch, start, end)
+        except BudgetExhausted as err:
+            note_budget(err)
+            commits = err.partial or []
         info["commits_listed"] = len(commits)
-        pulls = api.list_pulls(org, repo, start)
+        pr_pages = (max(1, api.repo_limit // 4)
+                    if api.repo_limit is not None else None)
+        try:
+            pulls = api.list_pulls(org, repo, start, max_pages=pr_pages)
+        except BudgetExhausted as err:
+            note_budget(err)
+            pulls = err.partial or []
         default_shas = commits_in_window(commits, start, end)
         pr_shas = []
         # PRs updated in the window first: later-updated ones are scanned

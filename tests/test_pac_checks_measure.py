@@ -240,7 +240,7 @@ class FakeRepoApi:
 
     def __init__(self, commits=(), pulls=(), pr_commits=None, runs=None,
                  fail_pr=(), fail_sha=(), budget_after_sha=None, fail_meta=False,
-                 budget_pr=(), repo_limit=None):
+                 budget_pr=(), repo_limit=None, list_budget=()):
         self.commits, self.pulls = list(commits), list(pulls)
         self.pr_commits_map = pr_commits or {}
         self.runs = runs or {}
@@ -249,6 +249,8 @@ class FakeRepoApi:
         self.fail_meta = fail_meta
         self.budget_pr = set(budget_pr)
         self.repo_limit = repo_limit
+        self.list_budget = set(list_budget)
+        self.pr_pages = None
         self.calls = 0
         self.checked = []
 
@@ -262,9 +264,18 @@ class FakeRepoApi:
         return {"default_branch": "main"}
 
     def list_commits(self, org, repo, branch, start, end):
+        if "commits" in self.list_budget:
+            err = pm.BudgetExhausted("API call cap reached (1)")
+            err.partial = self.commits
+            raise err
         return self.commits
 
-    def list_pulls(self, org, repo, start):
+    def list_pulls(self, org, repo, start, max_pages=None):
+        self.pr_pages = max_pages
+        if "pulls" in self.list_budget:
+            err = pm.BudgetExhausted("API call cap reached (1)")
+            err.partial = self.pulls[:1]
+            raise err
         return self.pulls
 
     def pr_commits(self, org, repo, number):
@@ -382,6 +393,53 @@ class CollectRepo(unittest.TestCase):
         self.assertEqual(sorted(api.checked), ["h1", "h2", "m1", "p1"])
         self.assertEqual((info["shas_to_check"], info["shas_checked"], info["check_runs"]),
                          (4, 4, 4))
+        self.assertIn("API call cap", info["budget_exhausted"])
+        self.assertFalse(info["share_exhausted"])
+
+    def test_budget_exhausted_listing_prs_still_checks_the_default_branch_shas(self):
+        api = FakeRepoApi(
+            commits=[commit("m1", "2026-12-21T01:00:00Z")],
+            pulls=[pull(1, "2026-12-21T09:00:00Z", "h1"),
+                   pull(2, "2026-12-21T09:00:00Z", "h2")],
+            runs={"m1": [pac(1)]}, list_budget={"pulls"})
+        info = self.collect(api)["info"]
+        self.assertIn("m1", api.checked)
+        self.assertIn("h1", api.checked)  # the PRs listed before the cap hit
+        self.assertEqual((info["commits_listed"], info["shas_checked"],
+                          info["check_runs"]), (1, 2, 1))
+        self.assertIn("API call cap", info["budget_exhausted"])
+
+    def test_budget_exhausted_listing_commits_keeps_the_partial_list(self):
+        api = FakeRepoApi(
+            commits=[commit("m1", "2026-12-21T01:00:00Z")],
+            pulls=[pull(1, "2026-12-21T09:00:00Z", "h1")],
+            runs={"m1": [pac(1)], "h1": [pac(2)]}, list_budget={"commits"})
+        info = self.collect(api)["info"]
+        self.assertEqual(sorted(api.checked), ["h1", "m1"])
+        self.assertEqual((info["commits_listed"], info["check_runs"]), (1, 2))
+        self.assertIn("API call cap", info["budget_exhausted"])
+
+    def test_pr_listing_is_bounded_to_a_quarter_of_the_share(self):
+        api = FakeRepoApi(repo_limit=9)
+        self.collect(api)
+        self.assertEqual(api.pr_pages, 2)
+        api = FakeRepoApi(repo_limit=2)
+        self.collect(api)
+        self.assertEqual(api.pr_pages, 1)
+        api = FakeRepoApi()
+        self.collect(api)
+        self.assertIsNone(api.pr_pages)
+
+    def test_global_cap_outranks_an_earlier_share_hit(self):
+        class Api(FakeRepoApi):
+            def list_pulls(self, org, repo, start, max_pages=None):
+                err = pm.RepoShareExhausted("PR listing stopped")
+                err.partial = []
+                raise err
+
+            def check_runs(self, org, repo, sha):
+                raise pm.BudgetExhausted("API call cap reached (1)")
+        info = self.collect(Api(commits=[commit("m1", "2026-12-21T01:00:00Z")]))["info"]
         self.assertIn("API call cap", info["budget_exhausted"])
         self.assertFalse(info["share_exhausted"])
 
@@ -583,6 +641,64 @@ class RateLimit(unittest.TestCase):
         self.assertEqual(report["partial_reason"], "API/time cap")
         self.assertEqual(report["repos"]["a"]["info"]["read_errors"], [])
         self.assertIn("rate limit", report["repos"]["a"]["info"]["budget_exhausted"])
+
+
+class ListingCapHit(unittest.TestCase):
+    def test_pages_keeps_the_pages_read_before_a_cap_hit(self):
+        full = [{"n": i} for i in range(pm.PER_PAGE)]
+        api = pm.Api()
+        with mock.patch.object(api, "get", side_effect=[
+                full, pm.BudgetExhausted("API call cap reached (1)")]):
+            with self.assertRaises(pm.BudgetExhausted) as cm:
+                api.pages("repos/o/r/commits")
+        self.assertEqual(cm.exception.partial, full)
+
+    def test_list_pulls_keeps_the_pages_read_before_a_cap_hit(self):
+        full = [pull(i, "2026-12-21T01:00:00Z", f"s{i}") for i in range(pm.PER_PAGE)]
+        api = pm.Api()
+        with mock.patch.object(api, "get", side_effect=[
+                full, pm.BudgetExhausted("API call cap reached (1)")]):
+            with self.assertRaises(pm.BudgetExhausted) as cm:
+                api.list_pulls("o", "r", START)
+        self.assertEqual(cm.exception.partial, full)
+
+    def test_list_pulls_stops_at_max_pages_with_the_partial_list(self):
+        full = [pull(i, "2026-12-21T01:00:00Z", f"s{i}") for i in range(pm.PER_PAGE)]
+        api = PagedApi([full, full, full])
+        with self.assertRaises(pm.RepoShareExhausted) as cm:
+            api.list_pulls("o", "r", START, max_pages=2)
+        self.assertEqual(len(cm.exception.partial), 2 * pm.PER_PAGE)
+        self.assertEqual(len(api.paths), 2)
+
+    def test_pr_heavy_repo_still_reads_check_runs_with_the_real_api(self):
+        """100 PRs per page, all newer than the window start, share of 8."""
+        paths = []
+
+        def fake_gh(args, **kw):
+            path = args[2]
+            paths.append(path)
+            if re.fullmatch(r"repos/[^/]+/[^/?]+", path):
+                body = {"default_branch": "main"}
+            elif "/check-runs" in path:
+                body = {"check_runs": []}
+            elif "/pulls?" in path:
+                page = int(re.search(r"page=(\d+)", path).group(1))
+                body = [pull(page * 1000 + i, "2026-12-21T09:00:00Z",
+                             f"h{page}-{i}") for i in range(pm.PER_PAGE)]
+            elif "/commits?" in path:
+                body = [commit("m1", "2026-12-21T01:00:00Z")]
+            else:
+                body = []
+            return mock.Mock(returncode=0, stdout=json.dumps(body), stderr="")
+
+        with mock.patch.object(pm.subprocess, "run", side_effect=fake_gh):
+            api = pm.Api(max_calls=100)
+            api.begin_repo(8)
+            info = pm.collect_repo(api, "o", "r", START, END, 400)["info"]
+        self.assertEqual(sum("/pulls?" in p for p in paths), 2)
+        self.assertGreater(info["shas_checked"], 0)
+        self.assertTrue(any("/commits/m1/check-runs" in p for p in paths))
+        self.assertTrue(info["share_exhausted"])
 
 
 class RepoShare(unittest.TestCase):

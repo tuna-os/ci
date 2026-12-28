@@ -1247,9 +1247,12 @@ Method and limits:
   divided by the repos left, so unused calls roll over and every repo is
   attempted. A repo that reaches its share is marked `share_exhausted`.
   PR scanning stops at half of the share (PRs updated in the window first;
-  the count left is `prs_skipped`) so the rest goes to check runs. If the
-  call cap is hit while PRs are being listed, the SHAs already known are
-  still read. A `gh` error whose stderr says "rate limit" (any case)
+  the count left is `prs_skipped`) so the rest goes to check runs. PR
+  listing stops at a quarter of the share. If a cap is hit while commits
+  or PRs are being listed, the pages read so far are kept and the SHAs
+  known are still read with the budget left (a global cap or rate limit
+  still stops later calls, so the repo may end with few or no check
+  runs; it is then flagged in `budget_exhausted`). A `gh` error whose stderr says "rate limit" (any case)
   stops the whole run as an exhausted budget: the repo keeps what it
   collected and later repos are listed as not attempted. When repos are
   missing, the aggregate totals cover only `aggregate_repos` (the repos

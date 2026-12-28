@@ -92,8 +92,9 @@ Method and limits (full text in
   900 because `github.token` allows 1,000 requests/hour. The calls are
   shared evenly across repos (calls left divided by repos left), so every
   repo is attempted; a repo at its share is flagged `share_exhausted` and
-  PR scanning stops at half the share. A budget hit while listing PRs still
-  reads the SHAs known so far. A rate-limit error stops the run and lists
+  PR listing stops at a quarter of the share and PR scanning at half. A
+  budget hit while listing commits or PRs keeps the pages read so far and
+  still reads the SHAs known. A rate-limit error stops the run and lists
   later repos as not attempted; the aggregate then names the repos it
   covers. The `repos` and `time_budget_min` dispatch inputs allow one run
   per repo.
