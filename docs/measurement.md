@@ -643,16 +643,36 @@ Change under test: [tuna-os/spindle#1228](https://github.com/tuna-os/spindle/pul
 gated the nightly compliance run on a prior successful scheduled run of
 the same SHA and moved its cron to 09:41 UTC, out of the 02-08 UTC
 window. Tracking: [tuna-os/spindle#1216](https://github.com/tuna-os/spindle/issues/1216).
-Blank cells are pending, needs 7 days after spindle#1228 merged; no
-figures are estimated.
+Blank cells are not measured; no figures are estimated. Every After cell
+is copied from `measure-summary.json` of the run named under the table.
 
-| Metric | Before | After | Date range | Source command |
+| Metric | Before | After | Date range | Source |
 |---|---|---|---|---|
-| job-min/day | 143 (from #29 above) | pending, needs 7 days after spindle#1228 merged | before: see #29; after: TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
-| jobs/run | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
-| peak concurrent slots | | pending, needs 7 days after spindle#1228 merged | TBD | `scripts/slot-budget.py --repos spindle --days 7 --json` |
-| wall critical path | | pending, needs 7 days after spindle#1228 merged | TBD | `gh run list` query below (no repo script computes this yet) |
-| failure rate | | pending, needs 7 days after spindle#1228 merged | TBD | `gh run list` query below (no repo script computes this yet) |
+| job-min/day | 143 (from #29 above, unfiltered) | 143.6 (`runs_filtered.runner_min_per_day`; also `exec_min.total` 1005 / 7 days = 143.6) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
+| jobs/run | | 16 (112 jobs / 7 runs; `jobs_per_run` p50 16, p90 16) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
+| peak concurrent slots | | 11 (`runs_filtered.peak_concurrent_jobs`, spindle only; sampled jobs, a lower bound) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
+| wall critical path | | p50 53.4 min, max 144.0 min (`wall_min`) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
+| failure rate | | 3 of 7 completed runs = 0.429 (`failed_runs` / `completed_runs`) | after: 2026-12-21..2026-12-27 UTC | ci-measure run 52300299525 |
+
+Source: `ci-measure.yml` dispatch (`scripts/measure.py --since 2026-12-21
+--until 2026-12-27 --workflow-path .github/workflows/compliance.yml
+--event schedule --max-runs-per-day 0`), run 52300299525, artifact
+`ci-measure` (90-day retention). Figures are transcribed to
+`data/summaries/spindle-1216-2026-12-28.json`; the raw artifact is not
+committed.
+
+A schedule-only before window run with the same filters (for example
+`--since 2026-12-13 --until 2026-12-19`) was not taken, so the Before
+column has only the #29 figure of 143 job-min/day, which is unfiltered.
+
+Reading. The after job-min/day (143.6) is roughly equal to the 143
+baseline from #29; these numbers show no change in runner minutes. The
+report has `runs_skipped` 0 (7 runs sampled, 7 fanned out, one per day).
+Queue wait over the 112 jobs was p50 0.1 / p90 22.1 / max 35.6 min. The
+merge date of spindle#1228 was not re-checked here, and the 7 runs were
+scheduled ones in 2026-12-21..2026-12-27 only. Without a matching before
+window, jobs/run, peak slots, wall time and failure rate have nothing to
+be compared with, and no saving is claimed.
 
 Collection. The first three rows come from `scripts/slot-budget.py`; its
 `--days N` counts back from now and it has no start/end flag, so each
