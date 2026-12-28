@@ -46,16 +46,20 @@ jobs:
           rc=0
           python3 -I -u scripts/pac-checks-measure.py "${args[@]}" >/dev/null || rc=$?
           # Exit codes: 0 complete, 2 partial results (report written),
-          # 1 no repo could be read, 64 bad arguments (nothing written).
+          # also when no repo could be read (repos_read 0), 64 bad arguments.
           if [ -s pac-checks-measure.md ]; then
             cat pac-checks-measure.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          read_ok=0
           if [ "$rc" -eq 2 ] && [ -s pac-checks-measure.json ]; then
+            read_ok=$(python3 -I -c 'import json; print(json.load(open("pac-checks-measure.json")).get("repos_read", 0))')
+          fi
+          if [ "$read_ok" -gt 0 ]; then
             echo "::warning::konflux-measure: some repos or commits could not be read, or a cap was reached; results are partial"
             exit 0
           fi
           if [ "$rc" -ne 0 ]; then
-            echo "::error::konflux-measure: exit $rc; no usable measurement (1 = no repo readable, 64 = bad inputs)"
+            echo "::error::konflux-measure: exit $rc; no usable measurement (2 with no repo readable, 64 = bad inputs)"
           fi
           exit "$rc"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

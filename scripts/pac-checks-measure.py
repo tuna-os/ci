@@ -16,9 +16,9 @@ Requires `gh` authenticated (read-only). Stdlib only; parsing lives in
 pure functions (see tests/test_pac_checks_measure.py).
 
 Exit codes: 0 complete; 2 partial results (a repo or commit could not be
-read, or the API/time/SHA cap was hit; JSON and Markdown are still
-written); 1 no repo could be read at all (not a measurement); 64 bad
-arguments (nothing written).
+read, including when no repo could be read, or the API/time/SHA cap was
+hit; JSON and Markdown are still written); 64 bad arguments (nothing
+written).
 
 Limits: PR runs are a lower bound. A PR commit is read only when its
 committer date is in the window (or its current head was updated in it),
@@ -38,15 +38,9 @@ DEFAULT_REPOS = ("cluster,gtk-office-suite,hive-lite,installer,spindle,"
 PAC_PREFIX = "Pipelines as Code CI /"
 PAC_APP_NAMES = {"pipelines as code"}
 PAC_APP_SLUGS = {"pipelines-as-code"}
-# PaC/Tekton timeout wording: the PipelineRun reason is PipelineRunTimeout and
-# the message reads 'PipelineRun "x" failed to finish within "1h0m0s"'. A bare
-# 'timeout' is not matched: summaries can state the configured timeout or
-# quote a build log ('connection timeout').
-TIMEOUT_RE = re.compile(
-    r"PipelineRunTimeout|exceeded (?:its |the )?timeout|failed to finish within",
-    re.I)
+# Timeout wording per the maintainer's ruling on #67 (case-insensitive).
+TIMEOUT_RE = re.compile(r"timeout|timed out|PipelineRunTimeout", re.I)
 PER_PAGE = 100
-EXIT_NO_DATA = 1
 EXIT_PARTIAL = 2
 EXIT_USAGE = 64
 
@@ -616,7 +610,7 @@ def main(argv=None):
     if readable == 0:
         print("pac-checks-measure: no repo could be read; this is not a "
               "measurement", file=sys.stderr)
-        return EXIT_NO_DATA
+        return EXIT_PARTIAL
     if errors:
         print(f"pac-checks-measure: {summary['partial_reason']}; "
               "results are partial", file=sys.stderr)
