@@ -60,7 +60,10 @@ Manifests live in tuna-os/cluster, not here.
   Kueue-held (PipelineRunPending) runs stay compatible on PaC upgrades.
   Not done as a standing check.
 - Is 16 the right cap? It is the research starting value; tune from the
-  after-numbers.
+  after-numbers. First after-numbers
+  (2026-12-28, partial) are in
+  [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67):
+  0% timeouts, peak check-run overlap 5. The cap is unchanged.
 - Switch-on rollout (cluster#15) and rollback rule: remove the label;
   never clear `spec.status` by hand (Kueue cancels such runs).
 - k3s/etcd restarts on karnataka (about hourly under load) may ease
@@ -70,12 +73,16 @@ Manifests live in tuna-os/cluster, not here.
 
 Baseline and follow-up metrics: timeout share of finished runs
 (target <5%), succeeded share, median/p90 duration, concurrent running.
-Baseline row is in [../measurement.md](../measurement.md). The follow-up
-row stays empty until a dispatch of
-[`konflux-measure.yml`](../../.github/workflows/konflux-measure.yml) runs
-[`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py) for
-before 2026-12-18..2026-12-20 and after 2026-12-21..2026-12-27 (or the
-whole period with `--split 2026-12-21T00:00:00Z`).
+Baseline and after rows are in [../measurement.md](../measurement.md).
+The after window (2026-12-21..2026-12-27) was measured on 2026-12-28 from
+[run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366):
+timeout share 0/176 = 0% (below the 5% target), succeeded share 175/176 =
+99.4%. The data is partial (`partial_reason` "per-repo API share"; PR-run
+counts are lower bounds; PaC check runs, not cluster PipelineRun counts).
+For fuller per-repo numbers, dispatch
+[`konflux-measure.yml`](../../.github/workflows/konflux-measure.yml) (it runs
+[`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py))
+with the `repos` input, one or two repos per run.
 
 Method and limits (full text in
 [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)):
