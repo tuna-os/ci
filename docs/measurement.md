@@ -679,9 +679,14 @@ The 143 job-min/day in the #29 baseline above is unfiltered (all events,
 all workflows of the repo), so it is not the Before value here. The
 filtered Before value is 132.8.
 
-The before runs were created between 09:25 and 23:26 UTC (2026-12-13..19),
-against the 02-08 UTC cron window they were scheduled in; that is the ~6h
-delivery lag noted under #29.
+The before runs were scheduled in the 02-08 UTC cron window: the
+before-window `compliance.yml` cron was `23 3 * * *` (03:23 UTC). They were
+created later than that, by a delivery lag that was not uniform. Measured
+from 03:23 UTC on each date to the run's `created_at`, the lag was 14.6 h
+(2026-12-13), 16.3 h (12-14), 20.1 h (12-15), 11.2 h (12-16), 6.7 h
+(12-17), 6.5 h (12-18) and 6.0 h (12-19). Only the last three runs fit the
+~6h delivery lag noted under #29. The first four were created 11.2 to
+20.1 h after the cron, between 14:35 and 23:26 UTC.
 
 Merge. spindle#1228 merged at 2026-12-20T12:27:42Z, merge commit
 `4b6e59d7970246f9b07b7db69e911905f7ef052d` (GitHub REST `pulls/1228`
