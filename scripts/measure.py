@@ -80,6 +80,73 @@ def window_days(since=None, until=None, days=7, now=None):
     first = now - timedelta(days=days - 1)
     return [(first + timedelta(days=i)).date().isoformat() for i in range(days)]
 
+def filter_runs(runs, workflow_path=None, event=None):
+    """Keep runs whose `path` equals workflow_path and `event` equals event.
+
+    A filter left as None is not applied, so with neither set the list is
+    returned unchanged.
+    """
+    return [r for r in runs
+            if (not workflow_path or r.get("path") == workflow_path)
+            and (not event or r.get("event") == event)]
+
+def run_record(run, jobs):
+    """Per-run record from a run and its API jobs.
+
+    Counts only jobs that ran (start and end stamped, not skipped).
+    runner_min = sum(completed - started); wall_min = first job start to
+    last job end (None when no job ran).
+    """
+    ran = []
+    for job in jobs:
+        s, e = parse(job.get("started_at")), parse(job.get("completed_at"))
+        if s and e and e >= s and job.get("conclusion") != "skipped":
+            ran.append({"created_at": job.get("created_at"),
+                        "started_at": job["started_at"],
+                        "completed_at": job["completed_at"]})
+    starts = [parse(x["started_at"]) for x in ran]
+    ends = [parse(x["completed_at"]) for x in ran]
+    return {"id": run.get("id"), "created_at": run.get("created_at"),
+            "conclusion": run.get("conclusion"), "jobs": len(ran),
+            "runner_min": round(sum((e - s).total_seconds() / 60
+                                    for s, e in zip(starts, ends)), 1),
+            "wall_min": (round((max(ends) - min(starts)).total_seconds() / 60, 1)
+                         if ran else None)}, ran
+
+def filtered_block(listed, records, jobs, ndays, interval_min=60, cap=180):
+    """summary['runs_filtered'] for one repo.
+
+    listed: every run that matched the filter (from the run list, before the fan-out cap); records/jobs: run_record() results for the runs that were
+    fanned out to the jobs API; ndays: UTC days in the window.
+
+    Run counts (runs, runs_per_day, runs_by_day) and the failure rate come
+    from `listed`, so the fan-out cap and the time budget do not change them.
+    Job-derived figures (jobs/run, runner-min/day, wall, peak) cover only the
+    sampled runs; `complete` is false when some listed runs were not sampled
+    and then runner_min_per_day is a lower bound.
+    """
+    by_day = {}
+    for r in listed:
+        day = (r.get("created_at") or "?")[:10]
+        by_day[day] = by_day.get(day, 0) + 1
+    walls = [r["wall_min"] for r in records if r["wall_min"] is not None]
+    done = [r for r in listed if r.get("conclusion")]
+    failed = sum(1 for r in done if r["conclusion"] == "failure")
+    series = concurrency_series(jobs, interval_min, cap)
+    n = max(ndays, 1)
+    return {"runs": len(listed), "runs_sampled": len(records),
+            "complete": len(records) == len(listed), "window_days": ndays,
+            "runs_per_day": round(len(listed) / n, 2),
+            "runs_by_day": dict(sorted(by_day.items())),
+            "jobs_per_run": {"p50": pct([r["jobs"] for r in records], 50),
+                             "p90": pct([r["jobs"] for r in records], 90)},
+            "runner_min_per_day": round(sum(r["runner_min"] for r in records) / n, 1),
+            "wall_min": {"p50": pct(walls, 50), "max": max(walls) if walls else None},
+            "completed_runs": len(done), "failed_runs": failed,
+            "failure_rate": round(failed / len(done), 3) if done else None,
+            "peak_concurrent_jobs": max((x["peak"] for x in series), default=0),
+            "records": records}
+
 def fanout_runs(runs, max_runs):
     """Split runs into (fanned_out, skipped) under the per-day cap (0 = no cap)."""
     if max_runs and max_runs > 0:
@@ -201,6 +268,31 @@ def markdown(summary):
         for event, w in sorted(r.get("event_wait_min", {}).items()):
             lines.append(f"| {repo} | {event} | {w.get('jobs', 0)} | "
                          f"{w.get('p50')} | {w.get('p90')} |")
+    filtered = {repo: r["runs_filtered"] for repo, r in summary.get("repos", {}).items()
+                if r.get("runs_filtered")}
+    if filtered:
+        f = summary.get("filters", {})
+        lines += ["", f"### Filtered runs (workflow path: {f.get('workflow_path') or 'any'}, "
+                  f"event: {f.get('event') or 'any'})", "",
+                  "| repo | runs listed | runs sampled | runs/day | jobs/run p50/p90 "
+                  "| runner-min/day | wall p50/max (min) | failure rate "
+                  "| peak concurrent jobs |",
+                  "|---|---:|---:|---:|---|---:|---|---:|---:|"]
+        for repo, b in filtered.items():
+            lines.append(f"| {repo} | {b['runs']} | {b['runs_sampled']} "
+                         f"| {b['runs_per_day']} "
+                         f"| {mm(b['jobs_per_run'], ('p50', 'p90'))} "
+                         f"| {b['runner_min_per_day']} "
+                         f"| {mm(b['wall_min'], ('p50', 'max'))} "
+                         f"| {b['failure_rate']} ({b['failed_runs']}/{b['completed_runs']}) "
+                         f"| {b['peak_concurrent_jobs']} |")
+        for repo, b in filtered.items():
+            if not b["complete"]:
+                lines.append(f"\n**{repo}: only {b['runs_sampled']} of {b['runs']} "
+                             "listed runs were fanned out to jobs (fan-out cap or time "
+                             "budget).** runs/day and failure rate use all listed runs; "
+                             "jobs/run, runner-min/day, wall and peak cover the sampled "
+                             "runs only (lower bounds). Use `max_runs_per_day=0`.")
     c = summary.get("concurrency", {})
     lines += ["", f"Peak concurrency: **{c.get('peak', 0)}** of cap {c.get('cap')} "
               f"({c.get('intervals_over_cap', 0)} intervals over cap). "
@@ -245,6 +337,11 @@ def main():
                     help="last UTC date, inclusive (default today when --since set)")
     ap.add_argument("--max-runs-per-day", type=int, default=40,
                     help="job fan-out cap per repo per day; 0 = no cap")
+    ap.add_argument("--workflow-path", default=None, metavar="PATH",
+                    help="only runs whose path equals PATH, e.g. "
+                         ".github/workflows/v2-tests.yml; adds runs_filtered")
+    ap.add_argument("--event", default=None,
+                    help="only runs of this event, e.g. schedule; adds runs_filtered")
     ap.add_argument("--out", default=None)
     ap.add_argument("--markdown", default=None,
                     help="also write a markdown report to this path")
@@ -275,6 +372,11 @@ def main():
                "note": f"window {window}; job fan-out cap: {cap_txt}; wait=started-created, exec=completed-started, minutes",
                "headline": {},
                "repos": {}}
+    filtering = bool(a.workflow_path or a.event)
+    if filtering:
+        summary["filters"] = {"workflow_path": a.workflow_path, "event": a.event}
+        summary["note"] += (f"; runs filtered to path={a.workflow_path or 'any'} "
+                            f"event={a.event or 'any'}")
     alljobs = []
     for repo in a.repos.split(","):
         waits, execs, njobs, nruns, phantom = [], [], 0, 0, 0
@@ -283,11 +385,15 @@ def main():
         wf_waits = {}
         event_waits = {}
         truncated_days = []
+        frecords, fjobs, flisted = [], [], []
         # slice by day (hourly when capped) to stay under 1,000-run cap per query
         for day in days:
             runs, trunc = list_day_runs(gh, a.org, repo, day)
             truncated_days += trunc
+            runs = filter_runs(runs, a.workflow_path, a.event)
             nruns += len(runs)
+            if filtering:
+                flisted += runs
             todo, skip = fanout_runs(runs, a.max_runs_per_day)
             skipped += len(skip)
             day_fanned = 0
@@ -299,27 +405,32 @@ def main():
                     break
                 fanned += 1
                 day_fanned += 1
-                for page in gh(f"repos/{a.org}/{repo}/actions/runs/{run['id']}/jobs?per_page=100"):
-                    for job in page.get("jobs", []):
-                        c, s, e = (parse(job.get("created_at")),
-                                   parse(job.get("started_at")),
-                                   parse(job.get("completed_at")))
-                        if c and s and e and s >= c and e >= s:
-                            wait_min = (s - c).total_seconds() / 60
-                            if wait_min > a.phantom_hours * 60:
-                                phantom += 1
-                                continue
-                            event = run.get("event") or "?"
-                            waits.append(wait_min)
-                            wf_waits.setdefault(run.get("name") or "?", []).append(wait_min)
-                            event_waits.setdefault(event, []).append(wait_min)
-                            execs.append((e - s).total_seconds() / 60)
-                            njobs += 1
-                            rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
-                                          "event": event,
-                                          "created_at": job["created_at"],
-                                          "started_at": job["started_at"],
-                                          "completed_at": job["completed_at"]})
+                pages = gh(f"repos/{a.org}/{repo}/actions/runs/{run['id']}/jobs?per_page=100")
+                run_jobs = [job for page in pages for job in page.get("jobs", [])]
+                if filtering:
+                    rec, ran = run_record(run, run_jobs)
+                    frecords.append(rec)
+                    fjobs += ran
+                for job in run_jobs:
+                    c, s, e = (parse(job.get("created_at")),
+                               parse(job.get("started_at")),
+                               parse(job.get("completed_at")))
+                    if c and s and e and s >= c and e >= s:
+                        wait_min = (s - c).total_seconds() / 60
+                        if wait_min > a.phantom_hours * 60:
+                            phantom += 1
+                            continue
+                        event = run.get("event") or "?"
+                        waits.append(wait_min)
+                        wf_waits.setdefault(run.get("name") or "?", []).append(wait_min)
+                        event_waits.setdefault(event, []).append(wait_min)
+                        execs.append((e - s).total_seconds() / 60)
+                        njobs += 1
+                        rjobs.append({"repo": repo, "workflow": run.get("name") or "?",
+                                      "event": event,
+                                      "created_at": job["created_at"],
+                                      "started_at": job["started_at"],
+                                      "completed_at": job["completed_at"]})
             print(f"{repo} {day}: listed={len(runs)} fanned_out={day_fanned} "
                   f"elapsed={(time.monotonic() - t0) / 60:.1f}min", file=sys.stderr)
         summary["repos"][repo] = {
@@ -337,6 +448,9 @@ def main():
                                        "p90": pct(v, 90)}
                                for event, v in sorted(event_waits.items())},
         }
+        if filtering:
+            summary["repos"][repo]["runs_filtered"] = filtered_block(
+                flisted, frecords, fjobs, len(days), a.interval_min, a.cap)
         alljobs += rjobs
         print(repo, summary["repos"][repo], file=sys.stderr)
     series = concurrency_series(alljobs, a.interval_min, a.cap)

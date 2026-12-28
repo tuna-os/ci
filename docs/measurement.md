@@ -575,6 +575,105 @@ window must be captured while it is current:
 
 Record the dates, the merge SHA and the exact commands used here.
 
+### hive v2-tests schedule, before/after (tuna-os/hive#400, merged via hive#420)
+
+Change under test: [tuna-os/hive#400](https://github.com/tuna-os/hive/issues/400)
+moved `v2-tests.yml` from hourly to `'13 */6 * * *'`, keyed
+schedule/workflow_dispatch concurrency on `github.ref` with
+`cancel-in-progress: false`, and added a schedule-only gate that skips
+only when a push run already succeeded on the same SHA. It merged via
+hive#420 around 2026-12-20. Tracking: ci#102. The #29 baseline above
+(~500 job-min/day intended vs 85 actual) is the unfiltered figure; the
+table below is schedule-only.
+
+Windows (UTC, inclusive): before = 2026-12-13..2026-12-19, after =
+2026-12-21..2026-12-27. The merge day 2026-12-20 is excluded. Do not
+read the after window before 2026-12-28. All cells are **pending**; no
+figures are estimated.
+
+| Metric | Before (12-13..12-19) | After (12-21..12-27) |
+|---|---|---|
+| delivered runs/day (expected 24 before, 4 after) | pending | pending |
+| job-min/day | pending | pending |
+| job-min per delivered run | pending | pending |
+| job-min per expected tick | pending | pending |
+| jobs/run (p50 / p90) | pending | pending |
+| peak concurrent slots (filtered jobs only) | pending | pending |
+| wall critical path (p50 / max, min) | pending | pending |
+| failure rate (failure / completed runs) | pending | pending |
+
+Collection. `scripts/measure.py` filters runs by `--workflow-path` and
+`--event` before fan-out and writes a `runs_filtered` block per repo
+(also shown in the markdown report). Both windows use the same
+`ci-measure` dispatch, run from main, with `repos=hive`,
+`max_runs_per_day=0`, `workflow_path=.github/workflows/v2-tests.yml`,
+`event=schedule`. A dispatch with a filter set is report-only: it does
+not append to `ci-measure-data`, so it cannot block the Monday run.
+The numbers are in the run's job summary and the `ci-measure` artifact
+(`measure-summary.json`, key `repos.hive.runs_filtered`).
+
+```sh
+# before
+gh workflow run ci-measure.yml -R tuna-os/ci -f repos=hive \
+  -f since=2026-12-13 -f until=2026-12-19 -f max_runs_per_day=0 \
+  -f workflow_path=.github/workflows/v2-tests.yml -f event=schedule
+# after (not before 2026-12-28)
+gh workflow run ci-measure.yml -R tuna-os/ci -f repos=hive \
+  -f since=2026-12-21 -f until=2026-12-27 -f max_runs_per_day=0 \
+  -f workflow_path=.github/workflows/v2-tests.yml -f event=schedule
+```
+
+The matching local command (read-only `gh` login with access to
+tuna-os/hive; exit code 2 means some reads failed and the result is
+partial):
+
+```sh
+# before
+python3 scripts/measure.py --org tuna-os --repos hive \
+  --since 2026-12-13 --until 2026-12-19 --max-runs-per-day 0 \
+  --workflow-path .github/workflows/v2-tests.yml --event schedule \
+  --out hive-v2-before.json --markdown hive-v2-before.md
+# after
+python3 scripts/measure.py --org tuna-os --repos hive \
+  --since 2026-12-21 --until 2026-12-27 --max-runs-per-day 0 \
+  --workflow-path .github/workflows/v2-tests.yml --event schedule \
+  --out hive-v2-after.json --markdown hive-v2-after.md
+```
+
+Reading the output (`repos.hive.runs_filtered`): `runs_per_day`
+(every listed run that matched the filter, so the fan-out cap and time
+budget do not lower it), `runs_sampled` and `complete` (false when some
+listed runs were not fanned out to the jobs API; the job-derived figures
+below are then lower bounds, so keep `max_runs_per_day=0`),
+`runner_min_per_day`, `jobs_per_run`, `peak_concurrent_jobs`,
+`wall_min` and `failure_rate`. Jobs/run counts jobs that ran (skipped
+jobs excluded). Wall is first job start to last job end of a run, so it
+excludes time queued before the first job. Peak concurrency is over the
+filtered jobs only, in hourly buckets.
+
+Normalization. hive's scheduled delivery is starved (its
+coverage-hourly notes crons firing every few hours instead of hourly),
+so delivered ticks fall short of the cron. Expected ticks are 24/day
+before and 4/day after. For each window report:
+
+- delivered runs/day (`runs_per_day`) against the expected ticks, and
+  the delivery ratio (delivered / expected);
+- per-day figures as measured (job-min/day);
+- per-tick figures: job-min per delivered run (job-min/day divided by
+  runs/day) and job-min per expected tick (job-min/day divided by
+  expected ticks/day).
+
+Compare per-run figures across windows when delivery differs, and state
+the shortfall next to any per-day comparison. Skipped gate runs
+(schedule runs that exit early because a push run already passed on the
+same SHA) count as delivered runs with few jobs.
+
+Scope of the concurrency group: push/merge_group runs keep the `run_id`
+key on purpose (middle pushes must keep their verdicts), so only
+schedule/dispatch runs queue on `github.ref`. This table covers
+`event=schedule` only; push runs of the same workflow are not part of
+it.
+
 ## Wall-clock sharding candidates (issue #25)
 
 Scan, measure-first gate and per-repo amendment blocks:
