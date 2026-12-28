@@ -588,19 +588,49 @@ table below is schedule-only.
 
 Windows (UTC, inclusive): before = 2026-12-13..2026-12-19, after =
 2026-12-21..2026-12-27. The merge day 2026-12-20 is excluded. Do not
-read the after window before 2026-12-28. All cells are **pending**; no
-figures are estimated.
+read the after window before 2026-12-28. The before column is filled
+from the ci-measure run below. The after column is **pending**: no
+dispatch for it has run yet, and no figures are estimated.
 
 | Metric | Before (12-13..12-19) | After (12-21..12-27) |
 |---|---|---|
-| delivered runs/day (expected 24 before, 4 after) | pending | pending |
-| job-min/day | pending | pending |
-| job-min per delivered run | pending | pending |
-| job-min per expected tick | pending | pending |
-| jobs/run (p50 / p90) | pending | pending |
-| peak concurrent slots (filtered jobs only) | pending | pending |
-| wall critical path (p50 / max, min) | pending | pending |
-| failure rate (failure / completed runs) | pending | pending |
+| delivered runs/day (expected 24 before, 4 after) | 3.0 (21 runs; 12.5% of 24) | pending |
+| job-min/day | 82.4 | pending |
+| job-min per delivered run | 27.5 | pending |
+| job-min per expected tick | 3.4 | pending |
+| jobs/run (p50 / p90) | 14 / 15 | pending |
+| peak concurrent slots (filtered jobs only) | 12 | pending |
+| wall critical path (p50 / max, min) | 2.8 / 143.9 | pending |
+| failure rate (failure / completed runs) | 0.19 (4 / 21) | pending |
+
+Before-window source: ci-measure run
+[52212213753](https://github.com/tuna-os/ci/actions/runs/52212213753),
+read 2026-12-28, artifact `measure-summary.json`, key
+`repos.hive.runs_filtered`. Its `filters` block is
+`workflow_path=.github/workflows/v2-tests.yml`, `event=schedule`; its
+window is 2026-12-13..2026-12-19 UTC, `max_runs_per_day=0`,
+`complete: true` (21 of 21 runs fanned out, 354 jobs, no read errors),
+so the job-derived cells are exact for that window, not lower bounds.
+The query is the "before" `gh workflow run ci-measure.yml` command
+below. Job-min per delivered run and per expected tick are computed
+from `runner_min_per_day` (82.4) as 82.4 / 3.0 and 82.4 / 24.
+
+Delivered-tick note. The cron expected 24 ticks/day (168 in the
+window) and 21 runs were delivered, 3.0/day or 12.5%. Per day, runs
+ranged from 1 (12-14, 12-15) to 5 (12-18, 12-19), which matches the
+starved scheduling reported in hive's coverage-hourly notes. Two
+single runs dominate the tail: wall 143.9 min on 12-19 (08:16Z, 14
+jobs) and a 30-job, 146.8 job-min failure on 12-19 (22:25Z). The
+median run is 14 jobs and about 21 job-min, so the per-run figure is the
+one to compare with the after window. Concurrency scope: hive#400
+keeps a `run_id` concurrency key for push/merge_group runs, so only
+schedule/dispatch runs queue on `github.ref`; this table is
+`event=schedule` only.
+
+Missing window: after (2026-12-21..2026-12-27) has no ci-measure run
+yet. Dispatch the "after" command below (all inputs identical apart
+from `since`/`until`), then fill the pending column from
+`repos.hive.runs_filtered`, with expected ticks 4/day.
 
 Collection. `scripts/measure.py` filters runs by `--workflow-path` and
 `--event` before fan-out and writes a `runs_filtered` block per repo
@@ -617,7 +647,7 @@ The numbers are in the run's job summary and the `ci-measure` artifact
 gh workflow run ci-measure.yml -R tuna-os/ci -f repos=hive \
   -f since=2026-12-13 -f until=2026-12-19 -f max_runs_per_day=0 \
   -f workflow_path=.github/workflows/v2-tests.yml -f event=schedule
-# after (not before 2026-12-28)
+# after (not before 2026-12-28; not yet run)
 gh workflow run ci-measure.yml -R tuna-os/ci -f repos=hive \
   -f since=2026-12-21 -f until=2026-12-27 -f max_runs_per_day=0 \
   -f workflow_path=.github/workflows/v2-tests.yml -f event=schedule
