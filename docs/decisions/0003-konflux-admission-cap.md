@@ -33,7 +33,8 @@
    (cluster#10) blocked every run because LimitRange defaults were
    added to Workloads under `BlockUndeclared`; reverted (#13), fixed
    with `quotaCheckStrategy: IgnoreUndeclared` (#14). Second switch-on
-   cluster#15 awaits merge. Choose this first: it addresses the
+   cluster#15 merged 2026-12-20T01:08:26Z (exact go-live time and
+   continuous label presence unverified). Choose this first: it addresses the
    measured cause and is the precondition for the rest.
 2. **PaC per-repo concurrency limits.** Done in Kueue tokens
    (installer 1, tunaos 1, gtk-office-suite 3, others 2, unknown 2,
@@ -64,7 +65,7 @@ Manifests live in tuna-os/cluster, not here.
   (2026-12-28, partial) are in
   [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67):
   0% timeouts, peak check-run overlap 5. The cap is unchanged.
-- Switch-on rollout (cluster#15) and rollback rule: remove the label;
+- Switch-on rollout (cluster#15, merged) and rollback rule: remove the label;
   never clear `spec.status` by hand (Kueue cancels such runs).
 - k3s/etcd restarts on karnataka (about hourly under load) may ease
   with the cap; unverified.

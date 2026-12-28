@@ -1183,8 +1183,11 @@ runner + $300 pool check in org settings/billing).
 ## Konflux admission-cap baseline (2026-12-19, issue #67)
 
 Decision: [decisions/0003-konflux-admission-cap.md](decisions/0003-konflux-admission-cap.md).
-Source: #67 body and maintainer comments (2026-12-20). The cap is not
-yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
+Source: #67 body and maintainer comments (2026-12-20). The rows up to
+00:39Z were taken before the cap applied to pac-tuna-os. cluster#15 (the
+switch-on label) merged 2026-12-20T01:08:26Z; the exact go-live time and
+whether the label stayed on are not in the report. The two PaC check-run
+rows at the end are the follow-up (after window starts 2026-12-21T00:00Z).
 
 | point | finished | succeeded share | timeout share | median / p90 duration | concurrent running |
 |---|---|---|---|---|---|
@@ -1226,7 +1229,9 @@ timeouts. Limits:
   cluster's PipelineRun count, so they do not line up with the cluster-side
   rows above. The before window has only 9 finished runs.
 - **Not in report:** cluster-level concurrent running after the switch-on,
-  and the time cluster#15 went live.
+  and the time cluster#15 went live (it merged 2026-12-20T01:08:26Z, before
+  the after window). Whether the cap stayed on for the whole after window
+  is unverified.
 
 Method and limits:
 
