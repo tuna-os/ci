@@ -6,7 +6,8 @@
  "event_filter": "none (all events)",
  "windows": {
   "before": {"from": "2026-12-13", "to": "2026-12-20"},
-  "after": {"from": "2026-12-20", "to": "2026-12-27"}
+  "after": {"from": "2026-12-20", "to": "2026-12-27"},
+  "note": "Calendar-date windows split at the date of the merge (2026-12-20), not at the merge instant (10:29:16Z). The report's boundary handling is unknown: if [from, to) is half-open, the pre-merge hours of 2026-12-20 are in the after window."
  },
  "totals": {
   "before": {"runs": 18, "completed_runs": 18, "failed_runs": 14, "job_minutes": 67.1, "job_min_per_day": 9.6, "jobs_per_run": 1.5, "peak_concurrent_slots": 3, "wall_min_median": 1.7, "wall_min_max": 87.1},

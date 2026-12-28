@@ -563,7 +563,13 @@ totals pool their jobs, so the peak is their real overlap, not a sum of
 per-workflow peaks.
 
 Windows: before = 2026-12-13 to 2026-12-20, after = 2026-12-20 to
-2026-12-27 (UTC, seven days each, split at the merge of #125).
+2026-12-27 (UTC, seven days each). They are calendar-date windows that
+split at the date of the merge, 2026-12-20, not at the merge instant
+(10:29:16Z). How the report treats the shared date 2026-12-20 was not
+checked. Seven days per window fits a half-open `[from, to)` reading,
+which would put all of 2026-12-20, including the 10.5 hours before the
+merge, in the after window; that is not confirmed. Unlike the hive
+v2-tests section below, the merge day is not excluded.
 
 | Metric | Before | After |
 |---|---:|---:|
@@ -622,8 +628,11 @@ likely a failed or short run, not a saving. The remaining fall is
 `tunamail-upstream-sync.yml` (8 -> 1 runs, 15.8 -> 0.5 job-min). The
 only structural measure that could show an effect of #125 is peak
 concurrent slots, and it is unchanged at 3 before and after: no
-improvement. Other limits: several workflows have few or no runs in
-either window, delivery is not normalized to expected ticks, and other
+improvement. Other limits: the windows split at the date 2026-12-20, not at
+the merge instant, so the pre-merge hours of 2026-12-20 (00:00 to
+10:29:16Z) are in one window or the other and the report's boundary
+handling is unknown (see Windows above); several workflows have few or
+no runs in either window, delivery is not normalized to expected ticks, and other
 tuna-mail changes merged in the windows were not ruled out. The
 artifact has no truncated-run warning field; completeness of each
 workflow's run list is not asserted here.
