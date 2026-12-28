@@ -665,36 +665,40 @@ A schedule-only before window run with the same filters (for example
 `--since 2026-12-13 --until 2026-12-19`) was not taken, so the Before
 column has only the #29 figure of 143 job-min/day, which is unfiltered.
 
+Merge. spindle#1228 merged at 2026-12-20T12:27:42Z, merge commit
+`4b6e59d7970246f9b07b7db69e911905f7ef052d` (GitHub REST `pulls/1228`
+`merged_at` and `merge_commit_sha`, read 2026-12-28, unauthenticated; the
+commit object itself could not be fetched, the API rate limit was hit).
+The first after-window run was created 2026-12-21T19:24:45Z, 31 hours
+after the merge, so all 7 runs are post-merge. The after window excludes
+the merge day 2026-12-20, as in the hive v2-tests section below.
+
 Reading. The after job-min/day (143.6) is roughly equal to the 143
 baseline from #29; these numbers show no change in runner minutes. The
-report has `runs_skipped` 0 (7 runs sampled, 7 fanned out, one per day).
-Queue wait over the 112 jobs was p50 0.1 / p90 22.1 / max 35.6 min. The
-merge date of spindle#1228 was not re-checked here, and the 7 runs were
-scheduled ones in 2026-12-21..2026-12-27 only. Without a matching before
-window, jobs/run, peak slots, wall time and failure rate have nothing to
-be compared with, and no saving is claimed.
+report's `runs_skipped` is 0, but that is measure.py's fan-out counter
+(runs not sampled for the jobs API; 7 sampled, 7 fanned out, one per
+day). It does not count runs the #1228 gate skipped, so it says nothing
+about whether the gate fired. Queue wait over the 112 jobs was p50 0.1 /
+p90 22.1 / max 35.6 min. Without a matching before window, jobs/run,
+peak slots, wall time and failure rate have nothing to be compared with,
+and no saving is claimed. The before column stays open until the before
+window below is run.
 
-Collection. The first three rows come from `scripts/slot-budget.py`; its
-`--days N` counts back from now and it has no start/end flag, so each
-window must be captured while it is current:
-
-1. Before window: if the merge is still ahead, run
-   `scripts/slot-budget.py --repos spindle --days 7 --dump-jobs before-spindle.jsonl`
-   now, then read it later with `--jobs-file before-spindle.jsonl --json`.
-   If the merge is already past, the before window can no longer be
-   queried with `--days`; use the `gh run list` query below (it takes a
-   date range) or file an issue for a `--since/--until` flag on
-   `slot-budget.py`. Do not estimate it.
-2. After window: 7 days after the merge, run
-   `scripts/slot-budget.py --repos spindle --days 7 --dump-jobs after-spindle.jsonl`
-   (or `--json`). Compare the compliance workflow's rows only.
-3. Wall critical path and failure rate, per window (`gh` read-only):
-   `gh run list -R tuna-os/spindle --workflow <compliance workflow file> --event schedule --created 'YYYY-MM-DD..YYYY-MM-DD' --limit 100 --json databaseId,conclusion,createdAt,updatedAt`.
-   Failure rate = runs with `conclusion` of `failure` / completed runs.
-   Wall critical path = `updatedAt - createdAt` per run (report median
-   and max); `updatedAt` is an approximation of completion.
-
-Record the dates, the merge SHA and the exact commands used here.
+Collection of the before window. Run `ci-measure.yml` by
+`workflow_dispatch` with `since=2026-12-13`, `until=2026-12-19`,
+`workflow_path=.github/workflows/compliance.yml`, `event=schedule` and
+`max_runs_per_day=0` (the same filters as the after run; the merge day
+2026-12-20 is excluded). It runs
+`scripts/measure.py --since 2026-12-13 --until 2026-12-19 --workflow-path .github/workflows/compliance.yml --event schedule --max-runs-per-day 0`.
+Fill the Before cells from `repos.spindle.runs_filtered` of its
+`measure-summary.json`, the same fields as the After cells:
+`runner_min_per_day`, `jobs_per_run`, `peak_concurrent_jobs`, `wall_min`
+and `failed_runs` / `completed_runs`. Check `runs_filtered.complete` and
+`truncated_days` first. Copy the figures to
+`data/summaries/spindle-1216-2026-12-28.json` (`figures.before`,
+`window.before`) before the artifact's 90-day retention ends, and record
+the run id here. A before window has the cron at 02-08 UTC, so its runs
+are created with the ~6h delivery lag noted under #29.
 
 ### hive v2-tests schedule, before/after (tuna-os/hive#400, merged via hive#420)
 
