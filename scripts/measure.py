@@ -113,24 +113,30 @@ def run_record(run, jobs):
             "wall_min": (round((max(ends) - min(starts)).total_seconds() / 60, 1)
                          if ran else None)}, ran
 
-def filtered_block(records, jobs, ndays, interval_min=60, cap=180):
-    """summary['runs_filtered'] for one repo from run_record() results.
+def filtered_block(listed, records, jobs, ndays, interval_min=60, cap=180):
+    """summary['runs_filtered'] for one repo.
 
-    records: run records; jobs: the jobs that ran in those runs; ndays: UTC
-    days in the window. Failure rate = conclusion 'failure' / runs with a
-    conclusion (listed runs are completed).
+    listed: every run that matched the filter (from the run list, before the fan-out cap); records/jobs: run_record() results for the runs that were
+    fanned out to the jobs API; ndays: UTC days in the window.
+
+    Run counts (runs, runs_per_day, runs_by_day) and the failure rate come
+    from `listed`, so the fan-out cap and the time budget do not change them.
+    Job-derived figures (jobs/run, runner-min/day, wall, peak) cover only the
+    sampled runs; `complete` is false when some listed runs were not sampled
+    and then runner_min_per_day is a lower bound.
     """
     by_day = {}
-    for r in records:
+    for r in listed:
         day = (r.get("created_at") or "?")[:10]
         by_day[day] = by_day.get(day, 0) + 1
     walls = [r["wall_min"] for r in records if r["wall_min"] is not None]
-    done = [r for r in records if r.get("conclusion")]
+    done = [r for r in listed if r.get("conclusion")]
     failed = sum(1 for r in done if r["conclusion"] == "failure")
     series = concurrency_series(jobs, interval_min, cap)
     n = max(ndays, 1)
-    return {"runs": len(records), "window_days": ndays,
-            "runs_per_day": round(len(records) / n, 2),
+    return {"runs": len(listed), "runs_sampled": len(records),
+            "complete": len(records) == len(listed), "window_days": ndays,
+            "runs_per_day": round(len(listed) / n, 2),
             "runs_by_day": dict(sorted(by_day.items())),
             "jobs_per_run": {"p50": pct([r["jobs"] for r in records], 50),
                              "p90": pct([r["jobs"] for r in records], 90)},
@@ -268,16 +274,25 @@ def markdown(summary):
         f = summary.get("filters", {})
         lines += ["", f"### Filtered runs (workflow path: {f.get('workflow_path') or 'any'}, "
                   f"event: {f.get('event') or 'any'})", "",
-                  "| repo | runs | runs/day | jobs/run p50/p90 | runner-min/day "
-                  "| wall p50/max (min) | failure rate | peak concurrent jobs |",
-                  "|---|---:|---:|---|---:|---|---:|---:|"]
+                  "| repo | runs listed | runs sampled | runs/day | jobs/run p50/p90 "
+                  "| runner-min/day | wall p50/max (min) | failure rate "
+                  "| peak concurrent jobs |",
+                  "|---|---:|---:|---:|---|---:|---|---:|---:|"]
         for repo, b in filtered.items():
-            lines.append(f"| {repo} | {b['runs']} | {b['runs_per_day']} "
+            lines.append(f"| {repo} | {b['runs']} | {b['runs_sampled']} "
+                         f"| {b['runs_per_day']} "
                          f"| {mm(b['jobs_per_run'], ('p50', 'p90'))} "
                          f"| {b['runner_min_per_day']} "
                          f"| {mm(b['wall_min'], ('p50', 'max'))} "
                          f"| {b['failure_rate']} ({b['failed_runs']}/{b['completed_runs']}) "
                          f"| {b['peak_concurrent_jobs']} |")
+        for repo, b in filtered.items():
+            if not b["complete"]:
+                lines.append(f"\n**{repo}: only {b['runs_sampled']} of {b['runs']} "
+                             "listed runs were fanned out to jobs (fan-out cap or time "
+                             "budget).** runs/day and failure rate use all listed runs; "
+                             "jobs/run, runner-min/day, wall and peak cover the sampled "
+                             "runs only (lower bounds). Use `max_runs_per_day=0`.")
     c = summary.get("concurrency", {})
     lines += ["", f"Peak concurrency: **{c.get('peak', 0)}** of cap {c.get('cap')} "
               f"({c.get('intervals_over_cap', 0)} intervals over cap). "
@@ -370,13 +385,15 @@ def main():
         wf_waits = {}
         event_waits = {}
         truncated_days = []
-        frecords, fjobs = [], []
+        frecords, fjobs, flisted = [], [], []
         # slice by day (hourly when capped) to stay under 1,000-run cap per query
         for day in days:
             runs, trunc = list_day_runs(gh, a.org, repo, day)
             truncated_days += trunc
             runs = filter_runs(runs, a.workflow_path, a.event)
             nruns += len(runs)
+            if filtering:
+                flisted += runs
             todo, skip = fanout_runs(runs, a.max_runs_per_day)
             skipped += len(skip)
             day_fanned = 0
@@ -433,7 +450,7 @@ def main():
         }
         if filtering:
             summary["repos"][repo]["runs_filtered"] = filtered_block(
-                frecords, fjobs, len(days), a.interval_min, a.cap)
+                flisted, frecords, fjobs, len(days), a.interval_min, a.cap)
         alljobs += rjobs
         print(repo, summary["repos"][repo], file=sys.stderr)
     series = concurrency_series(alljobs, a.interval_min, a.cap)

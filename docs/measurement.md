@@ -640,7 +640,11 @@ python3 scripts/measure.py --org tuna-os --repos hive \
   --out hive-v2-after.json --markdown hive-v2-after.md
 ```
 
-Reading the output (`repos.hive.runs_filtered`): `runs_per_day`,
+Reading the output (`repos.hive.runs_filtered`): `runs_per_day`
+(every listed run that matched the filter, so the fan-out cap and time
+budget do not lower it), `runs_sampled` and `complete` (false when some
+listed runs were not fanned out to the jobs API; the job-derived figures
+below are then lower bounds, so keep `max_runs_per_day=0`),
 `runner_min_per_day`, `jobs_per_run`, `peak_concurrent_jobs`,
 `wall_min` and `failure_rate`. Jobs/run counts jobs that ran (skipped
 jobs excluded). Wall is first job start to last job end of a run, so it

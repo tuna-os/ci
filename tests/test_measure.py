@@ -489,11 +489,31 @@ class FilteredRuns(unittest.TestCase):
         rs = [{"conclusion": c, "wall_min": 1.0, "jobs": 1, "runner_min": 1.0,
                "created_at": "2026-12-10T10:00:00Z"}
               for c in ("success", "failure", "failure", "success")]
-        b = m.filtered_block(rs, [], 2)
+        b = m.filtered_block(rs, rs, [], 2)
         self.assertEqual((b["failure_rate"], b["failed_runs"], b["completed_runs"]),
                          (0.5, 2, 4))
         self.assertEqual(b["runs_per_day"], 2.0)
-        self.assertIsNone(m.filtered_block([], [], 1)["failure_rate"])
+        self.assertIsNone(m.filtered_block([], [], [], 1)["failure_rate"])
+
+    def test_cap_keeps_listed_count_and_shows_shortfall(self):
+        s, md, rc = _run_main(["--workflow-path", V2, "--event", "schedule",
+                               "--max-runs-per-day", "1"], _hive_runs(), _hive_jobs())
+        self.assertEqual(rc, 0)
+        b = s["repos"]["a"]["runs_filtered"]
+        self.assertEqual((b["runs"], b["runs_sampled"], b["runs_per_day"]), (2, 1, 2.0))
+        self.assertEqual(b["runs_by_day"], {"2026-12-10": 2})
+        self.assertFalse(b["complete"])
+        self.assertEqual(len(b["records"]), 1)
+        self.assertEqual((b["completed_runs"], b["failed_runs"]), (2, 1))
+        self.assertEqual(b["failure_rate"], 0.5)  # from listed runs, not the sample
+        self.assertIn("only 1 of 2 listed runs", md)
+
+    def test_no_cap_is_complete(self):
+        s, md, _ = _run_main(["--workflow-path", V2, "--event", "schedule",
+                              "--max-runs-per-day", "0"], _hive_runs(), _hive_jobs())
+        b = s["repos"]["a"]["runs_filtered"]
+        self.assertTrue(b["complete"])
+        self.assertNotIn("listed runs were fanned out", md)
 
     def test_default_output_unchanged(self):
         s, md, rc = _run_main([], _hive_runs(), _hive_jobs())
