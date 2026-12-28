@@ -1,0 +1,60 @@
+name: Konflux PaC check-run measure
+# Issue #67: report-only after-measurement for the admission cap, from
+# Pipelines-as-Code check runs on GitHub (no cluster access). Dispatch it
+# for the before and after windows; docs/measurement.md keeps the table.
+# Auth: default github.token only, no secrets, no push, no cluster change.
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "First UTC date YYYY-MM-DD, inclusive"
+        required: true
+      until:
+        description: "Last UTC date YYYY-MM-DD, inclusive"
+        required: true
+      split:
+        description: "Optional UTC timestamp, e.g. 2026-12-21T00:00:00Z; divides before/after"
+        required: false
+permissions: {}
+concurrency:
+  group: konflux-measure
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Measure PaC check runs (report only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
+          SPLIT: ${{ inputs.split }}
+        run: |
+          set -uo pipefail
+          args=(--since "$SINCE" --until "$UNTIL"
+                --out pac-checks-measure.json
+                --markdown pac-checks-measure.md)
+          [ -n "$SPLIT" ] && args+=(--split "$SPLIT")
+          rc=0
+          python3 -I -u scripts/pac-checks-measure.py "${args[@]}" >/dev/null || rc=$?
+          cat pac-checks-measure.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::konflux-measure: a repo could not be read or the cap was reached; results are partial"
+            exit 0
+          fi
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: konflux-measure
+          path: pac-checks-measure.json
+          retention-days: 90
+          if-no-files-found: warn

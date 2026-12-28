@@ -1194,6 +1194,23 @@ yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
 | 2026-12-20 00:39Z, cap not on pac-tuna-os, lighter load | 60 | not recorded | 1/60 = 1.7% | not recorded (pod queue p50/p90 1.4/7.9 min) | 17 |
 | follow-up, 1h+ after cluster#15 live | | | | | |
 
+The follow-up row will come from
+[`.github/workflows/konflux-measure.yml`](../.github/workflows/konflux-measure.yml)
+(dispatch only; it runs
+[`scripts/pac-checks-measure.py`](../scripts/pac-checks-measure.py)). Dispatch
+it for the before window 2026-12-18..2026-12-20 and the after window
+2026-12-21..2026-12-27, or for the whole period with `--split
+2026-12-21T00:00:00Z`. Until then the row stays empty.
+
+Method and limits: the script reads check runs on default-branch commits
+and recent PR head commits and keeps only checks named `Pipelines as Code
+CI / ...` or owned by the PaC app. It counts only PaC runs that report to
+GitHub; hand-made PipelineRuns (installer e2e/flatpak and other `kubectl`
+runs) are excluded. Timeout means `timed_out` or timeout text in the
+check's output. Durations are `completed_at - started_at`. The concurrency
+figure is a proxy from check-run start/end overlap, not the cluster's
+running count, and only checks with both timestamps contribute to it.
+
 ## RunsOn trial (2026-12-22)
 
 Wave 1 of [decision 0004](decisions/0004-runs-on-rollout.md); why these

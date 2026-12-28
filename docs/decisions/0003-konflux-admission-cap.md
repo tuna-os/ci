@@ -70,5 +70,16 @@ Manifests live in tuna-os/cluster, not here.
 
 Baseline and follow-up metrics: timeout share of finished runs
 (target <5%), succeeded share, median/p90 duration, concurrent running.
-Baseline row is in [../measurement.md](../measurement.md). Follow-up is
-filled an hour or more after cluster#15 is live.
+Baseline row is in [../measurement.md](../measurement.md). The follow-up
+row stays empty until a dispatch of
+[`konflux-measure.yml`](../../.github/workflows/konflux-measure.yml) runs
+[`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py) for
+before 2026-12-18..2026-12-20 and after 2026-12-21..2026-12-27 (or the
+whole period with `--split 2026-12-21T00:00:00Z`).
+
+Method and limits: the workflow reads GitHub check runs only. It counts
+PaC runs that report to GitHub; hand-made PipelineRuns are excluded. Its
+concurrency figure is a proxy from check-run start/end overlap, not the
+cluster's running count. Durations are `completed_at - started_at`; a
+check is a timeout when its conclusion is `timed_out` or its output title
+or summary matches `timeout|timed out|PipelineRunTimeout`.
