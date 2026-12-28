@@ -45,3 +45,16 @@ def test_new_workflows_are_pinned_and_keep_event_data_out_of_run():
     assert "pull_request_target" not in raw
     assert "workflow_run" not in raw
     assert "github.token" in raw
+
+
+def test_cap_inputs_are_optional_and_reach_the_script_through_env():
+    doc = load(KONFLUX_MEASURE)
+    inputs = doc[True]["workflow_dispatch"]["inputs"]
+    for name in ("max_commits_per_repo", "max_api_calls"):
+        assert not inputs[name].get("required"), name
+    step = next(s for s in doc["jobs"]["measure"]["steps"] if "run" in s)
+    assert step["env"]["MAX_COMMITS_PER_REPO"] == "${{ inputs.max_commits_per_repo }}"
+    assert step["env"]["MAX_API_CALLS"] == "${{ inputs.max_api_calls }}"
+    run = step["run"]
+    assert '[ -n "$MAX_COMMITS_PER_REPO" ] && args+=(--max-commits-per-repo "$MAX_COMMITS_PER_REPO")' in run
+    assert '[ -n "$MAX_API_CALLS" ] && args+=(--max-api-calls "$MAX_API_CALLS")' in run

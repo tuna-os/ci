@@ -210,8 +210,10 @@ def summarize_checks(checks, start, end):
 
     Finished counts use completed_at in [start, end). Duration is
     started_at -> completed_at. The concurrency proxy sweeps every check
-    interval (still-running checks run to the window end) and clips it to
-    the window.
+    interval and clips it to the window. A check with no completed_at counts
+    only in the window that contains its started_at, running to that
+    window's end; later windows ignore it. `unfinished_in_progress` is the
+    number of such checks in this window.
     """
     finished = []
     for check in checks:
@@ -224,12 +226,18 @@ def summarize_checks(checks, start, end):
     cancelled = sum(1 for c in finished if c.get("conclusion") == "cancelled")
     durations = [d for d in (duration_seconds(c) for c in finished) if d is not None]
     intervals = []
+    unfinished = 0
     for check in checks:
         interval = check_interval(check)
         if interval is None:
             continue
         s, e = interval
-        intervals.append((s, e if e is not None else end))
+        if e is None:
+            if not start <= s < end:
+                continue
+            unfinished += 1
+            e = end
+        intervals.append((s, e))
     overlap = concurrency_sweep(intervals, start, end)
     median = percentile(durations, 50)
     p90 = percentile(durations, 90)
@@ -247,6 +255,7 @@ def summarize_checks(checks, start, end):
         "p90_duration_min": round(p90 / 60, 2) if p90 is not None else None,
         "peak_in_progress": overlap["peak"],
         "mean_in_progress": overlap["mean"],
+        "unfinished_in_progress": unfinished,
     }
 
 
@@ -261,6 +270,23 @@ def pr_head_shas(pulls, start, end):
             seen.add(sha)
             shas.append(sha)
     return shas
+
+
+def round_robin_shas(heads, pr_commits, default_commits):
+    """Interleave the three SHA sources, deduplicated, in that order.
+
+    A later cap then drops the tail of every source in turn, so PR runs
+    are not the first to go.
+    """
+    out = []
+    seen = set()
+    sources = [list(heads), list(pr_commits), list(default_commits)]
+    for rank in range(max((len(src) for src in sources), default=0)):
+        for src in sources:
+            if rank < len(src) and src[rank] not in seen:
+                seen.add(src[rank])
+                out.append(src[rank])
+    return out
 
 
 def prs_to_scan(pulls, start, end):
@@ -299,7 +325,7 @@ def commits_in_window(commits, start, end):
 class Api:
     """gh api reader with an API-call counter and wall-clock deadline."""
 
-    def __init__(self, max_calls=2500, budget_minutes=25, now=None):
+    def __init__(self, max_calls=900, budget_minutes=25, now=None):
         self.max_calls = max_calls
         self.budget_minutes = budget_minutes
         self.started = time.monotonic() if now is None else now
@@ -317,6 +343,9 @@ class Api:
         except (OSError, subprocess.SubprocessError) as err:
             raise ReadError(f"gh api {path}: {err}") from err
         if result.returncode != 0:
+            if "rate limit" in (result.stderr or "").lower():
+                raise BudgetExhausted(
+                    f"GitHub API rate limit hit: {result.stderr.strip()}")
             raise ReadError(f"gh api {path}: {result.stderr.strip() or 'failed'}")
         try:
             return json.loads(result.stdout)
@@ -379,7 +408,7 @@ class Api:
             key="check_runs")
 
 
-def collect_repo(api, org, repo, start, end, max_commits_per_repo=200):
+def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
     """{info, checks} for one repo.
 
     Raises ReadError when the repo or its commit/PR lists cannot be read.
@@ -408,7 +437,8 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=200):
         commits = api.list_commits(org, repo, branch, start, end)
         info["commits_listed"] = len(commits)
         pulls = api.list_pulls(org, repo, start)
-        shas = commits_in_window(commits, start, end)
+        default_shas = commits_in_window(commits, start, end)
+        pr_shas = []
         prs = prs_to_scan(pulls, start, end)
         info["prs_scanned"] = len(prs)
         for pr in prs:
@@ -417,11 +447,10 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=200):
             except ReadError as err:
                 info["read_errors"].append(str(err))
                 continue
-            shas.extend(commits_in_window(pr_commits, start, end))
+            pr_shas.extend(commits_in_window(pr_commits, start, end))
         heads = pr_head_shas(pulls, start, end)
         info["pr_heads_in_window"] = len(heads)
-        shas.extend(heads)
-        shas = list(dict.fromkeys(shas))
+        shas = round_robin_shas(heads, pr_shas, default_shas)
         selected = shas[:max_commits_per_repo] if max_commits_per_repo > 0 else shas
         info["shas_to_check"] = len(shas)
         info["commits_capped"] = len(selected) < len(shas)
@@ -491,7 +520,10 @@ def markdown(summary):
             f"{info['commits_listed']}; PR heads {info['pr_heads_in_window']}; "
             f"SHAs checked {info['shas_checked']}/{info['shas_to_check']}"
             + (" (capped)" if info["commits_capped"] else "")
-            + f"; PaC check runs {info['check_runs']}.")
+            + f"; PaC check runs {info['check_runs']}; unfinished in progress "
+            + ", ".join(f"{label} {stats['unfinished_in_progress']}"
+                        for label, stats in data["windows"].items())
+            + ".")
         if info.get("budget_exhausted"):
             lines += ["", f"INCOMPLETE: {info['budget_exhausted']}."]
         for err in info.get("read_errors", [])[:5]:
@@ -536,12 +568,15 @@ def main(argv=None):
     ap.add_argument("--out", metavar="JSON", help="write the full JSON report")
     ap.add_argument("--markdown", metavar="MD", help="write the Markdown report")
     ap.add_argument("--org", default="tuna-os")
-    ap.add_argument("--max-api-calls", type=int, default=2500,
-                    help="API call cap (default 2500, keeps a run under 30 min)")
+    ap.add_argument("--max-api-calls", type=int, default=900,
+                    help="API call cap (default 900, under the 1,000/hour "
+                         "github.token limit)")
     ap.add_argument("--time-budget-min", type=float, default=25,
                     help="wall-clock cap in minutes (default 25)")
-    ap.add_argument("--max-commits-per-repo", type=int, default=200,
-                    help="SHA fan-out cap per repo (default 200)")
+    ap.add_argument("--max-commits-per-repo", type=int, default=400,
+                    help="SHA fan-out cap per repo (default 400); PR heads, "
+                         "PR commits and default-branch commits are taken "
+                         "round-robin")
     args = ap.parse_args(argv)
     try:
         windows = make_windows(args.since, args.until, args.split)

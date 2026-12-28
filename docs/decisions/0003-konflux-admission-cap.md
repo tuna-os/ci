@@ -84,7 +84,13 @@ Method and limits (full text in
   report to GitHub; hand-made PipelineRuns are excluded.
 - It reads default-branch commits, every PR updated since the window
   start with its commits (by committer date), and the heads of PRs updated
-  in the window. PR runs are a lower bound.
+  in the window. PR runs are a lower bound. When the per-repo SHA cap
+  (default 400) trips, SHAs are cut round-robin over PR heads, PR commits
+  and default-branch commits, so PR runs are not dropped first.
+- A check with no `completed_at` counts only in the window that contains
+  its start (reported as `unfinished_in_progress`). The API cap defaults to
+  900 because `github.token` allows 1,000 requests/hour; a rate-limit
+  error stops the run and lists later repos as not attempted.
 - Concurrency is a proxy from check-run start/end overlap, not the
   cluster's running count. Durations are `completed_at - started_at`.
 - A check is a timeout when its conclusion is `timed_out`, or when it is a

@@ -15,6 +15,12 @@ on:
       split:
         description: "Optional UTC timestamp, e.g. 2026-12-21T00:00:00Z; divides before/after"
         required: false
+      max_commits_per_repo:
+        description: "Optional SHA cap per repo (script default 400)"
+        required: false
+      max_api_calls:
+        description: "Optional API call cap (script default 900; github.token allows 1,000/hour)"
+        required: false
 permissions: {}
 concurrency:
   group: konflux-measure
@@ -37,12 +43,16 @@ jobs:
           SINCE: ${{ inputs.since }}
           UNTIL: ${{ inputs.until }}
           SPLIT: ${{ inputs.split }}
+          MAX_COMMITS_PER_REPO: ${{ inputs.max_commits_per_repo }}
+          MAX_API_CALLS: ${{ inputs.max_api_calls }}
         run: |
           set -uo pipefail
           args=(--since "$SINCE" --until "$UNTIL"
                 --out pac-checks-measure.json
                 --markdown pac-checks-measure.md)
           [ -n "$SPLIT" ] && args+=(--split "$SPLIT")
+          [ -n "$MAX_COMMITS_PER_REPO" ] && args+=(--max-commits-per-repo "$MAX_COMMITS_PER_REPO")
+          [ -n "$MAX_API_CALLS" ] && args+=(--max-api-calls "$MAX_API_CALLS")
           rc=0
           python3 -I -u scripts/pac-checks-measure.py "${args[@]}" >/dev/null || rc=$?
           # Exit codes: 0 complete, 2 partial results (report written),

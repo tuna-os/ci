@@ -295,7 +295,7 @@ class CollectRepo(unittest.TestCase):
                   "p1": [pac(2), pac(1)],
                   "h7": [pac(3)]})
         out = self.collect(api)
-        self.assertEqual(api.checked, ["m1", "p1", "h7"])
+        self.assertEqual(api.checked, ["h7", "p1", "m1"])
         self.assertEqual(sorted(c["id"] for c in out["checks"]), [1, 2, 3])
         info = out["info"]
         self.assertEqual((info["default_branch"], info["prs_scanned"],
@@ -311,6 +311,20 @@ class CollectRepo(unittest.TestCase):
         self.assertTrue(out["info"]["commits_capped"])
         self.assertEqual(out["info"]["shas_to_check"], 5)
         self.assertEqual(api.checked, ["c0", "c1"])
+
+    def test_cap_keeps_pr_head_and_pr_commit_before_default_branch_commits(self):
+        api = FakeRepoApi(
+            commits=[commit("m1", "2026-12-21T01:00:00Z")],
+            pulls=[pull(7, "2026-12-21T09:00:00Z", "h7")],
+            pr_commits={7: [commit("p1", "2026-12-21T02:00:00Z")]})
+        out = self.collect(api, cap=2)
+        self.assertTrue(out["info"]["commits_capped"])
+        self.assertEqual(sorted(api.checked), ["h7", "p1"])
+
+    def test_round_robin_interleaves_heads_pr_commits_default_and_dedupes(self):
+        got = pm.round_robin_shas(["h1", "h2"], ["p1", "p2", "p3", "h1"], ["m1", "m2"])
+        self.assertEqual(got, ["h1", "p1", "m1", "h2", "p2", "m2", "p3"])
+        self.assertEqual(pm.round_robin_shas([], [], []), [])
 
     def test_unreadable_pr_and_sha_are_recorded_and_the_rest_kept(self):
         api = FakeRepoApi(
@@ -440,6 +454,92 @@ class MainContract(unittest.TestCase):
                         pm.main([*case, "--out", str(out), "--markdown", str(md)])
                 self.assertEqual(cm.exception.code, 64, case)
                 self.assertFalse(out.exists() or md.exists(), case)
+
+
+class Defaults(unittest.TestCase):
+    def test_default_caps(self):
+        seen = {}
+
+        def fake_api(**kw):
+            seen.update(kw)
+            return mock.Mock(calls=0)
+
+        with mock.patch.object(pm, "Api", fake_api), \
+                mock.patch.object(pm, "collect_repo",
+                                  side_effect=pm.ReadError("x")) as collect, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            pm.main(["--repos", "a", "--since", "2026-12-21", "--until", "2026-12-21"])
+        self.assertEqual(seen["max_calls"], 900)
+        self.assertEqual(collect.call_args.args[5], 400)
+
+
+class UnfinishedChecks(unittest.TestCase):
+    BEFORE = (datetime(2026, 12, 20, tzinfo=timezone.utc), START)
+
+    def test_unfinished_check_from_before_window_adds_nothing_to_after(self):
+        orphan = check(conclusion=None, started="2026-12-20T10:00:00Z", completed=None)
+        before = pm.summarize_checks([orphan], *self.BEFORE)
+        after = pm.summarize_checks([orphan], START, END)
+        self.assertEqual((before["peak_in_progress"], before["unfinished_in_progress"]), (1, 1))
+        self.assertEqual((after["peak_in_progress"], after["mean_in_progress"],
+                          after["unfinished_in_progress"]), (0, 0.0, 0))
+
+    def test_unfinished_check_runs_to_end_of_its_own_window(self):
+        running = check(conclusion=None, started="2026-12-21T12:00:00Z", completed=None)
+        done = check(started="2026-12-21T13:00:00Z", completed="2026-12-21T14:00:00Z")
+        s = pm.summarize_checks([running, done], START, END)
+        self.assertEqual((s["peak_in_progress"], s["unfinished_in_progress"]), (2, 1))
+        self.assertEqual(s["finished"], 1)
+
+    def test_markdown_repo_line_reports_unfinished(self):
+        orphan = check(conclusion=None, started="2026-12-21T12:00:00Z", completed=None)
+        stats = pm.summarize_checks([orphan], START, END)
+        info = {"default_branch": "main", "commits_listed": 0, "pr_heads_in_window": 0,
+                "shas_checked": 0, "shas_to_check": 0, "commits_capped": False,
+                "check_runs": 1, "budget_exhausted": None, "read_errors": []}
+        summary = {"since": "2026-12-21", "until": "2026-12-21", "generated_at": "t",
+                   "windows": {"all": stats}, "api_calls": 0, "partial": False,
+                   "repos": {"r": {"info": info, "windows": {"all": stats}}}}
+        self.assertIn("unfinished in progress", pm.markdown(summary))
+        self.assertEqual(stats["unfinished_in_progress"], 1)
+
+
+class RateLimit(unittest.TestCase):
+    def failing_gh(self, stderr):
+        return mock.patch.object(
+            pm.subprocess, "run",
+            return_value=mock.Mock(returncode=1, stdout="", stderr=stderr))
+
+    def test_rate_limit_stderr_raises_budget_exhausted(self):
+        with self.failing_gh("gh: API rate limit exceeded for installation (HTTP 403)"):
+            with self.assertRaises(pm.BudgetExhausted):
+                pm.Api().get("repos/o/r")
+
+    def test_rate_limit_match_is_case_insensitive(self):
+        with self.failing_gh("secondary RATE LIMIT hit"):
+            with self.assertRaises(pm.BudgetExhausted):
+                pm.Api().get("repos/o/r")
+
+    def test_other_failures_stay_read_errors(self):
+        with self.failing_gh("gh: Not Found (HTTP 404)"):
+            with self.assertRaises(pm.ReadError):
+                pm.Api().get("repos/o/r")
+
+    def test_main_lists_remaining_repos_as_not_attempted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "p.json"
+            with self.failing_gh("API rate limit exceeded"), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = pm.main(["--repos", "a,b,c", "--since", "2026-12-21",
+                              "--until", "2026-12-21", "--out", str(out)])
+            report = json.loads(out.read_text())
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["not_attempted"], ["b", "c"])
+        self.assertEqual(report["partial_reason"], "API/time cap")
+        self.assertEqual(report["repos"]["a"]["info"]["read_errors"], [])
+        self.assertIn("rate limit", report["repos"]["a"]["info"]["budget_exhausted"])
 
 
 class PartialResults(unittest.TestCase):

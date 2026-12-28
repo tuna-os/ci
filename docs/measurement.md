@@ -1211,8 +1211,13 @@ Method and limits:
   window. It keeps only check runs named `Pipelines as Code CI / ...` or
   owned by the PaC app, reruns included.
 - **Lower bound for PR runs.** A PR commit pushed before the window and
-  re-run inside it is not seen, and a repo stops at 200 commits by
-  default. Treat PR-run counts as a lower bound.
+  re-run inside it is not seen. Treat PR-run counts as a lower bound.
+- **Cap order.** A repo reads at most 400 SHAs by default
+  (`--max-commits-per-repo`, dispatch input `max_commits_per_repo`). The
+  SHA list is built round-robin from three sources in this order: PR heads
+  updated in the window, PR commits, default-branch commits. It is
+  deduplicated and then cut, so a cap drops the tail of each source in
+  turn and PR runs are not the first to go.
 - **Scope.** It counts only PaC runs that report to GitHub. Hand-made
   PipelineRuns (installer e2e/flatpak and other `kubectl` runs) are
   excluded.
@@ -1227,7 +1232,19 @@ Method and limits:
 - **Durations and concurrency.** Durations are `completed_at -
   started_at`. The concurrency figure (peak and time-weighted mean) is a
   proxy from check-run start/end overlap, not the cluster's running
-  count, and only checks with both timestamps contribute to it.
+  count. A check with no `completed_at` is counted only in the window that
+  contains its `started_at`, running to that window's end; a later window
+  ignores it, so an orphaned or hung check from the before window cannot
+  inflate the after window. Each window reports these as
+  `unfinished_in_progress` (JSON, and the repo lines in the Markdown).
+- **Rate limit.** The default `github.token` allows 1,000 requests/hour
+  ([enterprise-perks-for-ci.md](enterprise-perks-for-ci.md) gives 15,000 on
+  Enterprise Cloud), so `--max-api-calls` defaults to 900 (dispatch input
+  `max_api_calls`). A `gh` error whose stderr says "rate limit" (any case)
+  stops the run as an exhausted budget: the repo keeps what it collected and
+  later repos are listed as not attempted. Dispatch the before and after
+  windows as separate runs, or raise `max_api_calls` only on the 15,000
+  tier.
 - **Exit codes.** 0: complete. 2: partial (a repo, PR or commit could not
   be read, or the API-call, time or commit cap was hit); the JSON and
   Markdown are still written, including when no repo could be read
