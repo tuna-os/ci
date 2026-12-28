@@ -13,8 +13,16 @@ Usage:
       --split 2026-12-21T00:00:00Z --out pac.json --markdown pac.md
 
 Requires `gh` authenticated (read-only). Stdlib only; parsing lives in
-pure functions (see tests/test_pac_checks_measure.py). Exit 2 means
-partial results (a repo could not be read, or the API/time cap was hit).
+pure functions (see tests/test_pac_checks_measure.py).
+
+Exit codes: 0 complete; 2 partial results (a repo or commit could not be
+read, or the API/time/SHA cap was hit; JSON and Markdown are still
+written); 1 no repo could be read at all (not a measurement); 64 bad
+arguments (nothing written).
+
+Limits: PR runs are a lower bound. A PR commit is read only when its
+committer date is in the window (or its current head was updated in it),
+so runs on commits pushed earlier and re-run later are not seen.
 """
 import argparse
 import json
@@ -30,12 +38,29 @@ DEFAULT_REPOS = ("cluster,gtk-office-suite,hive-lite,installer,spindle,"
 PAC_PREFIX = "Pipelines as Code CI /"
 PAC_APP_NAMES = {"pipelines as code"}
 PAC_APP_SLUGS = {"pipelines-as-code"}
-TIMEOUT_RE = re.compile(r"timeout|timed out|PipelineRunTimeout", re.I)
+# PaC/Tekton timeout wording: the PipelineRun reason is PipelineRunTimeout and
+# the message reads 'PipelineRun "x" failed to finish within "1h0m0s"'. A bare
+# 'timeout' is not matched: summaries can state the configured timeout or
+# quote a build log ('connection timeout').
+TIMEOUT_RE = re.compile(
+    r"PipelineRunTimeout|exceeded (?:its |the )?timeout|failed to finish within",
+    re.I)
 PER_PAGE = 100
+EXIT_NO_DATA = 1
+EXIT_PARTIAL = 2
+EXIT_USAGE = 64
 
 
 class ReadError(Exception):
     """A repo or API endpoint could not be read."""
+
+
+class Parser(argparse.ArgumentParser):
+    """argparse exits 2 on bad usage; 2 is reserved here for partial results."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
 
 
 class BudgetExhausted(Exception):
@@ -89,9 +114,16 @@ def is_pac_check(check):
 
 
 def is_timeout(check):
-    """timed_out, or PaC's timeout text in the check output title/summary."""
-    if str(check.get("conclusion") or "").casefold() == "timed_out":
+    """timed_out, or a failed check whose output states a PipelineRun timeout.
+
+    The text is only consulted for `failure` conclusions: a successful or
+    cancelled check that mentions a timeout is not a timed-out run.
+    """
+    conclusion = str(check.get("conclusion") or "").casefold()
+    if conclusion == "timed_out":
         return True
+    if conclusion != "failure":
+        return False
     output = check.get("output") or {}
     text = "\n".join(str(output.get(k) or "") for k in ("title", "summary"))
     return bool(TIMEOUT_RE.search(text))
@@ -228,6 +260,24 @@ def pr_head_shas(pulls, start, end):
     return shas
 
 
+def prs_to_scan(pulls, start, end):
+    """PRs that can own commits pushed in [start, end).
+
+    Needs activity on or after `start` (updated_at, so a PR touched after
+    the window still counts) and creation before `end`.
+    """
+    chosen = []
+    for pr in pulls:
+        updated = parse_time(pr.get("updated_at"))
+        created = parse_time(pr.get("created_at"))
+        if pr.get("number") is None or updated is None or updated < start:
+            continue
+        if created is not None and created >= end:
+            continue
+        chosen.append(pr)
+    return chosen
+
+
 def commits_in_window(commits, start, end):
     """Commit SHAs whose committer date falls in [start, end), deduped."""
     shas = []
@@ -277,7 +327,12 @@ class Api:
         while True:
             sep = "&" if "?" in path else "?"
             data = self.get(f"{path}{sep}per_page={PER_PAGE}&page={page}")
-            batch = data.get(key, []) if key else data
+            if key:
+                if not isinstance(data, dict):
+                    raise ReadError(f"gh api {path}: expected an object")
+                batch = data.get(key, [])
+            else:
+                batch = data
             if not isinstance(batch, list):
                 raise ReadError(f"gh api {path}: expected a list")
             items.extend(batch)
@@ -310,50 +365,82 @@ class Api:
                 return pulls
             page += 1
 
+    def pr_commits(self, org, repo, number):
+        return self.pages(f"repos/{org}/{repo}/pulls/{int(number)}/commits")
+
     def check_runs(self, org, repo, sha):
-        data = self.pages(
-            f"repos/{org}/{repo}/commits/{urllib.parse.quote(sha)}/check-runs",
+        """All check runs of a commit, reruns included (filter=all)."""
+        return self.pages(
+            f"repos/{org}/{repo}/commits/{urllib.parse.quote(sha)}"
+            "/check-runs?filter=all",
             key="check_runs")
-        return data
 
 
 def collect_repo(api, org, repo, start, end, max_commits_per_repo=200):
-    """{info, checks} for one repo; raises ReadError/BudgetExhausted."""
-    meta = api.get(f"repos/{org}/{repo}")
-    branch = meta.get("default_branch") or "main"
-    commits = api.list_commits(org, repo, branch, start, end)
-    pulls = api.list_pulls(org, repo, start)
-    shas = commits_in_window(commits, start, end)
-    seen = set(shas)
-    pr_shas = pr_head_shas(pulls, start, end)
-    for sha in pr_shas:
-        if sha not in seen:
-            seen.add(sha)
-            shas.append(sha)
-    selected = shas[:max_commits_per_repo] if max_commits_per_repo > 0 else shas
+    """{info, checks} for one repo.
+
+    Raises ReadError when the repo or its commit/PR lists cannot be read.
+    A later failure keeps what was collected: an unreadable PR or commit is
+    recorded in info["read_errors"], and an exhausted API/time cap in
+    info["budget_exhausted"].
+    """
     info = {
-        "default_branch": branch,
-        "commits_listed": len(commits),
-        "pr_heads_in_window": len(pr_shas),
-        "shas_to_check": len(shas),
+        "default_branch": None,
+        "commits_listed": 0,
+        "prs_scanned": 0,
+        "pr_heads_in_window": 0,
+        "shas_to_check": 0,
         "shas_checked": 0,
         "check_runs": 0,
-        "commits_capped": len(selected) < len(shas),
+        "commits_capped": False,
+        "budget_exhausted": None,
+        "read_errors": [],
     }
     checks = []
     seen_checks = set()
-    for sha in selected:
-        info["shas_checked"] += 1
-        for check in api.check_runs(org, repo, sha):
-            if not is_pac_check(check):
+    try:
+        meta = api.get(f"repos/{org}/{repo}")
+        branch = meta.get("default_branch") or "main"
+        info["default_branch"] = branch
+        commits = api.list_commits(org, repo, branch, start, end)
+        info["commits_listed"] = len(commits)
+        pulls = api.list_pulls(org, repo, start)
+        shas = commits_in_window(commits, start, end)
+        prs = prs_to_scan(pulls, start, end)
+        info["prs_scanned"] = len(prs)
+        for pr in prs:
+            try:
+                pr_commits = api.pr_commits(org, repo, pr["number"])
+            except ReadError as err:
+                info["read_errors"].append(str(err))
                 continue
-            key = check.get("id")
-            if key is None:
-                key = (sha, check.get("name"), check.get("started_at"))
-            if key in seen_checks:
+            shas.extend(commits_in_window(pr_commits, start, end))
+        heads = pr_head_shas(pulls, start, end)
+        info["pr_heads_in_window"] = len(heads)
+        shas.extend(heads)
+        shas = list(dict.fromkeys(shas))
+        selected = shas[:max_commits_per_repo] if max_commits_per_repo > 0 else shas
+        info["shas_to_check"] = len(shas)
+        info["commits_capped"] = len(selected) < len(shas)
+        for sha in selected:
+            try:
+                runs = api.check_runs(org, repo, sha)
+            except ReadError as err:
+                info["read_errors"].append(str(err))
                 continue
-            seen_checks.add(key)
-            checks.append(check)
+            info["shas_checked"] += 1
+            for check in runs:
+                if not is_pac_check(check):
+                    continue
+                key = check.get("id")
+                if key is None:
+                    key = (sha, check.get("name"), check.get("started_at"))
+                if key in seen_checks:
+                    continue
+                seen_checks.add(key)
+                checks.append(check)
+    except BudgetExhausted as err:
+        info["budget_exhausted"] = str(err)
     info["check_runs"] = len(checks)
     return {"info": info, "checks": checks}
 
@@ -376,7 +463,8 @@ def markdown(summary):
         "",
         "Only PaC runs that report to GitHub are counted; hand-made "
         "PipelineRuns are excluded. Concurrency is a proxy from check-run "
-        "overlap, not the cluster's running count.",
+        "overlap, not the cluster's running count. PR runs are a lower bound: "
+        "only commits dated in the window (or a PR head updated in it) are read.",
         "",
         "| window | finished | succeeded share | timeout share | cancelled "
         "| median / p90 duration (min) | peak / mean in progress |",
@@ -401,6 +489,10 @@ def markdown(summary):
             f"SHAs checked {info['shas_checked']}/{info['shas_to_check']}"
             + (" (capped)" if info["commits_capped"] else "")
             + f"; PaC check runs {info['check_runs']}.")
+        if info.get("budget_exhausted"):
+            lines += ["", f"INCOMPLETE: {info['budget_exhausted']}."]
+        for err in info.get("read_errors", [])[:5]:
+            lines += ["", f"READ ERROR: {err}"]
         lines += [
             "",
             "| window | finished | succeeded share | timeout share | cancelled "
@@ -415,6 +507,9 @@ def markdown(summary):
                 f"| {fmt_num(stats['median_duration_min'])} / "
                 f"{fmt_num(stats['p90_duration_min'])} "
                 f"| {stats['peak_in_progress']} / {stats['mean_in_progress']} |")
+    if summary.get("not_attempted"):
+        lines += ["", "Not attempted (cap reached): "
+                  + ", ".join(summary["not_attempted"]) + "."]
     lines += [
         "",
         f"API calls: {summary['api_calls']}. Partial: {summary['partial']}"
@@ -426,7 +521,7 @@ def markdown(summary):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = Parser(description=__doc__.splitlines()[0])
     ap.add_argument("--repos", default=DEFAULT_REPOS,
                     help="comma-separated repos under the org")
     ap.add_argument("--since", required=True, metavar="YYYY-MM-DD",
@@ -465,51 +560,67 @@ def main(argv=None):
     }
     all_checks = []
     errors = []
+    not_attempted = []
     partial_reason = None
-    for repo in [r.strip() for r in args.repos.split(",") if r.strip()]:
+    readable = 0
+    repos = [r.strip() for r in args.repos.split(",") if r.strip()]
+    for repo in repos:
+        if partial_reason == "API/time cap":
+            not_attempted.append(repo)
+            continue
         try:
             result = collect_repo(api, args.org, repo, start, end,
                                   args.max_commits_per_repo)
-        except BudgetExhausted as err:
-            errors.append(f"{repo}: {err}")
-            partial_reason = "API/time cap"
-            break
         except ReadError as err:
             errors.append(str(err))
             summary["repos"][repo] = {"error": str(err)}
             continue
+        info = result["info"]
+        if info["default_branch"] is not None:
+            readable += 1
         all_checks.extend(result["checks"])
         summary["repos"][repo] = {
-            "info": result["info"],
+            "info": info,
             "windows": {label: summarize_checks(result["checks"], ws, we)
                         for label, ws, we in windows},
         }
+        if info["budget_exhausted"]:
+            errors.append(f"{repo}: {info['budget_exhausted']}")
+            partial_reason = "API/time cap"
+        errors.extend(info["read_errors"])
     summary["windows"] = {label: summarize_checks(all_checks, ws, we)
                           for label, ws, we in windows}
     summary["api_calls"] = api.calls
+    if not_attempted:
+        summary["not_attempted"] = not_attempted
+        errors.append("not attempted: " + ", ".join(not_attempted))
     capped = [repo for repo, data in summary["repos"].items()
               if data.get("info", {}).get("commits_capped")]
     if capped:
         summary["capped_repos"] = capped
         errors.append("SHA cap reached in: " + ", ".join(capped))
         partial_reason = partial_reason or "SHA cap"
+    summary["repos_read"] = readable
     if errors:
         summary["partial"] = True
         summary["partial_reason"] = partial_reason or "repo read errors"
         summary["errors"] = errors
-    text = json.dumps(summary, indent=2, sort_keys=True)
     if args.out:
         with open(args.out, "w") as handle:
-            handle.write(text + "\n")
+            handle.write(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     report = markdown(summary)
     if args.markdown:
         with open(args.markdown, "w") as handle:
             handle.write(report)
     print(report)
+    if readable == 0:
+        print("pac-checks-measure: no repo could be read; this is not a "
+              "measurement", file=sys.stderr)
+        return EXIT_NO_DATA
     if errors:
         print(f"pac-checks-measure: {summary['partial_reason']}; "
               "results are partial", file=sys.stderr)
-        return 2
+        return EXIT_PARTIAL
     return 0
 
 
