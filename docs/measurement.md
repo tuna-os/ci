@@ -592,7 +592,7 @@ read the after window before 2026-12-28. The before column is filled
 from the ci-measure run below and the after column from the run cited
 after it.
 
-| Metric | Before (12-13..12-19) | After (12-21..12-27) |
+| Metric | Before (12-13..12-19) | After (12-21..12-27, 2 gate skips) |
 |---|---|---|
 | delivered runs/day (expected 24 before, 4 after) | 3.0 (21 runs; 12.5% of 24) | 0.29 (2 runs; 7.1% of 4) |
 | job-min/day | 82.4 | 2.4 |
@@ -621,8 +621,9 @@ ranged from 1 (12-14, 12-15) to 5 (12-18, 12-19), which matches the
 starved scheduling reported in hive's coverage-hourly notes. Two
 single runs dominate the tail: wall 143.9 min on 12-19 (08:16Z, 14
 jobs) and a 30-job, 146.8 job-min failure on 12-19 (22:25Z). The
-median run is 14 jobs and about 21 job-min, so the per-run figure is the
-one to compare with the after window. Concurrency scope: hive#400
+median run is 14 jobs and about 21 job-min. The after window has no
+full-suite run to compare it with (see the after-window result).
+Concurrency scope: hive#400
 keeps a `run_id` concurrency key for push/merge_group runs, so only
 schedule/dispatch runs queue on `github.ref`; this table is
 `event=schedule` only.
@@ -634,7 +635,8 @@ read 2026-12-28, artifact `measure-summary.json`, key
 `workflow_path=.github/workflows/v2-tests.yml`, `event=schedule`; its
 window is 2026-12-21..2026-12-27 UTC, `max_runs_per_day=0`,
 `complete: true` (2 of 2 runs fanned out, 20 jobs, 0 read errors), so
-the job-derived cells are exact for that window, not lower bounds. The
+the job-derived cells are exact for that window, not lower bounds
+(they describe two gate-skip runs, see the result below). The
 query is the "after" `gh workflow run ci-measure.yml` command below.
 Job-min per delivered run and per expected tick are computed from
 `runner_min_per_day` (2.4) as 2.4 / 0.29 and 2.4 / 4.
@@ -642,17 +644,38 @@ Job-min per delivered run and per expected tick are computed from
 After-window result. The cron expected 4 ticks/day (28 in the window)
 and 2 runs were delivered, 0.29/day or 7.1%, against 12.5% before. Both
 ran on 2026-12-21 (05:35Z and 15:10Z, both success); `runs_by_day`
-shows no run on 2026-12-22..2026-12-27. The sample is two runs, so the
-p50/p90 and the 0% failure rate carry little weight. Per run, the after
-window cost 8.3 job-min against 27.5 before, with 4 jobs against 14.
-Per day, job-min fell from 82.4 to 2.4, but this is mostly a drop in
-delivered ticks (3.0 to 0.29 runs/day, a 10x drop) and only partly a
-drop in cost per run (3.3x). Compare the per-run row when judging the
-change, and read the per-day row together with the delivery shortfall.
-Skipped gate runs would count as delivered runs with few jobs. The
-records carry only job counts, not step outcomes, so they cannot show
-whether either 4-job run was a gate skip; both took 7.5 to 7.7 min of
-wall and 8.3 to 8.7 job-min, which suggests they did real work.
+shows no run on 2026-12-22..2026-12-27.
+
+Both delivered runs were schedule gate skips, so the after window holds
+no full-suite sample. `measure-summary.json` records only job counts,
+so this comes from the two runs' job lists in the Actions jobs API
+(public hive repo), checked in review on 2026-12-28. Each run ran
+exactly four jobs (`list-packages`, `required context scope`,
+`warm-build-cache`, the aggregate `test`) and skipped the other nine:
+every `test (...)` shard, `coverage` and the failure-issue jobs. The
+artifact's repo-level count of 20 jobs is not the 8 jobs that ran in
+the two runs and was not reconciled here; the table uses the per-run
+records (4 jobs each). The scope job sets `run-tests=false` when a
+successful push run exists on the same SHA, and the aggregate `test` job
+then exits 0 without shards. That condition held for both runs: push run
+`50691128348` (2026-12-20) for `6b046c4`, and push run `50809778755`
+(2026-12-21) for `fd6acd3`, both successful. Of the 8.7 and 8.3
+job-min, `warm-build-cache` took about 88.6% and 90.9% (roughly 7.7 and
+7.5 min). That job is a cache-warming job unrelated to the gate verdict,
+and it also sets the 7.5 to 7.7 min wall.
+
+What this means for the table. The After column measures gate-skip
+overhead only (4 jobs, mostly cache warming). The 8.3 vs 27.5 job-min
+per run and the 4 vs 14 jobs per run are a skipped run against full
+runs, not a v2-tests load saving from hive#400. The 0.00 failure rate
+covers two skipped runs. The per-day drop (82.4 to 2.4 job-min/day) is
+also mostly fewer delivered ticks (3.0 to 0.29 runs/day, 10x), and the
+delivery shortfall (7.1% of 4 ticks/day) applies to it. A full-suite
+before/after load comparison was not obtained: no scheduled run in
+2026-12-21..2026-12-27 ran the shards. Repeat the "after" dispatch over
+a later window that includes a scheduled run on a SHA with no prior
+successful push run to get one. The "exact for that window" wording
+above covers only what was measured, the two gate-skip runs.
 
 Collection. `scripts/measure.py` filters runs by `--workflow-path` and
 `--event` before fan-out and writes a `runs_filtered` block per repo
