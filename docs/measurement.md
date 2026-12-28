@@ -1194,6 +1194,89 @@ yet on pac-tuna-os (cluster#15 pending), so "follow-up" is open.
 | 2026-12-20 00:39Z, cap not on pac-tuna-os, lighter load | 60 | not recorded | 1/60 = 1.7% | not recorded (pod queue p50/p90 1.4/7.9 min) | 17 |
 | follow-up, 1h+ after cluster#15 live | | | | | |
 
+The follow-up row will come from
+[`.github/workflows/konflux-measure.yml`](../.github/workflows/konflux-measure.yml)
+(dispatch only; it runs
+[`scripts/pac-checks-measure.py`](../scripts/pac-checks-measure.py)). Dispatch
+it for the before window 2026-12-18..2026-12-20 and the after window
+2026-12-21..2026-12-27, or for the whole period with `--split
+2026-12-21T00:00:00Z`. Until then the row stays empty.
+
+Method and limits:
+
+- **What is read.** For each repo the script lists the default-branch
+  commits in the window, every PR updated on or after the window start
+  with all of that PR's commits, and the current head of each PR updated
+  in the window. A commit is read when its committer date is in the
+  window. It keeps only check runs named `Pipelines as Code CI / ...` or
+  owned by the PaC app, reruns included.
+- **Lower bound for PR runs.** A PR commit pushed before the window and
+  re-run inside it is not seen. Treat PR-run counts as a lower bound.
+- **Cap order.** A repo reads at most 400 SHAs by default
+  (`--max-commits-per-repo`, dispatch input `max_commits_per_repo`). The
+  SHA list is built round-robin from three sources in this order: PR heads
+  updated in the window, PR commits, default-branch commits. It is
+  deduplicated and then cut, so a cap drops the tail of each source in
+  turn and PR runs are not the first to go.
+- **Scope.** It counts only PaC runs that report to GitHub. Hand-made
+  PipelineRuns (installer e2e/flatpak and other `kubectl` runs) are
+  excluded.
+- **Timeout.** A finished check is a timeout when its conclusion is
+  `timed_out`, or when its conclusion is `failure` and its output title or
+  summary uses PaC's own PipelineRun wording: `PipelineRunTimeout`,
+  `PipelineRun ... timed out`, `PipelineRun ... exceeded ... timeout`, or
+  `PipelineRun ... failed to finish within`. The bare word "timeout" does
+  not count, because PaC summaries embed failed-task log excerpts (a build
+  failing with `network connection timeout` is a failure, not a timeout).
+  A `success` or `cancelled` check never counts, whatever its text says.
+- **Durations and concurrency.** Durations are `completed_at -
+  started_at`. The concurrency figure (peak and time-weighted mean) is a
+  proxy from check-run start/end overlap, not the cluster's running
+  count. A check with no `completed_at` is counted only in the window that
+  contains its `started_at`, running to that window's end; a later window
+  ignores it, so an orphaned or hung check from the before window cannot
+  inflate the after window. Each window reports these as
+  `unfinished_in_progress` (JSON, and the repo lines in the Markdown).
+- **Rate limit and API share.** The default `github.token` allows 1,000
+  requests/hour ([enterprise-perks-for-ci.md](enterprise-perks-for-ci.md)
+  gives 15,000 on Enterprise Cloud), so `--max-api-calls` defaults to 900
+  (dispatch input `max_api_calls`). A repo costs 1 metadata call, the
+  commit and PR list pages, one call per scanned PR and up to 400
+  check-run calls, so eight repos can need over 3,000. The budget is
+  therefore shared out: before each repo, its share is the calls left
+  divided by the repos left, so unused calls roll over and every repo is
+  attempted. A repo that reaches its share is marked `share_exhausted`.
+  PR scanning stops at half of the share (PRs updated in the window first;
+  the count left is `prs_skipped`) so the rest goes to check runs. PR
+  listing stops at a quarter of the share. If a cap is hit while commits
+  or PRs are being listed, the pages read so far are kept and the SHAs
+  known are still read with the budget left (a global cap or rate limit
+  still stops later calls, so the repo may end with few or no check
+  runs; it is then flagged in `budget_exhausted`). A `gh` error whose stderr says "rate limit" (any case)
+  stops the whole run as an exhausted budget: the repo keeps what it
+  collected and later repos are listed as not attempted. When repos are
+  missing, the aggregate totals cover only `aggregate_repos` (the repos
+  read) out of `repos_requested`, and the Markdown says so. At the default
+  share the numbers are partial for busy repos: dispatch one or two repos
+  per run with the `repos` input (and the before and after windows as
+  separate runs), or raise `max_api_calls` only on the 15,000 tier.
+  `time_budget_min` is also a dispatch input.
+- **Exit codes.** 0: complete. 2: partial (a repo, PR or commit could not
+  be read, or the API-call, time or commit cap was hit); the JSON and
+  Markdown are still written, including when no repo could be read
+  (`repos_read` is 0). 64: bad arguments, nothing written. The workflow
+  goes green with a warning on exit 2 when `repos_read` is above 0 and
+  fails on exit 2 with `repos_read` 0 and on 64.
+- **Repos the default token can read.** The workflow uses only the
+  default `github.token`, which reads public repos of the org. All eight
+  default repos (cluster, gtk-office-suite, hive-lite, installer, spindle,
+  tuna-desktop, tunaOS, tunaos-packages) answered an unauthenticated
+  GitHub API request when this note was written, so they are public and
+  readable. A repo that later turns private or is unreadable appears as an
+  ERROR line in the report and makes the run partial (exit 2), as for
+  [`rerun-audit`](#rerundispatch-retry-baseline-issue-33). Adding a
+  cross-repo read token is a separate maintainer change.
+
 ## RunsOn trial (2026-12-22)
 
 Wave 1 of [decision 0004](decisions/0004-runs-on-rollout.md); why these

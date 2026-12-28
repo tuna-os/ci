@@ -70,5 +70,45 @@ Manifests live in tuna-os/cluster, not here.
 
 Baseline and follow-up metrics: timeout share of finished runs
 (target <5%), succeeded share, median/p90 duration, concurrent running.
-Baseline row is in [../measurement.md](../measurement.md). Follow-up is
-filled an hour or more after cluster#15 is live.
+Baseline row is in [../measurement.md](../measurement.md). The follow-up
+row stays empty until a dispatch of
+[`konflux-measure.yml`](../../.github/workflows/konflux-measure.yml) runs
+[`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py) for
+before 2026-12-18..2026-12-20 and after 2026-12-21..2026-12-27 (or the
+whole period with `--split 2026-12-21T00:00:00Z`).
+
+Method and limits (full text in
+[../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)):
+
+- The workflow reads GitHub check runs only. It counts PaC runs that
+  report to GitHub; hand-made PipelineRuns are excluded.
+- It reads default-branch commits, every PR updated since the window
+  start with its commits (by committer date), and the heads of PRs updated
+  in the window. PR runs are a lower bound. When the per-repo SHA cap
+  (default 400) trips, SHAs are cut round-robin over PR heads, PR commits
+  and default-branch commits, so PR runs are not dropped first.
+- A check with no `completed_at` counts only in the window that contains
+  its start (reported as `unfinished_in_progress`). The API cap defaults to
+  900 because `github.token` allows 1,000 requests/hour. The calls are
+  shared evenly across repos (calls left divided by repos left), so every
+  repo is attempted; a repo at its share is flagged `share_exhausted` and
+  PR listing stops at a quarter of the share and PR scanning at half. A
+  budget hit while listing commits or PRs keeps the pages read so far and
+  still reads the SHAs known. A rate-limit error stops the run and lists
+  later repos as not attempted; the aggregate then names the repos it
+  covers. The `repos` and `time_budget_min` dispatch inputs allow one run
+  per repo.
+- Concurrency is a proxy from check-run start/end overlap, not the
+  cluster's running count. Durations are `completed_at - started_at`.
+- A check is a timeout when its conclusion is `timed_out`, or when it is a
+  `failure` whose output title or summary uses PaC's PipelineRun timeout
+  wording (`PipelineRunTimeout`, `PipelineRun ... timed out`, `... exceeded
+  ... timeout`, `... failed to finish within`). A bare "timeout" in a
+  failed task's log excerpt does not count, and `success` or `cancelled`
+  checks never do.
+- Exit codes: 0 complete, 2 partial (report still written), 64 bad
+  arguments. The job is green with a warning on 2 when at least one repo
+  was read.
+- The default `github.token` reads the org's public repos only. The eight
+  default repos were public when this was written; an unreadable one makes
+  the run partial.
