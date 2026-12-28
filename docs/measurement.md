@@ -310,12 +310,15 @@ and may be higher or lower than percentiles from a complete result.
 The all-trigger percentiles from run 50710909357 above remain useful
 context, but are not the pull-request-only baseline.
 
-The after window is pending the flood-size cuts (PR cancellation,
-main-cancel, schedule spreading, and moving trusted image builds off
-hosted). Once those land, run a measurement with the same four repos and
-`max_runs_per_day=0`, and record the same metrics here: per-job
-concurrency peak, `peak_queued`, and pull-request queue-wait p50/p90.
-Until then, there is no measured before/after conclusion.
+The maintainer set the after window to 2026-12-22..2026-12-27, after the
+2026-12-21 move of light PR gates to hosted runners. The first after-window
+dispatch, run 52290914835, was cancelled with no result. The likely cause is
+the 60-minute job timeout on a 6-day uncapped window; this is not confirmed.
+The workflow now takes a `budget_minutes` input and has a 360-minute job
+timeout. The after numbers (per-job and `pull_request` concurrency peak,
+`peak_queued`, and `pull_request` queue-wait p50/p90 per repo) are still
+pending. Until they are recorded, there is no measured before/after
+conclusion.
 
 ### Serialization audit, top-8 repos
 

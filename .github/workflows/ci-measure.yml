@@ -30,6 +30,9 @@ on:
       event:
         description: "Only runs of this event, e.g. schedule (report only, not appended to ci-measure-data)"
         required: false
+      budget_minutes:
+        description: "Job fan-out time budget in minutes passed to measure.py --budget-minutes; default 50"
+        required: false
 permissions: {}
 concurrency:
   group: ci-measure
@@ -37,7 +40,7 @@ concurrency:
 jobs:
   ci-measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 360
     permissions:
       actions: read
       contents: write  # only for the ci-measure-data push step
@@ -54,6 +57,7 @@ jobs:
           REPOS: ${{ inputs.repos }}
           WORKFLOW_PATH: ${{ inputs.workflow_path }}
           EVENT: ${{ inputs.event }}
+          BUDGET: ${{ inputs.budget_minutes }}
         run: |
           rc=0
           args=(--days "$DAYS")
@@ -63,6 +67,7 @@ jobs:
           [ -n "$REPOS" ] && args+=(--repos "$REPOS")
           [ -n "$WORKFLOW_PATH" ] && args+=(--workflow-path "$WORKFLOW_PATH")
           [ -n "$EVENT" ] && args+=(--event "$EVENT")
+          [ -n "$BUDGET" ] && args+=(--budget-minutes "$BUDGET")
           python3 -I -u scripts/measure.py "${args[@]}" --out measure-summary.json --markdown measure-summary.md --jsonl measure-line.jsonl >/dev/null || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "partial=true" >> "$GITHUB_OUTPUT"
@@ -71,6 +76,7 @@ jobs:
           fi
           exit "$rc"
       - name: Serialization audit (report only, issue #2)
+        if: inputs.since == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
