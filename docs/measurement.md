@@ -549,26 +549,24 @@ merged at 2026-12-20T10:29:16Z.
 Source: tuna-mail `Report - Workflow minutes` run
 [52295496959](https://github.com/tuna-os/tuna-mail/actions/runs/52295496959),
 artifact `minutes-before-67.1-after-10.2-peak-3-3` (`report.json`,
-7-day retention, so it expires about 2027-01-04). Saved in-repo:
+7-day retention, so it expires about 2027-01-04). The raw report is
+saved in-repo, embedded unchanged under `report`:
 [data/summaries/tuna-mail-111-2026-12-28.json](../data/summaries/tuna-mail-111-2026-12-28.json).
-That file is a transcription of the figures in this section, not the
-raw `report.json`: the raw file could not be fetched when this was
-written (GitHub API returned 403). Replace it with the raw artifact
-before it expires, so the figures can be re-checked and re-cut by
-event.
+Every figure in this section was checked against it on 2026-12-28.
 
 The report's `event` field is empty, so the table below is **all
 events** for the nine scheduled workflow files, not schedule-only. The
 totals pool their jobs, so the peak is their real overlap, not a sum of
 per-workflow peaks.
 
-Windows: before = 2026-12-13 to 2026-12-20, after = 2026-12-20 to
-2026-12-27 (UTC, seven days each). They are calendar-date windows that
-split at the date of the merge, 2026-12-20, not at the merge instant
-(10:29:16Z). How the report treats the shared date 2026-12-20 was not
-checked. Seven days per window fits a half-open `[from, to)` reading,
-which would put all of 2026-12-20, including the 10.5 hours before the
-merge, in the after window; that is not confirmed. Unlike the hive
+Windows: the report's own `start` and `end` fields give before =
+2026-12-13T10:29:16Z to 2026-12-20T10:29:16Z and after =
+2026-12-20T10:29:16Z to 2026-12-27T10:29:16Z (UTC, seven 24-hour days
+each). Both windows split at the merge instant, not at a calendar
+date, so the 10.5 pre-merge hours of 2026-12-20 (00:00 to 10:29:16Z)
+are in the before window, and the after window holds only post-merge
+hours. The report does not say whether `end` is inclusive; that can
+only move a run started exactly at 10:29:16Z. Unlike the hive
 v2-tests section below, the merge day is not excluded.
 
 | Metric | Before | After |
@@ -614,7 +612,10 @@ Per workflow (all events), before -> after:
 The report gave `l10n-translation-update.yml` -0.2 job-min in the
 after window. Job time cannot be negative; the likely cause is a job
 whose `completed_at` is earlier than its `started_at` (clock skew),
-but the cause was not checked. The table shows 0 for that row. The
+but the report has only per-workflow aggregates, no per-job timestamps, so
+the cause cannot be checked from it. That run is the one skipped run:
+it counts one job, no completed runs and a 0 critical path. The table
+shows 0 for that row. The
 headline 10.2 is the report's own total and includes the -0.2: the
 after rows reported as 1.8 + 0.5 - 0.2 + 8.1 sum to 10.2. Without the
 negative value the after total would be 10.4.
@@ -628,10 +629,7 @@ likely a failed or short run, not a saving. The remaining fall is
 `tunamail-upstream-sync.yml` (8 -> 1 runs, 15.8 -> 0.5 job-min). The
 only structural measure that could show an effect of #125 is peak
 concurrent slots, and it is unchanged at 3 before and after: no
-improvement. Other limits: the windows split at the date 2026-12-20, not at
-the merge instant, so the pre-merge hours of 2026-12-20 (00:00 to
-10:29:16Z) are in one window or the other and the report's boundary
-handling is unknown (see Windows above); several workflows have few or
+improvement. Other limits: several workflows have few or
 no runs in either window, delivery is not normalized to expected ticks, and other
 tuna-mail changes merged in the windows were not ruled out. The
 artifact has no truncated-run warning field; completeness of each
