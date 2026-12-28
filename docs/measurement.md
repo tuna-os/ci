@@ -316,8 +316,11 @@ dispatch, run 52290914835, was cancelled with no result. The likely cause is
 the 60-minute job timeout on a 6-day uncapped window; this is not confirmed.
 The workflow now takes an optional `budget_minutes` input (1-300); setting it
 raises the job timeout to 360 minutes, while the weekly schedule keeps the
-60-minute timeout and the script's 50-minute default budget. Dated windows
-are report-only and are not appended to `ci-measure-data`. The after numbers
+60-minute timeout and the script's 50-minute default budget. Only a plain
+run (the schedule, or a dispatch with every input at its default) is appended
+to `ci-measure-data`; a dispatch that sets `since`, `until`, `max_runs_per_day`,
+`repos`, `budget_minutes`, `workflow_path` or `event`, or a `days` other than
+7, is report-only. The after numbers
 (per-job and `pull_request` concurrency peak, `peak_queued`, and
 `pull_request` queue-wait p50/p90 per repo) are still pending. Until they are
 recorded, there is no measured before/after conclusion.

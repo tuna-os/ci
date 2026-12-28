@@ -84,7 +84,7 @@ jobs:
           fi
           exit "$rc"
       - name: Serialization audit (report only, issue #2)
-        if: inputs.since == ''
+        if: inputs.since == '' && inputs.until == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -109,9 +109,11 @@ jobs:
             cat serialization-audit.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Append to ci-measure-data branch
-        # Filtered runs and dated windows are not the weekly org series, and a
-        # same-day dispatch would block the Monday run's summaries/<day>.json.
-        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != '' && inputs.workflow_path == '' && inputs.event == '' && inputs.since == ''
+        # Only a plain run (schedule, or a dispatch with every input at its
+        # default) is the weekly org series. Any other window, repo list, cap,
+        # budget or filter is report only: a same-day summary would block the
+        # Monday run's summaries/<day>.json.
+        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != '' && (inputs.days == '' || inputs.days == '7') && inputs.since == '' && inputs.until == '' && inputs.max_runs_per_day == '' && inputs.repos == '' && inputs.workflow_path == '' && inputs.event == '' && inputs.budget_minutes == ''
         run: |
           set -euo pipefail
           day=$(date -u +%F)
