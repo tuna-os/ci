@@ -38,3 +38,39 @@ def test_append_still_requires_main_and_a_complete_result():
     cond = APPEND["if"]
     assert "github.ref == 'refs/heads/main'" in cond
     assert "steps.measure.outputs.partial != 'true'" in cond
+
+
+POST = WORKFLOW["jobs"]["post-summary"]
+UPLOAD = next(s for s in STEPS if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+
+
+def test_post_summary_permissions_are_issues_write_only():
+    assert WORKFLOW["permissions"] == {}
+    assert POST["permissions"] == {"issues": "write"}
+
+
+def test_post_summary_runs_only_for_complete_plain_weekly_main_run():
+    cond = POST["if"]
+    assert POST["needs"] == "ci-measure"
+    assert "github.ref == 'refs/heads/main'" in cond
+    assert "needs.ci-measure.result == 'success'" in cond
+    assert "needs.ci-measure.outputs.partial != 'true'" in cond
+    assert "(inputs.days == '' || inputs.days == '7')" in cond
+    scope = {"since", "until", "max_runs_per_day", "repos", "workflow_path", "event", "budget_minutes"}
+    assert scope <= _empty_checks(cond), scope - _empty_checks(cond)
+    assert WORKFLOW["jobs"]["ci-measure"]["outputs"]["partial"] == "${{ steps.measure.outputs.partial }}"
+
+
+def test_post_summary_has_no_checkout():
+    assert not any(str(s.get("uses", "")).startswith("actions/checkout@") for s in POST["steps"])
+
+
+def test_upload_includes_markdown_summary():
+    assert "measure-summary.md" in UPLOAD["with"]["path"].split()
+
+
+def test_every_action_is_pinned_to_a_full_sha():
+    uses = [s["uses"] for job in WORKFLOW["jobs"].values() for s in job["steps"] if "uses" in s]
+    assert uses
+    for u in uses:
+        assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", u), u

@@ -43,6 +43,8 @@ jobs:
     # The weekly schedule keeps the script's 50-minute budget and a 60-minute
     # cap; only a dispatch that sets budget_minutes gets the long window.
     timeout-minutes: ${{ inputs.budget_minutes != '' && 360 || 60 }}
+    outputs:
+      partial: ${{ steps.measure.outputs.partial }}
     permissions:
       actions: read
       contents: write  # only for the ci-measure-data push step
@@ -146,6 +148,46 @@ jobs:
           name: ci-measure
           path: |
             measure-summary.json
+            measure-summary.md
             serialization-audit.md
           retention-days: 90
           if-no-files-found: ignore
+  post-summary:
+    # Comments the weekly markdown summary on issue #1. Same plain-weekly-run
+    # condition as the ci-measure-data append; no checkout, no code from the repo.
+    needs: ci-measure
+    if: needs.ci-measure.result == 'success' && needs.ci-measure.outputs.partial != 'true' && github.ref == 'refs/heads/main' && (inputs.days == '' || inputs.days == '7') && inputs.since == '' && inputs.until == '' && inputs.max_runs_per_day == '' && inputs.repos == '' && inputs.workflow_path == '' && inputs.event == '' && inputs.budget_minutes == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ci-measure
+      - name: Post weekly summary to issue #1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ ! -f measure-summary.md ]; then
+            echo "::error::measure-summary.md is missing from the ci-measure artifact"
+            exit 1
+          fi
+          max=60000
+          body=$(mktemp)
+          {
+            echo "## CI measure weekly summary $(date -u +%F)"
+            echo
+            echo "Run: $RUN_URL"
+            echo
+          } > "$body"
+          if [ "$(stat -c %s measure-summary.md)" -gt "$max" ]; then
+            head -c "$max" measure-summary.md >> "$body"
+            printf '\n\n_Truncated at %s bytes. The full report is in the `ci-measure` artifact of the run above._\n' "$max" >> "$body"
+          else
+            cat measure-summary.md >> "$body"
+          fi
+          gh issue comment 1 --body-file "$body"
