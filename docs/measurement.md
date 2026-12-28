@@ -92,8 +92,12 @@ per-day values):
 Source: `ci-measure-data:summaries/2026-12-21.json` (generated_at
 2026-12-21T22:06:42Z, window 2026-12-15..2026-12-21 UTC, job fan-out cap 40
 runs/day/repo, `partial` false, `read_errors` empty). Wait is
-started-created, exec is completed-started. These come from sampled jobs,
-so every figure is a lower bound.
+started-created, exec is completed-started. These come from sampled jobs
+(fan-out cap above). Job counts, runner-minutes, wait max and the
+concurrency peaks are lower bounds on the true values. The wait and exec
+p50/p90 are estimates from a sample: the true percentiles may be higher or
+lower, because the completed-run and fan-out selection can bias them either
+way. Read them as sample estimates in before/after comparisons.
 
 | repo | runs sampled | jobs | phantom excluded | wait p50 / p90 / max (min) | exec p50 / p90 (min) | runner-min (exec total) |
 |---|---|---|---|---|---|---|
@@ -134,12 +138,21 @@ Top 5 workflows per repo by runner-minutes, summed over the 7 days from
 - ci: Slot budget 419.1; CI measure 373.4; Rerun audit 75.7; Buzzsaw
   snapshot 28.7; Bihar runner image 26.0
 
-Current state on #1. Done: collector; weekly `ci-measure.yml` schedule; the
-append-only `ci-measure-data` store (summaries 2026-12-20 and 2026-12-21,
-plus `history.jsonl`); per-job queue wait, runner-minutes and concurrency
-for all 8 repos over 7 days. Still open: the cross-check against the org
-Insights Actions Performance Metrics CSV export, which needs an org-admin UI
-export; posting the weekly summary to issue #1.
+Current state on #1. Done: a run/job-API collector in `scripts/measure.py`
+that records, per job, repo, workflow, event and the created, started and
+completed timestamps; the weekly `ci-measure.yml` schedule; the append-only
+`ci-measure-data` store (summaries 2026-12-20 and 2026-12-21, plus
+`history.jsonl`); per-job queue wait p50/p90 per repo, workflow and event,
+runner-minutes and concurrency for all 8 repos over 7 days.
+
+Still open on #1:
+- Collector fields the issue lists but the job records do not keep: labels,
+  fork-vs-internal flag, job conclusion and runner group.
+- Derived queue wait p50/p90 per label (it is per repo, workflow and event
+  today).
+- The cross-check against the org Insights Actions Performance Metrics CSV
+  export, which needs an org-admin UI export.
+- Posting the weekly summary to issue #1.
 
 Since this baseline `measure.py` also emits, per run:
 - `runner_minutes` per repo, workflow and UTC day (per repo in the summary);
