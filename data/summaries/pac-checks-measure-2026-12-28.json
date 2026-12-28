@@ -1,0 +1,70 @@
+{
+  "provenance": "Transcribed from pac-checks-measure.json of the konflux-measure artifact (aggregate windows, partial fields and per-repo finished counts). Not the raw artifact, which is not committed; GitHub keeps it 90 days. Figures are copied as reported, not recomputed.",
+  "source_run": "https://github.com/tuna-os/ci/actions/runs/52355437366",
+  "artifact": "konflux-measure (pac-checks-measure.json, generated_at 2026-12-28T18:12:41.943987+00:00, retention 90 days)",
+  "issue": "https://github.com/tuna-os/ci/issues/67",
+  "source": "GitHub check runs (PaC); no cluster data",
+  "org": "tuna-os",
+  "since": "2026-12-18",
+  "split": "2026-12-21T00:00:00Z",
+  "until": "2026-12-27",
+  "split_note": "The split is a date convention. tuna-os/cluster#15 (the switch-on label) merged 2026-12-20T01:08:26Z, so about the last 23 hours of the before window are after that merge. The before window is not a pre-cap baseline. The go-live time and whether the label stayed on are not in the report.",
+  "partial": true,
+  "partial_reason": "per-repo API share",
+  "api_calls": 900,
+  "repos_requested": ["cluster", "gtk-office-suite", "hive-lite", "installer", "spindle", "tuna-desktop", "tunaOS", "tunaos-packages"],
+  "repos_read": 8,
+  "capped_repos": ["gtk-office-suite", "hive-lite", "installer", "tuna-desktop", "tunaOS", "tunaos-packages"],
+  "prs_not_scanned_api_share": {
+    "cluster": 102,
+    "gtk-office-suite": 282,
+    "hive-lite": 245,
+    "installer": 98,
+    "spindle": 89,
+    "tuna-desktop": 1255,
+    "tunaOS": 417,
+    "tunaos-packages": 208
+  },
+  "windows": {
+    "before": {
+      "finished": 9,
+      "succeeded": 5,
+      "succeeded_share": 0.5556,
+      "cancelled": 0,
+      "timeouts": 0,
+      "timeout_share": 0.0,
+      "median_duration_min": 3.98,
+      "median_duration_seconds": 239.0,
+      "p90_duration_min": 13.52,
+      "p90_duration_seconds": 811.2,
+      "peak_in_progress": 2,
+      "mean_in_progress": 0.013,
+      "unfinished_in_progress": 0
+    },
+    "after": {
+      "finished": 176,
+      "succeeded": 175,
+      "succeeded_share": 0.9943,
+      "cancelled": 1,
+      "timeouts": 0,
+      "timeout_share": 0.0,
+      "median_duration_min": 0.35,
+      "median_duration_seconds": 21.0,
+      "p90_duration_min": 2.42,
+      "p90_duration_seconds": 145.0,
+      "peak_in_progress": 5,
+      "mean_in_progress": 0.014,
+      "unfinished_in_progress": 0
+    }
+  },
+  "finished_by_repo": {
+    "before": {"cluster": 0, "gtk-office-suite": 2, "hive-lite": 0, "installer": 0, "spindle": 0, "tuna-desktop": 0, "tunaOS": 0, "tunaos-packages": 7},
+    "after": {"cluster": 55, "gtk-office-suite": 60, "hive-lite": 0, "installer": 17, "spindle": 0, "tuna-desktop": 0, "tunaOS": 21, "tunaos-packages": 23}
+  },
+  "limits": [
+    "Partial sample: PR runs of unscanned PRs are missing, so counts are lower bounds.",
+    "tuna-desktop, hive-lite and spindle have 0 finished runs in the after window although 1255, 245 and 89 PRs went unscanned.",
+    "Timeouts are detected from check-run conclusion timed_out or PaC PipelineRun timeout wording in a failure's title or summary. 0 timeouts in both windows, while the cluster-side rows for 2026-12-19/20 show 13-22%, so the detector did not reproduce the baseline timeouts.",
+    "Check-run overlap is a proxy for concurrent running, not the cluster's running count."
+  ]
+}
