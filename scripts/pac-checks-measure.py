@@ -38,8 +38,15 @@ DEFAULT_REPOS = ("cluster,gtk-office-suite,hive-lite,installer,spindle,"
 PAC_PREFIX = "Pipelines as Code CI /"
 PAC_APP_NAMES = {"pipelines as code"}
 PAC_APP_SLUGS = {"pipelines-as-code"}
-# Timeout wording per the maintainer's ruling on #67 (case-insensitive).
-TIMEOUT_RE = re.compile(r"timeout|timed out|PipelineRunTimeout", re.I)
+# PaC/Tekton's own timeout wording, case-insensitive, one line at a time.
+# The bare word "timeout" is not enough: PaC summaries embed failed-task log
+# excerpts, and "npm ERR! network connection timeout" is a build failure.
+TIMEOUT_RE = re.compile(
+    r"PipelineRunTimeout"
+    r"|PipelineRun\b[^\n]*\btimed out"
+    r"|PipelineRun\b[^\n]*\bexceeded\b[^\n]*\btimeout"
+    r"|PipelineRun\b[^\n]*\bfailed to finish within",
+    re.I)
 PER_PAGE = 100
 EXIT_PARTIAL = 2
 EXIT_USAGE = 64
@@ -110,8 +117,10 @@ def is_pac_check(check):
 def is_timeout(check):
     """timed_out, or a failed check whose output states a PipelineRun timeout.
 
-    The text is only consulted for `failure` conclusions: a successful or
-    cancelled check that mentions a timeout is not a timed-out run.
+    The text is only consulted for `failure` conclusions, and only PaC's own
+    PipelineRun timeout wording counts (TIMEOUT_RE). A successful or
+    cancelled check that mentions a timeout, and a failed build whose log
+    says "connection timeout", are not timed-out runs.
     """
     conclusion = str(check.get("conclusion") or "").casefold()
     if conclusion == "timed_out":

@@ -47,11 +47,36 @@ class Timeout(unittest.TestCase):
     def test_conclusion_and_text(self):
         self.assertTrue(pm.is_timeout(check(conclusion="timed_out")))
         self.assertTrue(pm.is_timeout(check(conclusion="failure", title="PipelineRunTimeout")))
-        self.assertTrue(pm.is_timeout(check(conclusion="failure", summary="step timed out")))
-        self.assertTrue(pm.is_timeout(check(conclusion="failure", summary="Timeout waiting")))
+        self.assertFalse(pm.is_timeout(check(conclusion="failure", summary="step timed out")))
+        self.assertFalse(pm.is_timeout(check(conclusion="failure", summary="Timeout waiting")))
         self.assertFalse(pm.is_timeout(check(conclusion="failure", title="build failed",
                                              summary="exit code 1")))
         self.assertFalse(pm.is_timeout(check(conclusion="success")))
+
+    def test_pac_wording_for_pipelinerun_timeout(self):
+        for text in ('PipelineRun "x" failed to finish within "1h0m0s"',
+                     "PipelineRun x exceeded its timeout of 1h0m0s",
+                     "PipelineRun x timed out", "Reason: PipelineRunTimeout"):
+            self.assertTrue(pm.is_timeout(check(conclusion="failure", summary=text)), text)
+
+    def test_text_only_counts_on_failure(self):
+        text = "PipelineRunTimeout; timeout: 1h0m0s"
+        self.assertFalse(pm.is_timeout(check(conclusion="success", summary=text)))
+        self.assertFalse(pm.is_timeout(check(conclusion="cancelled", summary=text)))
+        self.assertFalse(pm.is_timeout(check(conclusion="success",
+                                             summary="timeout: 1h0m0s")))
+        self.assertFalse(pm.is_timeout(check(conclusion=None, summary=text)))
+
+    def test_log_excerpt_mentioning_timeout_is_a_build_failure(self):
+        for text in ("npm ERR! network connection timeout",
+                     "curl: (28) Operation timed out after 30000 ms",
+                     "step build: request timeout while pulling"):
+            self.assertFalse(pm.is_timeout(check(conclusion="failure", title="Failed",
+                                                 summary=text)), text)
+        s = pm.summarize_checks([check(conclusion="failure",
+                                       summary="npm ERR! network connection timeout")],
+                                START, END)
+        self.assertEqual((s["finished"], s["timeouts"]), (1, 0))
 
 
 class Windows(unittest.TestCase):
@@ -146,6 +171,275 @@ class CommitsAndPRs(unittest.TestCase):
             {"sha": "b", "commit": {"committer": {"date": "2026-12-22T01:00:00Z"}}},
         ]
         self.assertEqual(pm.commits_in_window(commits, START, END), ["a"])
+
+
+def commit(sha, when):
+    return {"sha": sha, "commit": {"committer": {"date": when}}}
+
+
+def pull(number, updated, head, created="2026-12-20T00:00:00Z"):
+    return {"number": number, "updated_at": updated, "created_at": created,
+            "head": {"sha": head}}
+
+
+class PagedApi(pm.Api):
+    """Api whose get() serves canned pages and records the paths asked."""
+
+    def __init__(self, pages):
+        super().__init__()
+        self.pages_served = list(pages)
+        self.paths = []
+
+    def get(self, path):
+        self.paths.append(path)
+        return self.pages_served.pop(0)
+
+
+class ListPulls(unittest.TestCase):
+    def test_single_short_page_stops(self):
+        api = PagedApi([[pull(1, "2026-12-21T01:00:00Z", "a")]])
+        self.assertEqual(len(api.list_pulls("o", "r", START)), 1)
+        self.assertEqual(len(api.paths), 1)
+
+    def test_paginates_until_a_page_predates_start(self):
+        full = [pull(i, "2026-12-21T01:00:00Z", f"s{i}") for i in range(pm.PER_PAGE)]
+        old = [pull(1000 + i, "2026-12-20T01:00:00Z", f"o{i}") for i in range(pm.PER_PAGE)]
+        api = PagedApi([full, old, [pull(9, "2026-12-01T00:00:00Z", "never")]])
+        pulls = api.list_pulls("o", "r", START)
+        self.assertEqual(len(pulls), 2 * pm.PER_PAGE)
+        self.assertEqual(len(api.paths), 2)
+        self.assertIn("page=2", api.paths[1])
+
+    def test_continues_while_full_pages_stay_in_window(self):
+        full = [pull(i, "2026-12-21T01:00:00Z", f"s{i}") for i in range(pm.PER_PAGE)]
+        api = PagedApi([full, [pull(500, "2026-12-21T00:30:00Z", "x")]])
+        self.assertEqual(len(api.list_pulls("o", "r", START)), pm.PER_PAGE + 1)
+        self.assertEqual(len(api.paths), 2)
+
+    def test_non_list_response_is_a_read_error(self):
+        with self.assertRaises(pm.ReadError):
+            PagedApi([{"message": "Not Found"}]).list_pulls("o", "r", START)
+
+
+class PrsToScan(unittest.TestCase):
+    def test_needs_activity_since_start_and_creation_before_end(self):
+        pulls = [
+            pull(1, "2026-12-21T05:00:00Z", "a"),
+            pull(2, "2026-12-20T05:00:00Z", "b"),
+            pull(3, "2026-12-25T05:00:00Z", "c", created="2026-12-21T23:00:00Z"),
+            pull(4, "2026-12-25T05:00:00Z", "d", created="2026-12-22T00:00:00Z"),
+            {"updated_at": "2026-12-21T05:00:00Z", "created_at": "2026-12-20T00:00:00Z"},
+            pull(6, None, "f"),
+        ]
+        self.assertEqual([p["number"] for p in pm.prs_to_scan(pulls, START, END)], [1, 3])
+
+
+class FakeRepoApi:
+    """Canned repo reader for collect_repo / main; may raise per endpoint."""
+
+    def __init__(self, commits=(), pulls=(), pr_commits=None, runs=None,
+                 fail_pr=(), fail_sha=(), budget_after_sha=None, fail_meta=False):
+        self.commits, self.pulls = list(commits), list(pulls)
+        self.pr_commits_map = pr_commits or {}
+        self.runs = runs or {}
+        self.fail_pr, self.fail_sha = set(fail_pr), set(fail_sha)
+        self.budget_after_sha = budget_after_sha
+        self.fail_meta = fail_meta
+        self.calls = 0
+        self.checked = []
+
+    def get(self, path):
+        if self.fail_meta:
+            raise pm.ReadError(f"gh api {path}: 404")
+        return {"default_branch": "main"}
+
+    def list_commits(self, org, repo, branch, start, end):
+        return self.commits
+
+    def list_pulls(self, org, repo, start):
+        return self.pulls
+
+    def pr_commits(self, org, repo, number):
+        if number in self.fail_pr:
+            raise pm.ReadError(f"pr {number}")
+        return self.pr_commits_map.get(number, [])
+
+    def check_runs(self, org, repo, sha):
+        if sha in self.fail_sha:
+            raise pm.ReadError(f"sha {sha}")
+        if sha == self.budget_after_sha:
+            raise pm.BudgetExhausted("API call cap reached (1)")
+        self.checked.append(sha)
+        return self.runs.get(sha, [])
+
+
+def pac(id_, **kw):
+    c = check(**kw)
+    c["id"] = id_
+    return c
+
+
+class CollectRepo(unittest.TestCase):
+    def collect(self, api, cap=200):
+        return pm.collect_repo(api, "o", "r", START, END, cap)
+
+    def test_collects_default_branch_pr_commits_and_heads_without_duplicates(self):
+        api = FakeRepoApi(
+            commits=[commit("m1", "2026-12-21T01:00:00Z"),
+                     commit("old", "2026-12-20T01:00:00Z")],
+            pulls=[pull(7, "2026-12-21T09:00:00Z", "h7")],
+            pr_commits={7: [commit("p1", "2026-12-21T02:00:00Z"),
+                            commit("m1", "2026-12-21T01:00:00Z"),
+                            commit("before", "2026-12-19T02:00:00Z")]},
+            runs={"m1": [pac(1), {"name": "ci / build", "app": {"name": "Actions"}}],
+                  "p1": [pac(2), pac(1)],
+                  "h7": [pac(3)]})
+        out = self.collect(api)
+        self.assertEqual(api.checked, ["m1", "p1", "h7"])
+        self.assertEqual(sorted(c["id"] for c in out["checks"]), [1, 2, 3])
+        info = out["info"]
+        self.assertEqual((info["default_branch"], info["prs_scanned"],
+                          info["pr_heads_in_window"], info["shas_to_check"],
+                          info["shas_checked"], info["check_runs"]),
+                         ("main", 1, 1, 3, 3, 3))
+        self.assertFalse(info["commits_capped"])
+        self.assertEqual(info["read_errors"], [])
+
+    def test_cap_sets_commits_capped_and_limits_reads(self):
+        api = FakeRepoApi(commits=[commit(f"c{i}", "2026-12-21T01:00:00Z") for i in range(5)])
+        out = self.collect(api, cap=2)
+        self.assertTrue(out["info"]["commits_capped"])
+        self.assertEqual(out["info"]["shas_to_check"], 5)
+        self.assertEqual(api.checked, ["c0", "c1"])
+
+    def test_unreadable_pr_and_sha_are_recorded_and_the_rest_kept(self):
+        api = FakeRepoApi(
+            commits=[commit("bad", "2026-12-21T01:00:00Z"),
+                     commit("good", "2026-12-21T02:00:00Z")],
+            pulls=[pull(1, "2026-12-21T09:00:00Z", "h1"),
+                   pull(2, "2026-12-21T09:00:00Z", "h2")],
+            pr_commits={2: [commit("p2", "2026-12-21T03:00:00Z")]},
+            runs={"good": [pac(1)], "p2": [pac(2)]},
+            fail_pr={1}, fail_sha={"bad", "h1", "h2"})
+        out = self.collect(api)
+        info = out["info"]
+        self.assertEqual(sorted(c["id"] for c in out["checks"]), [1, 2])
+        self.assertEqual(len(info["read_errors"]), 4)
+        self.assertIn("pr 1", info["read_errors"])
+        self.assertIn("sha bad", info["read_errors"])
+        self.assertEqual(info["shas_checked"], 2)
+
+    def test_budget_exhausted_keeps_checks_already_collected(self):
+        api = FakeRepoApi(
+            commits=[commit("a", "2026-12-21T01:00:00Z"),
+                     commit("b", "2026-12-21T02:00:00Z"),
+                     commit("c", "2026-12-21T03:00:00Z")],
+            runs={"a": [pac(1)], "c": [pac(3)]}, budget_after_sha="b")
+        out = self.collect(api)
+        self.assertEqual([c["id"] for c in out["checks"]], [1])
+        self.assertEqual(out["info"]["check_runs"], 1)
+        self.assertIn("API call cap", out["info"]["budget_exhausted"])
+
+    def test_unreadable_repo_raises(self):
+        with self.assertRaises(pm.ReadError):
+            self.collect(FakeRepoApi(fail_meta=True))
+
+
+class MainContract(unittest.TestCase):
+    ARGS = ["--since", "2026-12-21", "--until", "2026-12-21"]
+
+    def run_main(self, apis, extra=(), repos=None):
+        """Run main() with a repo->FakeRepoApi map; returns (rc, report, files)."""
+        class Dispatch:
+            calls = 0
+
+            def get(self, path):
+                return apis[path.split("/")[2]].get(path)
+
+            def __getattr__(self, name):
+                def call(org, repo, *a, **kw):
+                    return getattr(apis[repo], name)(org, repo, *a, **kw)
+                return call
+
+        repos = repos or ",".join(apis)
+        with tempfile.TemporaryDirectory() as tmp:
+            out, md = pathlib.Path(tmp) / "p.json", pathlib.Path(tmp) / "p.md"
+            argv = ["--repos", repos, *self.ARGS, "--out", str(out),
+                    "--markdown", str(md), *extra]
+            with mock.patch.object(pm, "Api", lambda **kw: Dispatch()), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = pm.main(argv)
+            report = json.loads(out.read_text()) if out.exists() else None
+            return rc, report, (out.exists(), md.exists())
+
+    def good(self):
+        return FakeRepoApi(commits=[commit("a", "2026-12-21T01:00:00Z")],
+                           runs={"a": [pac(1)]})
+
+    def test_all_repos_readable_exits_0(self):
+        rc, report, files = self.run_main({"a": self.good(), "b": self.good()})
+        self.assertEqual(rc, 0)
+        self.assertEqual(report["repos_read"], 2)
+        self.assertFalse(report["partial"])
+        self.assertEqual(files, (True, True))
+
+    def test_some_repos_unreadable_exits_2_with_repos_read_positive(self):
+        rc, report, _ = self.run_main({"a": self.good(), "b": FakeRepoApi(fail_meta=True)})
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["repos_read"], 1)
+        self.assertTrue(report["partial"])
+        self.assertIn("error", report["repos"]["b"])
+        self.assertEqual(report["windows"]["all"]["finished"], 1)
+
+    def test_no_repo_readable_exits_2_with_repos_read_zero(self):
+        rc, report, files = self.run_main({"a": FakeRepoApi(fail_meta=True)})
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["repos_read"], 0)
+        self.assertEqual(files, (True, True))
+
+    def test_unreadable_commit_is_partial_but_repo_counts_as_read(self):
+        api = FakeRepoApi(commits=[commit("a", "2026-12-21T01:00:00Z")], fail_sha={"a"})
+        rc, report, _ = self.run_main({"a": api})
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["repos_read"], 1)
+        self.assertTrue(report["partial"])
+
+    def test_cap_reached_lists_unattempted_repos(self):
+        capped = FakeRepoApi(commits=[commit("a", "2026-12-21T01:00:00Z")],
+                             runs={"a": [pac(1)]}, budget_after_sha="a")
+        rc, report, _ = self.run_main({"a": capped, "b": self.good(), "c": self.good()})
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["not_attempted"], ["b", "c"])
+        self.assertEqual(report["partial_reason"], "API/time cap")
+        self.assertEqual(report["repos_read"], 1)
+        self.assertNotIn("b", report["repos"])
+
+    def test_sha_cap_is_partial(self):
+        api = FakeRepoApi(commits=[commit(f"c{i}", "2026-12-21T01:00:00Z") for i in range(3)])
+        rc, report, _ = self.run_main({"a": api}, extra=["--max-commits-per-repo", "1"])
+        self.assertEqual(rc, 2)
+        self.assertEqual(report["capped_repos"], ["a"])
+        self.assertEqual(report["partial_reason"], "SHA cap")
+
+    def test_bad_arguments_exit_64_and_write_no_files(self):
+        cases = [
+            ["--since", "2026-12-22", "--until", "2026-12-21"],
+            ["--since", "2026-12-21", "--until", "2026-12-21",
+             "--split", "2026-12-25T00:00:00Z"],
+            ["--since", "yesterday", "--until", "2026-12-21"],
+            ["--until", "2026-12-21"],
+        ]
+        for case in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                out, md = pathlib.Path(tmp) / "p.json", pathlib.Path(tmp) / "p.md"
+                with mock.patch.object(pm, "Api", side_effect=AssertionError("no API use")), \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as cm:
+                        pm.main([*case, "--out", str(out), "--markdown", str(md)])
+                self.assertEqual(cm.exception.code, 64, case)
+                self.assertFalse(out.exists() or md.exists(), case)
 
 
 class PartialResults(unittest.TestCase):

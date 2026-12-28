@@ -1202,14 +1202,47 @@ it for the before window 2026-12-18..2026-12-20 and the after window
 2026-12-21..2026-12-27, or for the whole period with `--split
 2026-12-21T00:00:00Z`. Until then the row stays empty.
 
-Method and limits: the script reads check runs on default-branch commits
-and recent PR head commits and keeps only checks named `Pipelines as Code
-CI / ...` or owned by the PaC app. It counts only PaC runs that report to
-GitHub; hand-made PipelineRuns (installer e2e/flatpak and other `kubectl`
-runs) are excluded. Timeout means `timed_out` or timeout text in the
-check's output. Durations are `completed_at - started_at`. The concurrency
-figure is a proxy from check-run start/end overlap, not the cluster's
-running count, and only checks with both timestamps contribute to it.
+Method and limits:
+
+- **What is read.** For each repo the script lists the default-branch
+  commits in the window, every PR updated on or after the window start
+  with all of that PR's commits, and the current head of each PR updated
+  in the window. A commit is read when its committer date is in the
+  window. It keeps only check runs named `Pipelines as Code CI / ...` or
+  owned by the PaC app, reruns included.
+- **Lower bound for PR runs.** A PR commit pushed before the window and
+  re-run inside it is not seen, and a repo stops at 200 commits by
+  default. Treat PR-run counts as a lower bound.
+- **Scope.** It counts only PaC runs that report to GitHub. Hand-made
+  PipelineRuns (installer e2e/flatpak and other `kubectl` runs) are
+  excluded.
+- **Timeout.** A finished check is a timeout when its conclusion is
+  `timed_out`, or when its conclusion is `failure` and its output title or
+  summary uses PaC's own PipelineRun wording: `PipelineRunTimeout`,
+  `PipelineRun ... timed out`, `PipelineRun ... exceeded ... timeout`, or
+  `PipelineRun ... failed to finish within`. The bare word "timeout" does
+  not count, because PaC summaries embed failed-task log excerpts (a build
+  failing with `network connection timeout` is a failure, not a timeout).
+  A `success` or `cancelled` check never counts, whatever its text says.
+- **Durations and concurrency.** Durations are `completed_at -
+  started_at`. The concurrency figure (peak and time-weighted mean) is a
+  proxy from check-run start/end overlap, not the cluster's running
+  count, and only checks with both timestamps contribute to it.
+- **Exit codes.** 0: complete. 2: partial (a repo, PR or commit could not
+  be read, or the API-call, time or commit cap was hit); the JSON and
+  Markdown are still written, including when no repo could be read
+  (`repos_read` is 0). 64: bad arguments, nothing written. The workflow
+  goes green with a warning on exit 2 when `repos_read` is above 0 and
+  fails on exit 2 with `repos_read` 0 and on 64.
+- **Repos the default token can read.** The workflow uses only the
+  default `github.token`, which reads public repos of the org. All eight
+  default repos (cluster, gtk-office-suite, hive-lite, installer, spindle,
+  tuna-desktop, tunaOS, tunaos-packages) answered an unauthenticated
+  GitHub API request when this note was written, so they are public and
+  readable. A repo that later turns private or is unreadable appears as an
+  ERROR line in the report and makes the run partial (exit 2), as for
+  [`rerun-audit`](#rerundispatch-retry-baseline-issue-33). Adding a
+  cross-repo read token is a separate maintainer change.
 
 ## RunsOn trial (2026-12-22)
 

@@ -77,9 +77,25 @@ row stays empty until a dispatch of
 before 2026-12-18..2026-12-20 and after 2026-12-21..2026-12-27 (or the
 whole period with `--split 2026-12-21T00:00:00Z`).
 
-Method and limits: the workflow reads GitHub check runs only. It counts
-PaC runs that report to GitHub; hand-made PipelineRuns are excluded. Its
-concurrency figure is a proxy from check-run start/end overlap, not the
-cluster's running count. Durations are `completed_at - started_at`; a
-check is a timeout when its conclusion is `timed_out` or its output title
-or summary matches `timeout|timed out|PipelineRunTimeout`.
+Method and limits (full text in
+[../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)):
+
+- The workflow reads GitHub check runs only. It counts PaC runs that
+  report to GitHub; hand-made PipelineRuns are excluded.
+- It reads default-branch commits, every PR updated since the window
+  start with its commits (by committer date), and the heads of PRs updated
+  in the window. PR runs are a lower bound.
+- Concurrency is a proxy from check-run start/end overlap, not the
+  cluster's running count. Durations are `completed_at - started_at`.
+- A check is a timeout when its conclusion is `timed_out`, or when it is a
+  `failure` whose output title or summary uses PaC's PipelineRun timeout
+  wording (`PipelineRunTimeout`, `PipelineRun ... timed out`, `... exceeded
+  ... timeout`, `... failed to finish within`). A bare "timeout" in a
+  failed task's log excerpt does not count, and `success` or `cancelled`
+  checks never do.
+- Exit codes: 0 complete, 2 partial (report still written), 64 bad
+  arguments. The job is green with a warning on 2 when at least one repo
+  was read.
+- The default `github.token` reads the org's public repos only. The eight
+  default repos were public when this was written; an unreadable one makes
+  the run partial.
