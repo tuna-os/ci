@@ -696,10 +696,17 @@ The first after-window run was created 2026-12-21T19:24:45Z, 31 hours
 after the merge, so all 7 runs are post-merge. The after window excludes
 the merge day 2026-12-20, as in the hive v2-tests section below.
 
-Reading. Job-min/day rose from 132.8 to 143.6 (+10.8, about 8%). Jobs
-per run rose from 13 to 16, and runs per day stayed at 1 in both windows,
-so the extra minutes track the extra jobs; this data does not show why
-jobs/run changed. Peak concurrent slots went from 10 to 11 (a lower bound
+Reading. Job-min/day is 132.8 before and 143.6 after as 7-day means, but
+the per-day values show that gap comes from one low day on each side.
+Before `runner_minutes_by_day` is 145.4, 139.8, 144.1, 145.7, 143.0, 143.8
+and 67.6 (2026-12-19). After it is 111.6 (2026-12-21), 158.4, 156.2, 153.2,
+136.1, 145.8 and 144.1. Without the low day, the six-day means are 143.6
+before and 149.0 after, and the 7-day medians are 143.8 before and 145.8
+after. So typical full-day job-min stayed near 144-149 in both windows, and
+the 7-day means do not show a trend; this data does not show why 12-19 and
+12-21 were low. Jobs per run rose from 13 to 16 (runs per day was 1 in both
+windows); this data does not show why jobs/run changed or how it relates to
+job-min. Peak concurrent slots went from 10 to 11 (a lower bound
 in both windows, from sampled jobs). Wall critical path p50 is 54.5 min
 before and 53.4 min after, and the max is 172.2 min before and 144.0 min
 after; with 7 runs per window the max is a single run. Failure rate fell
@@ -708,8 +715,9 @@ from 7 of 7 runs to 3 of 7. Queue wait over the jobs was p50 0.3 / p90
 after (112 jobs). The report's `runs_skipped` is 0 in both windows, but that
 is measure.py's fan-out counter (runs not sampled for the jobs API), not
 the #1228 gate, so it says nothing about whether the gate fired. The data
-show no reduction in runner minutes, slots or wall time after #1228. The
-lower failure rate and queue wait are observed differences between two
+show no reduction in typical daily runner minutes or in peak slots after
+#1228, and the wall p50 is within 1.1 min; only the single-run wall max is
+lower. The lower failure rate and queue wait are observed differences between two
 7-run windows. This comparison does not show that #1228 caused them, and
 other changes merged between the windows were not ruled out.
 
