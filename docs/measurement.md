@@ -533,8 +533,109 @@ Source: tuna-os/ci#29 (issue text; figures not re-measured here).
 Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 [schedule-rollout.md](schedule-rollout.md). Re-run with
 `scripts/schedule-audit.py`. **After-measurement: pending rollout**
-(per-repo issues, >=7 days; job-min/day, jobs/run, peak concurrent
-slots, wall critical path, failure rate). No after-numbers yet.
+for every repo except tuna-mail (per-repo issues, >=7 days; job-min/day,
+jobs/run, peak concurrent slots, wall critical path, failure rate).
+tuna-mail is the only repo with after-numbers so far: see the next
+subsection.
+
+### tuna-mail scheduled workflows, before/after (tuna-mail#111)
+
+Change under test: [tuna-os/tuna-mail#125](https://github.com/tuna-os/tuna-mail/pull/125)
+staggered tuna-mail's scheduled workflows and gave them run-safe
+concurrency groups (tracking issue
+[tuna-mail#111](https://github.com/tuna-os/tuna-mail/issues/111)). It
+merged at 2026-12-20T10:29:16Z.
+
+Source: tuna-mail `Report - Workflow minutes` run
+[52295496959](https://github.com/tuna-os/tuna-mail/actions/runs/52295496959),
+artifact `minutes-before-67.1-after-10.2-peak-3-3` (`report.json`,
+7-day retention, so it expires about 2027-01-04). Saved in-repo:
+[data/summaries/tuna-mail-111-2026-12-28.json](../data/summaries/tuna-mail-111-2026-12-28.json).
+That file is a transcription of the figures in this section, not the
+raw `report.json`: the raw file could not be fetched when this was
+written (GitHub API returned 403). Replace it with the raw artifact
+before it expires, so the figures can be re-checked and re-cut by
+event.
+
+The report's `event` field is empty, so the table below is **all
+events** for the nine scheduled workflow files, not schedule-only. The
+totals pool their jobs, so the peak is their real overlap, not a sum of
+per-workflow peaks.
+
+Windows: before = 2026-12-13 to 2026-12-20, after = 2026-12-20 to
+2026-12-27 (UTC, seven days each). They are calendar-date windows that
+split at the date of the merge, 2026-12-20, not at the merge instant
+(10:29:16Z). How the report treats the shared date 2026-12-20 was not
+checked. Seven days per window fits a half-open `[from, to)` reading,
+which would put all of 2026-12-20, including the 10.5 hours before the
+merge, in the after window; that is not confirmed. Unlike the hive
+v2-tests section below, the merge day is not excluded.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Runs | 18 | 10 |
+| Job-minutes | 67.1 | 10.2 |
+| job-min/day | 9.6 | 1.5 |
+| jobs/run | 1.5 | 1.4 |
+| peak concurrent slots | 3 | 3 |
+| wall critical path (median / max, min) | 1.7 / 87.1 | 0.5 / 7.5 |
+| failure rate (failure / completed runs) | 77.8% (14 / 18) | 11.1% (1 / 9) |
+
+`jobs/run` is all jobs over all attempts divided by runs. The wall
+critical path is `run_started_at` to the latest job completion per run
+(`created_at` when `run_started_at` is absent), so it includes queue
+and approval delay before the first job, unlike the `measure.py` wall
+figures above. Failure rate is failed runs / completed runs, excluding
+cancelled and skipped runs. The after window has one skipped run
+(l10n translation update), so its denominator is 9 completed runs.
+
+The before failure rate is not a schedule-only rate. Of the 18 before
+runs, 11 were `schedule` and seven were `push`: seven failed
+`l10n-translation-update` push runs with no jobs. The other seven
+failures were `tunamail-upstream-sync` scheduled runs. All ten after
+runs were `schedule`; the one failure was `security-codeql`. The
+before/after failure-rate drop therefore mixes the event mix with any
+effect of #125. A schedule-only comparison was not in the artifact.
+
+Per workflow (all events), before -> after:
+
+| workflow | runs | job-min | failure rate |
+|---|---:|---:|---:|
+| `tunamail-auto-release.yml` | 2 -> 7 | 0.6 -> 1.8 | 0% -> 0% |
+| `pr-sentinel-autoclose.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `build-daily.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `tunamail-upstream-sync.yml` | 8 -> 1 | 15.8 -> 0.5 | 87.5% -> 0% |
+| `security-scorecard.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `security-fluidscan.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+| `l10n-translation-update.yml` | 7 -> 1 | 0 -> 0 (reported -0.2, see below) | 100% -> n/a (0 completed) |
+| `security-codeql.yml` | 1 -> 1 | 50.6 -> 8.1 | 0% -> 100% |
+| `issue-needinfo-stale.yml` | 0 -> 0 | 0 -> 0 | n/a -> n/a |
+
+The report gave `l10n-translation-update.yml` -0.2 job-min in the
+after window. Job time cannot be negative; the likely cause is a job
+whose `completed_at` is earlier than its `started_at` (clock skew),
+but the cause was not checked. The table shows 0 for that row. The
+headline 10.2 is the report's own total and includes the -0.2: the
+after rows reported as 1.8 + 0.5 - 0.2 + 8.1 sum to 10.2. Without the
+negative value the after total would be 10.4.
+
+Reading. The total fell by 56.9 job-minutes (67.1 -> 10.2), but that
+fall is not attributable to #125. Most of it is `security-codeql.yml`
+(50.6 -> 8.1), which had 1 run in each window, so the concurrency
+groups and staggered crons did not change how much work it does; its
+after run failed (100% failure rate), so the lower figure is most
+likely a failed or short run, not a saving. The remaining fall is
+`tunamail-upstream-sync.yml` (8 -> 1 runs, 15.8 -> 0.5 job-min). The
+only structural measure that could show an effect of #125 is peak
+concurrent slots, and it is unchanged at 3 before and after: no
+improvement. Other limits: the windows split at the date 2026-12-20, not at
+the merge instant, so the pre-merge hours of 2026-12-20 (00:00 to
+10:29:16Z) are in one window or the other and the report's boundary
+handling is unknown (see Windows above); several workflows have few or
+no runs in either window, delivery is not normalized to expected ticks, and other
+tuna-mail changes merged in the windows were not ruled out. The
+artifact has no truncated-run warning field; completeness of each
+workflow's run list is not asserted here.
 
 ### spindle#1216 compliance schedule, before/after (issue #91)
 
