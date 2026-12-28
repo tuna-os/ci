@@ -1,0 +1,29 @@
+{
+ "provenance": "Transcribed from measure-summary.json of the ci-measure artifact (repos.spindle and headline fields). Not the raw artifact, which is not committed; it is kept 90 days by GitHub.",
+ "source_run": "https://github.com/tuna-os/ci/actions/runs/52300299525",
+ "artifact": "ci-measure (measure-summary.json, generated_at 2026-12-28T13:03:59Z, retention 90 days)",
+ "change": {"pr": "tuna-os/spindle#1228", "merged_at": "2026-12-20T12:27:42Z", "merge_commit_sha": "4b6e59d7970246f9b07b7db69e911905f7ef052d", "source": "GitHub REST pulls/1228 merged_at and merge_commit_sha, read 2026-12-28 unauthenticated; commit object not fetched (rate limit)", "after_window_post_merge": true, "first_after_run_created_at": "2026-12-21T19:24:45Z"},
+ "window": {"after": {"from": "2026-12-21", "to": "2026-12-27", "tz": "UTC", "days": 7}, "before": null, "note": "Not taken yet: run ci-measure.yml with since=2026-12-13 until=2026-12-19 and the same filters, then fill figures.before. The #29 figure of 143 job-min/day is unfiltered."},
+ "filters": {"workflow_path": ".github/workflows/compliance.yml", "event": "schedule", "max_runs_per_day": 0, "command": "scripts/measure.py --since 2026-12-21 --until 2026-12-27 --workflow-path .github/workflows/compliance.yml --event schedule --max-runs-per-day 0"},
+ "figures": {
+  "after": {
+   "runs_sampled": 7,
+   "runs_fanned_out": 7,
+   "runs_skipped": 0,
+   "runs_skipped_note": "measure.py fan-out counter (runs not sampled for the jobs API), not the spindle#1228 gate",
+   "jobs": 112,
+   "jobs_per_run": {"p50": 16, "p90": 16},
+   "job_min_per_day": 143.6,
+   "exec_min_total": 1005,
+   "runner_minutes_by_day": {"2026-12-21": 111.6, "2026-12-22": 158.4, "2026-12-23": 156.2, "2026-12-24": 153.2, "2026-12-25": 136.1, "2026-12-26": 145.8, "2026-12-27": 144.1},
+   "peak_concurrent_jobs": 11,
+   "peak_concurrent_note": "repos.spindle.runs_filtered.peak_concurrent_jobs; sampled jobs only, a lower bound",
+   "wall_min": {"p50": 53.4, "max": 144.0},
+   "completed_runs": 7,
+   "failed_runs": 3,
+   "failure_rate": 0.429,
+   "queue_wait_min": {"p50": 0.1, "p90": 22.1, "max": 35.6}
+  },
+  "before": {"job_min_per_day": 143, "source": "docs/measurement.md #29 baseline, unfiltered", "jobs_per_run": null, "peak_concurrent_slots": null, "wall_min": null, "failure_rate": null}
+ }
+}
