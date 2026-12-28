@@ -390,3 +390,117 @@ class EventMeasurements(unittest.TestCase):
         self.assertIn("| a | pull_request | 2 | 2.0 | 3.0 |", md)
         self.assertIn("| a | push | 1 | 4.0 | 4.0 |", md)
         self.assertIn("pull_request-only concurrency peak: **2**; peak_queued: **2**", md)
+
+
+V2 = ".github/workflows/v2-tests.yml"
+
+
+def _job(s, e, conclusion="success", day="10"):
+    return {"created_at": f"2026-12-{day}T10:00:00Z",
+            "started_at": f"2026-12-{day}T10:{s:02d}:00Z",
+            "completed_at": f"2026-12-{day}T10:{e:02d}:00Z",
+            "conclusion": conclusion}
+
+
+def _run_main(argv_extra, runs, jobs):
+    import json, os, sys, tempfile
+    from unittest import mock
+
+    def response(args, **kwargs):
+        path = args[-1]
+        if "/actions/runs/" in path:
+            rid = int(path.split("/actions/runs/")[1].split("/")[0])
+            body = {"jobs": jobs[rid]}
+        else:
+            body = {"workflow_runs": runs}
+        return mock.Mock(returncode=0, stderr="", stdout=json.dumps(body))
+
+    with tempfile.TemporaryDirectory() as d:
+        out, md = os.path.join(d, "s.json"), os.path.join(d, "r.md")
+        argv = ["measure.py", "--repos", "a", "--since", "2026-12-10",
+                "--until", "2026-12-10", "--max-runs-per-day", "0",
+                "--budget-minutes", "0", "--out", out, "--markdown", md] + argv_extra
+        m.READ_ERRORS.clear()
+        with mock.patch.object(sys, "argv", argv), \
+                mock.patch.object(m.subprocess, "run", side_effect=response), \
+                mock.patch("builtins.print"):
+            rc = m.main()
+        res = json.load(open(out)), open(md).read(), rc
+    m.READ_ERRORS.clear()
+    return res
+
+
+def _hive_runs():
+    mk = lambda i, path, event, concl: {
+        "id": i, "name": "v2", "path": path, "event": event,
+        "conclusion": concl, "created_at": "2026-12-10T10:00:00Z"}
+    return [mk(1, V2, "schedule", "success"),
+            mk(2, V2, "schedule", "failure"),
+            mk(3, V2, "push", "success"),
+            mk(4, ".github/workflows/other.yml", "schedule", "success")]
+
+
+def _hive_jobs():
+    return {1: [_job(1, 11), _job(2, 6)],               # 14 runner-min, wall 10
+            2: [_job(0, 4), _job(2, 8), _job(20, 30)],  # 20 runner-min, wall 30
+            3: [_job(0, 5)], 4: [_job(0, 5)]}
+
+
+class FilteredRuns(unittest.TestCase):
+    RUNS = [{"id": 1, "path": V2, "event": "schedule"},
+            {"id": 2, "path": V2, "event": "push"},
+            {"id": 3, "path": "other.yml", "event": "schedule"}]
+
+    def test_wrong_path_or_event_excluded(self):
+        ids = lambda **kw: [r["id"] for r in m.filter_runs(self.RUNS, **kw)]
+        self.assertEqual(ids(workflow_path=V2), [1, 2])
+        self.assertEqual(ids(event="schedule"), [1, 3])
+        self.assertEqual(ids(workflow_path=V2, event="schedule"), [1])
+
+    def test_no_filter_keeps_all(self):
+        self.assertEqual(m.filter_runs(self.RUNS), self.RUNS)
+
+    def test_run_record_stats(self):
+        rec, ran = m.run_record(
+            {"id": 7, "created_at": "2026-12-10T10:00:00Z", "conclusion": "failure"},
+            [_job(1, 11), _job(2, 6), _job(3, 3, "skipped"),
+             {"created_at": "2026-12-10T10:00:00Z", "started_at": None,
+              "completed_at": None}])
+        self.assertEqual((rec["id"], rec["jobs"], rec["runner_min"], rec["wall_min"],
+                          rec["conclusion"]), (7, 2, 14.0, 10.0, "failure"))
+        self.assertEqual(len(ran), 2)
+
+    def test_main_filters_and_reports_block(self):
+        s, md, rc = _run_main(["--workflow-path", V2, "--event", "schedule"],
+                              _hive_runs(), _hive_jobs())
+        self.assertEqual(rc, 0)
+        self.assertEqual(s["repos"]["a"]["runs_sampled"], 2)
+        b = s["repos"]["a"]["runs_filtered"]
+        self.assertEqual((b["runs"], b["runs_per_day"]), (2, 2.0))
+        self.assertEqual(b["jobs_per_run"], {"p50": 2, "p90": 3})
+        self.assertEqual(b["runner_min_per_day"], 34.0)  # (14 + 20) / 1 day
+        self.assertEqual(b["wall_min"], {"p50": 10.0, "max": 30.0})
+        self.assertEqual(b["peak_concurrent_jobs"], 4)  # 10:02-10:04 overlap
+        self.assertEqual(b["runs_by_day"], {"2026-12-10": 2})
+        self.assertIn("### Filtered runs", md)
+        self.assertIn(f"workflow path: {V2}", md)
+
+    def test_failure_rate(self):
+        rs = [{"conclusion": c, "wall_min": 1.0, "jobs": 1, "runner_min": 1.0,
+               "created_at": "2026-12-10T10:00:00Z"}
+              for c in ("success", "failure", "failure", "success")]
+        b = m.filtered_block(rs, [], 2)
+        self.assertEqual((b["failure_rate"], b["failed_runs"], b["completed_runs"]),
+                         (0.5, 2, 4))
+        self.assertEqual(b["runs_per_day"], 2.0)
+        self.assertIsNone(m.filtered_block([], [], 1)["failure_rate"])
+
+    def test_default_output_unchanged(self):
+        s, md, rc = _run_main([], _hive_runs(), _hive_jobs())
+        self.assertEqual(rc, 0)
+        self.assertEqual(s["repos"]["a"]["runs_sampled"], 4)
+        self.assertNotIn("runs_filtered", s["repos"]["a"])
+        self.assertNotIn("filters", s)
+        self.assertNotIn("filtered", s["note"])
+        self.assertNotIn("Filtered runs", md)
+        self.assertEqual(s["repos"]["a"]["jobs"], 7)

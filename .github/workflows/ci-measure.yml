@@ -24,6 +24,12 @@ on:
       repos:
         description: "Comma-separated repo list (default top repos)"
         required: false
+      workflow_path:
+        description: "Only runs of this workflow file, e.g. .github/workflows/v2-tests.yml (report only, not appended to ci-measure-data)"
+        required: false
+      event:
+        description: "Only runs of this event, e.g. schedule (report only, not appended to ci-measure-data)"
+        required: false
 permissions: {}
 concurrency:
   group: ci-measure
@@ -46,6 +52,8 @@ jobs:
           UNTIL: ${{ inputs.until }}
           MAX_RUNS: ${{ inputs.max_runs_per_day }}
           REPOS: ${{ inputs.repos }}
+          WORKFLOW_PATH: ${{ inputs.workflow_path }}
+          EVENT: ${{ inputs.event }}
         run: |
           rc=0
           args=(--days "$DAYS")
@@ -53,6 +61,8 @@ jobs:
           [ -n "$UNTIL" ] && args+=(--until "$UNTIL")
           [ -n "$MAX_RUNS" ] && args+=(--max-runs-per-day "$MAX_RUNS")
           [ -n "$REPOS" ] && args+=(--repos "$REPOS")
+          [ -n "$WORKFLOW_PATH" ] && args+=(--workflow-path "$WORKFLOW_PATH")
+          [ -n "$EVENT" ] && args+=(--event "$EVENT")
           python3 -I -u scripts/measure.py "${args[@]}" --out measure-summary.json --markdown measure-summary.md --jsonl measure-line.jsonl >/dev/null || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "partial=true" >> "$GITHUB_OUTPUT"
@@ -85,7 +95,9 @@ jobs:
             cat serialization-audit.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Append to ci-measure-data branch
-        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != ''
+        # Filtered runs are not the weekly org series, and a same-day dispatch
+        # would block the Monday run's summaries/<day>.json.
+        if: github.ref == 'refs/heads/main' && steps.measure.outputs.partial != 'true' && hashFiles('measure-summary.json') != '' && inputs.workflow_path == '' && inputs.event == ''
         run: |
           set -euo pipefail
           day=$(date -u +%F)
