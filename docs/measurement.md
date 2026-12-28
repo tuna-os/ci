@@ -157,10 +157,13 @@ adds a top-5 labels table per repo. These keys are left out of the
 the stored summaries and the baseline above predate them and do not carry
 these fields.
 
+Plain weekly runs on `main` with complete reads now comment the markdown
+summary on #1 through the `post-summary` job of `ci-measure.yml`
+(`GITHUB_TOKEN`, `issues: write` only, starting with the next Monday run).
+
 Still open on #1:
 - The cross-check against the org Insights Actions Performance Metrics CSV
   export, which needs an org-admin UI export.
-- Posting the weekly summary to issue #1.
 
 Since this baseline `measure.py` also emits, per run:
 - `runner_minutes` per repo, workflow and UTC day (per repo in the summary);
