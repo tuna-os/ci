@@ -89,8 +89,14 @@ Method and limits (full text in
   and default-branch commits, so PR runs are not dropped first.
 - A check with no `completed_at` counts only in the window that contains
   its start (reported as `unfinished_in_progress`). The API cap defaults to
-  900 because `github.token` allows 1,000 requests/hour; a rate-limit
-  error stops the run and lists later repos as not attempted.
+  900 because `github.token` allows 1,000 requests/hour. The calls are
+  shared evenly across repos (calls left divided by repos left), so every
+  repo is attempted; a repo at its share is flagged `share_exhausted` and
+  PR scanning stops at half the share. A budget hit while listing PRs still
+  reads the SHAs known so far. A rate-limit error stops the run and lists
+  later repos as not attempted; the aggregate then names the repos it
+  covers. The `repos` and `time_budget_min` dispatch inputs allow one run
+  per repo.
 - Concurrency is a proxy from check-run start/end overlap, not the
   cluster's running count. Durations are `completed_at - started_at`.
 - A check is a timeout when its conclusion is `timed_out`, or when it is a

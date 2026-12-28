@@ -20,6 +20,14 @@ read, including when no repo could be read, or the API/time/SHA cap was
 hit; JSON and Markdown are still written); 64 bad arguments (nothing
 written).
 
+Budget: --max-api-calls is shared out evenly. Before each repo, its share
+is (calls left) / (repos left), so unused calls roll over and no repo is
+skipped because an earlier one was large. A repo stops at its share and is
+reported as incomplete (`share_exhausted`). PR enumeration stops at half
+of the share so the rest goes to reading check runs; PRs left unscanned
+are counted in `prs_skipped`. Only the global call, time or rate-limit
+cap stops the run and lists later repos as not attempted.
+
 Limits: PR runs are a lower bound. A PR commit is read only when its
 committer date is in the window (or its current head was updated in it),
 so runs on commits pushed earlier and re-run later are not seen.
@@ -66,6 +74,18 @@ class Parser(argparse.ArgumentParser):
 
 class BudgetExhausted(Exception):
     """The API call or wall-clock cap was reached."""
+
+
+class RepoShareExhausted(BudgetExhausted):
+    """One repo used its share of the API budget; later repos still run."""
+
+
+NAME_RE = re.compile(r"[A-Za-z0-9._-]+")
+
+
+def valid_name(name):
+    """An org or repo name that cannot alter the API path."""
+    return bool(NAME_RE.fullmatch(name)) and set(name) != {"."}
 
 
 def parse_time(value):
@@ -330,8 +350,22 @@ class Api:
         self.budget_minutes = budget_minutes
         self.started = time.monotonic() if now is None else now
         self.calls = 0
+        self.repo_limit = None
+        self.repo_start = 0
+
+    def begin_repo(self, limit):
+        """Start a repo with `limit` calls of its own."""
+        self.repo_limit = limit
+        self.repo_start = self.calls
+
+    @property
+    def repo_calls(self):
+        return self.calls - self.repo_start
 
     def get(self, path):
+        if self.repo_limit is not None and self.repo_calls >= self.repo_limit:
+            raise RepoShareExhausted(
+                f"per-repo API share used ({self.repo_limit} calls)")
         if self.calls >= self.max_calls:
             raise BudgetExhausted(f"API call cap reached ({self.max_calls})")
         if time.monotonic() - self.started > self.budget_minutes * 60:
@@ -414,20 +448,31 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
     Raises ReadError when the repo or its commit/PR lists cannot be read.
     A later failure keeps what was collected: an unreadable PR or commit is
     recorded in info["read_errors"], and an exhausted API/time cap in
-    info["budget_exhausted"].
+    info["budget_exhausted"] (`share_exhausted` when it was this repo's
+    share). A cap hit while listing PRs does not skip the SHA phase: the
+    SHAs known so far are still read. PR scanning stops at half the repo
+    share, leaving the rest for check runs.
     """
     info = {
         "default_branch": None,
         "commits_listed": 0,
         "prs_scanned": 0,
+        "prs_skipped": 0,
         "pr_heads_in_window": 0,
         "shas_to_check": 0,
         "shas_checked": 0,
         "check_runs": 0,
         "commits_capped": False,
         "budget_exhausted": None,
+        "share_exhausted": False,
         "read_errors": [],
     }
+
+    def note_budget(err):
+        if info["budget_exhausted"] is None:
+            info["budget_exhausted"] = str(err)
+            info["share_exhausted"] = isinstance(err, RepoShareExhausted)
+
     checks = []
     seen_checks = set()
     try:
@@ -439,15 +484,26 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
         pulls = api.list_pulls(org, repo, start)
         default_shas = commits_in_window(commits, start, end)
         pr_shas = []
-        prs = prs_to_scan(pulls, start, end)
-        info["prs_scanned"] = len(prs)
+        # PRs updated in the window first: later-updated ones are scanned
+        # only if the share allows.
+        prs = sorted(prs_to_scan(pulls, start, end),
+                     key=lambda pr: parse_time(pr.get("updated_at")) >= end)
         for pr in prs:
+            if (api.repo_limit is not None
+                    and api.repo_calls >= api.repo_limit // 2):
+                break
             try:
                 pr_commits = api.pr_commits(org, repo, pr["number"])
             except ReadError as err:
                 info["read_errors"].append(str(err))
+                info["prs_scanned"] += 1
                 continue
+            except BudgetExhausted as err:
+                note_budget(err)
+                break
+            info["prs_scanned"] += 1
             pr_shas.extend(commits_in_window(pr_commits, start, end))
+        info["prs_skipped"] = len(prs) - info["prs_scanned"]
         heads = pr_head_shas(pulls, start, end)
         info["pr_heads_in_window"] = len(heads)
         shas = round_robin_shas(heads, pr_shas, default_shas)
@@ -472,7 +528,7 @@ def collect_repo(api, org, repo, start, end, max_commits_per_repo=400):
                 seen_checks.add(key)
                 checks.append(check)
     except BudgetExhausted as err:
-        info["budget_exhausted"] = str(err)
+        note_budget(err)
     info["check_runs"] = len(checks)
     return {"info": info, "checks": checks}
 
@@ -509,6 +565,12 @@ def markdown(summary):
             f"| {fmt_num(stats['median_duration_min'])} / "
             f"{fmt_num(stats['p90_duration_min'])} "
             f"| {stats['peak_in_progress']} / {stats['mean_in_progress']} |")
+    covered = summary.get("aggregate_repos")
+    requested = summary.get("repos_requested")
+    if covered is not None and requested is not None and covered != requested:
+        lines += ["", f"Totals cover {len(covered)} of {len(requested)} repos "
+                  f"({', '.join(covered) or 'none'}); the rest were unreadable "
+                  "or not attempted."]
     for repo, data in summary["repos"].items():
         lines += ["", f"## {repo}", ""]
         if data.get("error"):
@@ -524,6 +586,8 @@ def markdown(summary):
             + ", ".join(f"{label} {stats['unfinished_in_progress']}"
                         for label, stats in data["windows"].items())
             + ".")
+        if info.get("prs_skipped"):
+            lines += ["", f"PRs not scanned (API share): {info['prs_skipped']}."]
         if info.get("budget_exhausted"):
             lines += ["", f"INCOMPLETE: {info['budget_exhausted']}."]
         for err in info.get("read_errors", [])[:5]:
@@ -569,8 +633,8 @@ def main(argv=None):
     ap.add_argument("--markdown", metavar="MD", help="write the Markdown report")
     ap.add_argument("--org", default="tuna-os")
     ap.add_argument("--max-api-calls", type=int, default=900,
-                    help="API call cap (default 900, under the 1,000/hour "
-                         "github.token limit)")
+                    help="API call cap, shared evenly across repos (default "
+                         "900, under the 1,000/hour github.token limit)")
     ap.add_argument("--time-budget-min", type=float, default=25,
                     help="wall-clock cap in minutes (default 25)")
     ap.add_argument("--max-commits-per-repo", type=int, default=400,
@@ -578,6 +642,12 @@ def main(argv=None):
                          "PR commits and default-branch commits are taken "
                          "round-robin")
     args = ap.parse_args(argv)
+    repos = [r.strip() for r in args.repos.split(",") if r.strip()]
+    for name in [args.org, *repos]:
+        if not valid_name(name):
+            ap.error(f"invalid org or repo name: {name!r}")
+    if not repos:
+        ap.error("--repos is empty")
     try:
         windows = make_windows(args.since, args.until, args.split)
     except ValueError as err:
@@ -601,11 +671,13 @@ def main(argv=None):
     not_attempted = []
     partial_reason = None
     readable = 0
-    repos = [r.strip() for r in args.repos.split(",") if r.strip()]
-    for repo in repos:
+    readable_repos = []
+    share_hit = False
+    for index, repo in enumerate(repos):
         if partial_reason == "API/time cap":
             not_attempted.append(repo)
             continue
+        api.begin_repo(max(0, args.max_api_calls - api.calls) // (len(repos) - index))
         try:
             result = collect_repo(api, args.org, repo, start, end,
                                   args.max_commits_per_repo)
@@ -616,6 +688,7 @@ def main(argv=None):
         info = result["info"]
         if info["default_branch"] is not None:
             readable += 1
+            readable_repos.append(repo)
         all_checks.extend(result["checks"])
         summary["repos"][repo] = {
             "info": info,
@@ -624,14 +697,25 @@ def main(argv=None):
         }
         if info["budget_exhausted"]:
             errors.append(f"{repo}: {info['budget_exhausted']}")
-            partial_reason = "API/time cap"
+            if info["share_exhausted"]:
+                share_hit = True
+            else:
+                partial_reason = "API/time cap"
+        if info["prs_skipped"]:
+            errors.append(f"{repo}: {info['prs_skipped']} PRs not scanned "
+                          "(API share)")
+            share_hit = True
         errors.extend(info["read_errors"])
     summary["windows"] = {label: summarize_checks(all_checks, ws, we)
                           for label, ws, we in windows}
     summary["api_calls"] = api.calls
+    summary["repos_requested"] = repos
+    summary["aggregate_repos"] = readable_repos
     if not_attempted:
         summary["not_attempted"] = not_attempted
         errors.append("not attempted: " + ", ".join(not_attempted))
+    if share_hit:
+        partial_reason = partial_reason or "per-repo API share"
     capped = [repo for repo, data in summary["repos"].items()
               if data.get("info", {}).get("commits_capped")]
     if capped:

@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import re
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -238,15 +239,22 @@ class FakeRepoApi:
     """Canned repo reader for collect_repo / main; may raise per endpoint."""
 
     def __init__(self, commits=(), pulls=(), pr_commits=None, runs=None,
-                 fail_pr=(), fail_sha=(), budget_after_sha=None, fail_meta=False):
+                 fail_pr=(), fail_sha=(), budget_after_sha=None, fail_meta=False,
+                 budget_pr=(), repo_limit=None):
         self.commits, self.pulls = list(commits), list(pulls)
         self.pr_commits_map = pr_commits or {}
         self.runs = runs or {}
         self.fail_pr, self.fail_sha = set(fail_pr), set(fail_sha)
         self.budget_after_sha = budget_after_sha
         self.fail_meta = fail_meta
+        self.budget_pr = set(budget_pr)
+        self.repo_limit = repo_limit
         self.calls = 0
         self.checked = []
+
+    @property
+    def repo_calls(self):
+        return self.calls
 
     def get(self, path):
         if self.fail_meta:
@@ -260,6 +268,9 @@ class FakeRepoApi:
         return self.pulls
 
     def pr_commits(self, org, repo, number):
+        self.calls += 1
+        if number in self.budget_pr:
+            raise pm.BudgetExhausted("API call cap reached (1)")
         if number in self.fail_pr:
             raise pm.ReadError(f"pr {number}")
         return self.pr_commits_map.get(number, [])
@@ -358,6 +369,33 @@ class CollectRepo(unittest.TestCase):
         with self.assertRaises(pm.ReadError):
             self.collect(FakeRepoApi(fail_meta=True))
 
+    def test_budget_exhausted_in_pr_loop_still_checks_the_known_shas(self):
+        api = FakeRepoApi(
+            commits=[commit("m1", "2026-12-21T01:00:00Z")],
+            pulls=[pull(1, "2026-12-21T09:00:00Z", "h1"),
+                   pull(2, "2026-12-21T09:00:00Z", "h2")],
+            pr_commits={1: [commit("p1", "2026-12-21T02:00:00Z")]},
+            runs={"m1": [pac(1)], "p1": [pac(2)], "h1": [pac(3)], "h2": [pac(4)]},
+            budget_pr={2})
+        out = self.collect(api)
+        info = out["info"]
+        self.assertEqual(sorted(api.checked), ["h1", "h2", "m1", "p1"])
+        self.assertEqual((info["shas_to_check"], info["shas_checked"], info["check_runs"]),
+                         (4, 4, 4))
+        self.assertIn("API call cap", info["budget_exhausted"])
+        self.assertFalse(info["share_exhausted"])
+
+    def test_pr_scan_stops_at_half_of_the_repo_share(self):
+        api = FakeRepoApi(
+            commits=[commit("m1", "2026-12-21T01:00:00Z")],
+            pulls=[pull(n, "2026-12-21T09:00:00Z", f"h{n}") for n in range(1, 9)],
+            runs={"m1": [pac(1)]}, repo_limit=6)
+        out = self.collect(api)
+        info = out["info"]
+        self.assertEqual((info["prs_scanned"], info["prs_skipped"]), (3, 5))
+        self.assertEqual(len(api.checked), 9)
+        self.assertEqual(info["shas_checked"], 9)
+
 
 class MainContract(unittest.TestCase):
     ARGS = ["--since", "2026-12-21", "--until", "2026-12-21"]
@@ -366,6 +404,11 @@ class MainContract(unittest.TestCase):
         """Run main() with a repo->FakeRepoApi map; returns (rc, report, files)."""
         class Dispatch:
             calls = 0
+            repo_limit = None
+            repo_calls = 0
+
+            def begin_repo(self, limit):
+                pass
 
             def get(self, path):
                 return apis[path.split("/")[2]].get(path)
@@ -542,11 +585,86 @@ class RateLimit(unittest.TestCase):
         self.assertIn("rate limit", report["repos"]["a"]["info"]["budget_exhausted"])
 
 
+class RepoShare(unittest.TestCase):
+    @staticmethod
+    def fake_gh(args, **kw):
+        path = args[2]
+        body = ('{"default_branch": "main"}'
+                if re.fullmatch(r"repos/[^/]+/[^/?]+", path) else "[]")
+        return mock.Mock(returncode=0, stdout=body, stderr="")
+
+    def test_api_stops_a_repo_at_its_share_with_a_distinct_error(self):
+        with mock.patch.object(pm.subprocess, "run", side_effect=self.fake_gh):
+            api = pm.Api(max_calls=10)
+            api.repo_limit = 2
+            api.get("repos/o/r")
+            api.get("repos/o/r/pulls")
+            with self.assertRaises(pm.RepoShareExhausted) as cm:
+                api.get("repos/o/r/commits")
+            self.assertIsInstance(cm.exception, pm.BudgetExhausted)
+            self.assertEqual(api.calls, 2)
+
+    def test_main_gives_every_repo_an_equal_share_so_none_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "p.json"
+            with mock.patch.object(pm.subprocess, "run", side_effect=self.fake_gh), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = pm.main(["--repos", "a,b,c", "--since", "2026-12-21",
+                              "--until", "2026-12-21", "--max-api-calls", "6",
+                              "--out", str(out)])
+            report = json.loads(out.read_text())
+        self.assertEqual(rc, 2)
+        self.assertNotIn("not_attempted", report)
+        self.assertEqual(sorted(report["repos"]), ["a", "b", "c"])
+        self.assertEqual(report["repos_read"], 3)
+        self.assertEqual(report["api_calls"], 6)
+        self.assertEqual(report["partial_reason"], "per-repo API share")
+        self.assertTrue(all(d["info"]["share_exhausted"] for d in report["repos"].values()))
+
+    def test_aggregate_names_the_repos_it_covers(self):
+        good = FakeRepoApi(commits=[commit("a", "2026-12-21T01:00:00Z")], runs={"a": [pac(1)]})
+        rc, report, _ = MainContract().run_main({"a": good, "b": FakeRepoApi(fail_meta=True)})
+        self.assertEqual(report["aggregate_repos"], ["a"])
+        self.assertEqual(report["repos_requested"], ["a", "b"])
+
+    def test_markdown_labels_a_partial_aggregate(self):
+        stats = pm.summarize_checks([], START, END)
+        summary = {"since": "s", "until": "u", "generated_at": "t",
+                   "windows": {"all": stats}, "api_calls": 0, "partial": True,
+                   "aggregate_repos": ["a"], "repos_requested": ["a", "b", "c"],
+                   "not_attempted": ["b", "c"], "repos": {}}
+        self.assertIn("Totals cover 1 of 3 repos (a)", pm.markdown(summary))
+
+    def test_pr_scan_prefers_prs_updated_in_the_window(self):
+        api = FakeRepoApi(
+            pulls=[pull(1, "2026-12-25T09:00:00Z", "late"),
+                   pull(2, "2026-12-21T09:00:00Z", "in")],
+            pr_commits={2: [commit("p2", "2026-12-21T02:00:00Z")]},
+            repo_limit=2)
+        out = pm.collect_repo(api, "o", "r", START, END, 200)
+        self.assertEqual(out["info"]["prs_scanned"], 1)
+        self.assertIn("p2", api.checked)
+
+    def test_repo_names_that_could_change_the_api_path_are_rejected(self):
+        for bad in ("../x", "a/b", "a?b", ".."):
+            with mock.patch.object(pm, "Api", side_effect=AssertionError("no API use")), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    pm.main(["--repos", bad, "--since", "2026-12-21",
+                             "--until", "2026-12-21"])
+            self.assertEqual(cm.exception.code, 64, bad)
+
+
 class PartialResults(unittest.TestCase):
     def test_unreadable_repo_exits_2_and_writes_partial_json(self):
         class FailingApi:
             def __init__(self, **kwargs):
                 self.calls = 0
+
+            def begin_repo(self, limit):
+                pass
 
             def get(self, path):
                 raise pm.ReadError("no access")

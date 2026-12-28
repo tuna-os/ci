@@ -18,8 +18,7 @@ def test_konflux_measure_is_dispatch_only_with_read_only_job():
     assert set(doc[True]) == {"workflow_dispatch"}
     assert doc["permissions"] == {}
     job = doc["jobs"]["measure"]
-    assert job["permissions"] == {
-        "actions": "read", "checks": "read", "contents": "read"}
+    assert job["permissions"] == {"checks": "read", "contents": "read"}
     assert job["timeout-minutes"] <= 30
     assert {i for i in doc[True]["workflow_dispatch"]["inputs"]} >= {
         "since", "until", "split"}
@@ -50,11 +49,22 @@ def test_new_workflows_are_pinned_and_keep_event_data_out_of_run():
 def test_cap_inputs_are_optional_and_reach_the_script_through_env():
     doc = load(KONFLUX_MEASURE)
     inputs = doc[True]["workflow_dispatch"]["inputs"]
-    for name in ("max_commits_per_repo", "max_api_calls"):
+    for name in ("max_commits_per_repo", "max_api_calls", "repos", "time_budget_min"):
         assert not inputs[name].get("required"), name
     step = next(s for s in doc["jobs"]["measure"]["steps"] if "run" in s)
     assert step["env"]["MAX_COMMITS_PER_REPO"] == "${{ inputs.max_commits_per_repo }}"
     assert step["env"]["MAX_API_CALLS"] == "${{ inputs.max_api_calls }}"
+    assert step["env"]["REPOS"] == "${{ inputs.repos }}"
+    assert step["env"]["TIME_BUDGET_MIN"] == "${{ inputs.time_budget_min }}"
     run = step["run"]
+    assert '[ -n "$REPOS" ] && args+=(--repos "$REPOS")' in run
+    assert '[ -n "$TIME_BUDGET_MIN" ] && args+=(--time-budget-min "$TIME_BUDGET_MIN")' in run
     assert '[ -n "$MAX_COMMITS_PER_REPO" ] && args+=(--max-commits-per-repo "$MAX_COMMITS_PER_REPO")' in run
     assert '[ -n "$MAX_API_CALLS" ] && args+=(--max-api-calls "$MAX_API_CALLS")' in run
+
+
+def test_partial_warning_reports_repos_not_attempted():
+    doc = load(KONFLUX_MEASURE)
+    step = next(s for s in doc["jobs"]["measure"]["steps"] if "run" in s)
+    assert "not_attempted" in step["run"]
+    assert "${{" not in step["run"]

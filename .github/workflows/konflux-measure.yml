@@ -19,7 +19,13 @@ on:
         description: "Optional SHA cap per repo (script default 400)"
         required: false
       max_api_calls:
-        description: "Optional API call cap (script default 900; github.token allows 1,000/hour)"
+        description: "Optional API call cap, shared evenly across repos (script default 900; github.token allows 1,000/hour)"
+        required: false
+      repos:
+        description: "Optional comma-separated repos under tuna-os (script default: the eight PaC repos)"
+        required: false
+      time_budget_min:
+        description: "Optional wall-clock cap in minutes (script default 25; the job times out at 30)"
         required: false
 permissions: {}
 concurrency:
@@ -30,7 +36,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      actions: read
       checks: read
       contents: read
     steps:
@@ -45,6 +50,8 @@ jobs:
           SPLIT: ${{ inputs.split }}
           MAX_COMMITS_PER_REPO: ${{ inputs.max_commits_per_repo }}
           MAX_API_CALLS: ${{ inputs.max_api_calls }}
+          REPOS: ${{ inputs.repos }}
+          TIME_BUDGET_MIN: ${{ inputs.time_budget_min }}
         run: |
           set -uo pipefail
           args=(--since "$SINCE" --until "$UNTIL"
@@ -53,6 +60,8 @@ jobs:
           [ -n "$SPLIT" ] && args+=(--split "$SPLIT")
           [ -n "$MAX_COMMITS_PER_REPO" ] && args+=(--max-commits-per-repo "$MAX_COMMITS_PER_REPO")
           [ -n "$MAX_API_CALLS" ] && args+=(--max-api-calls "$MAX_API_CALLS")
+          [ -n "$REPOS" ] && args+=(--repos "$REPOS")
+          [ -n "$TIME_BUDGET_MIN" ] && args+=(--time-budget-min "$TIME_BUDGET_MIN")
           rc=0
           python3 -I -u scripts/pac-checks-measure.py "${args[@]}" >/dev/null || rc=$?
           # Exit codes: 0 complete, 2 partial results (report written),
@@ -61,11 +70,13 @@ jobs:
             cat pac-checks-measure.md >> "$GITHUB_STEP_SUMMARY"
           fi
           read_ok=0
+          skipped=0
           if [ "$rc" -eq 2 ] && [ -s pac-checks-measure.json ]; then
             read_ok=$(python3 -I -c 'import json; print(json.load(open("pac-checks-measure.json")).get("repos_read", 0))')
+            skipped=$(python3 -I -c 'import json; print(len(json.load(open("pac-checks-measure.json")).get("not_attempted", [])))')
           fi
           if [ "$read_ok" -gt 0 ]; then
-            echo "::warning::konflux-measure: some repos or commits could not be read, or a cap was reached; results are partial"
+            echo "::warning::konflux-measure: results are partial (repos read: $read_ok, not attempted: $skipped); a repo or commit could not be read, or a cap was reached"
             exit 0
           fi
           if [ "$rc" -ne 0 ]; then
