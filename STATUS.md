@@ -22,6 +22,9 @@ test results), which builds on
   history and the 2026-12-19 collapse are in
   [measurement.md](docs/measurement.md#hosted-pool-collapse-2026-12-19-issue-2).
 - Until the limit moves, sending GitHub fewer and shorter jobs is what helps.
+- Before/after hosted-headroom result (2026-12-19 vs 2026-12-22..27):
+  [measurement.md, issue #109](docs/measurement.md#hosted-headroom-measurement-issue-109-beforeafter).
+  The Support ticket answer is still tracked in #11.
 
 ## AWS runners (RunsOn)
 
