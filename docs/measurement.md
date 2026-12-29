@@ -1176,35 +1176,77 @@ Per-workflow before/after for the five `#1414` workflows
 `peak_concurrent_jobs` in each per-workflow dispatch covers only that
 workflow's filtered jobs, not cross-workflow overlap):
 
-| Workflow (`workflow_path`, `event=schedule`) | Comparability | Window (UTC) | Runs (`runs` / `runs_per_day`) | `job-min/day` (`runner_min_per_day`) | `jobs/run` (`p50 / p90`) | Peak concurrent slots (`peak_concurrent_jobs`) | Wall critical path (`wall_min` p50 / max, min) | Failure rate (`failed / completed`) | Completeness (`complete`, `runs_sampled`, `truncated_days`, `partial`) |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| `.github/workflows/bump-stable-package-sources.yml` | `#1414` comparable | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/bump-stable-package-sources.yml` | `#1414` comparable | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/pages.yml` | `#1414` comparable | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/pages.yml` | `#1414` comparable | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/hummingbird-installability.yml` | `#1414` comparable | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/hummingbird-installability.yml` | `#1414` comparable | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/upstream-drift.yml` | `#1414` comparable (`24 -> 4` ticks/day) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/upstream-drift.yml` | `#1414` comparable (`24 -> 4` ticks/day) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/reproducibility-verifier.yml` | Confounded (`#1404` daily -> weekly `12-20T23:00Z`) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/reproducibility-verifier.yml` | Confounded (`#1404` daily -> weekly `12-20T23:00Z`) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
+| Workflow (`workflow_path`, `event=schedule`) | Comparability | Window (UTC) | Runs (`runs` / `runs_per_day`) | `job-min/day` (`runner_min_per_day`) | `jobs/run` (`p50 / p90`) | Peak concurrent slots (`peak_concurrent_jobs`) | Wall critical path (`wall_min` p50 / max, min) | Failure rate (`failed / completed`) | Completeness (`complete`, `runs_sampled`, `truncated_days`, `partial`) | Source (`ci-measure` run) |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| `.github/workflows/bump-stable-package-sources.yml` | `#1414` comparable | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/bump-stable-package-sources.yml` | `#1414` comparable | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/pages.yml` | `#1414` comparable | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/pages.yml` | `#1414` comparable | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/hummingbird-installability.yml` | `#1414` comparable | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/hummingbird-installability.yml` | `#1414` comparable | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/upstream-drift.yml` | `#1414` comparable (`24 -> 4` ticks/day) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/upstream-drift.yml` | `#1414` comparable (`24 -> 4` ticks/day) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/reproducibility-verifier.yml` | Confounded (`#1404` daily -> weekly `12-20T23:00Z`) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/reproducibility-verifier.yml` | Confounded (`#1404` daily -> weekly `12-20T23:00Z`) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
 
 Secondary confounded & repo-wide totals (`event=schedule`; do not
 attribute these deltas to `#1414`):
 
-| Scope (`event=schedule`) | Confounders | Window (UTC) | Runs (`runs` / `runs_per_day`) | `job-min/day` (`runner_min_per_day`) | `jobs/run` (`p50 / p90`) | Peak concurrent slots (`peak_concurrent_jobs`) | Wall critical path (`wall_min` p50 / max, min) | Failure rate (`failed / completed`) | Completeness (`complete`, `runs_sampled`, `truncated_days`, `partial`) |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| `.github/workflows/package-factory.yml` | `#1404` removed nightly `0 12 * * *` at `12-20T23:00Z`; after-window edits (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| `.github/workflows/package-factory.yml` | `#1404` removed nightly `0 12 * * *` at `12-20T23:00Z`; after-window edits (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
-| Repo-wide (`tunaos-packages`, no `workflow_path`) | Dominated by `#1404` (`package-factory`, `reproducibility-verifier`); after-window `#1482` (`copy-nvidia-driver-selinux.yml`) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending |
-| Repo-wide (`tunaos-packages`, no `workflow_path`) | Dominated by `#1404` (`package-factory`, `reproducibility-verifier`); after-window `#1482` (`copy-nvidia-driver-selinux.yml`) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending |
+| Scope (`event=schedule`) | Confounders | Window (UTC) | Runs (`runs` / `runs_per_day`) | `job-min/day` (`runner_min_per_day`) | `jobs/run` (`p50 / p90`) | Peak concurrent slots (`peak_concurrent_jobs`) | Wall critical path (`wall_min` p50 / max, min) | Failure rate (`failed / completed`) | Completeness (`complete`, `runs_sampled`, `truncated_days`, `partial`) | Source (`ci-measure` run) |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| `.github/workflows/package-factory.yml` | `#1404` removed nightly `0 12 * * *` at `12-20T23:00Z`; after-window edits (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| `.github/workflows/package-factory.yml` | `#1404` removed nightly `0 12 * * *` at `12-20T23:00Z`; after-window edits (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| Repo-wide (`tunaos-packages`, no `workflow_path`) | Dominated by `#1404` (`package-factory`, `reproducibility-verifier`); after-window `#1482` (`copy-nvidia-driver-selinux.yml`) | Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| Repo-wide (`tunaos-packages`, no `workflow_path`) | Dominated by `#1404` (`package-factory`, `reproducibility-verifier`); after-window `#1482` (`copy-nvidia-driver-selinux.yml`) | After (`12-22..12-28`) | pending | pending | pending | pending | pending | pending | pending | pending |
 
 Collection. Dispatch `.github/workflows/ci-measure.yml` on `tuna-os/ci`
 (report-only when `event=schedule` / `workflow_path` is set; does not
-write to `ci-measure-data`), once before and once after for each of the
-six named workflows plus the secondary repo-wide pair:
+write to `ci-measure-data`) strictly **one run at a time**, waiting for
+each run to finish and downloading its `ci-measure` artifact (and
+recording its `run_id` in the row's `Source` cell) before dispatching
+the next. `ci-measure.yml` uses
+`concurrency: {group: ci-measure, cancel-in-progress: false}`; GitHub
+allows at most one running and one pending run per concurrency group, so
+queueing multiple dispatches back to back cancels earlier pending runs.
+Verify no `ci-measure.yml` run is already running or queued before
+starting, then run all 12 per-workflow dispatches and the 2 secondary
+repo-wide dispatches sequentially:
 
 ```sh
+set -eu
+
+run_ci_measure() {
+  _tag=$1
+  _since=$2
+  _until=$3
+  _wf=${4:-}
+  _prev_id=$(gh run list -R tuna-os/ci -w ci-measure.yml -L1 --json databaseId -q '.[0].databaseId // empty')
+  if [ -n "$_wf" ]; then
+    gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
+      -f "since=$_since" -f "until=$_until" -f max_runs_per_day=0 \
+      -f "workflow_path=$_wf" -f event=schedule || return 1
+  else
+    gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
+      -f "since=$_since" -f "until=$_until" -f max_runs_per_day=0 \
+      -f event=schedule || return 1
+  fi
+  _run_id=""
+  _attempts=0
+  while [ -z "$_run_id" ] || [ "$_run_id" = "$_prev_id" ]; do
+    _attempts=$((_attempts + 1))
+    if [ "$_attempts" -gt 20 ]; then
+      echo "timed out waiting for ci-measure run for $_tag" >&2
+      return 1
+    fi
+    sleep 3
+    _run_id=$(gh run list -R tuna-os/ci -w ci-measure.yml -L1 --json databaseId -q '.[0].databaseId // empty')
+  done
+  printf '%s: run_id=%s\n' "$_tag" "$_run_id"
+  gh run watch "$_run_id" -R tuna-os/ci --exit-status || return 1
+  mkdir -p "ci-measure-${_tag}"
+  gh run download "$_run_id" -R tuna-os/ci -n ci-measure -D "ci-measure-${_tag}"
+}
+
 for wf in \
   .github/workflows/bump-stable-package-sources.yml \
   .github/workflows/pages.yml \
@@ -1212,23 +1254,14 @@ for wf in \
   .github/workflows/upstream-drift.yml \
   .github/workflows/reproducibility-verifier.yml \
   .github/workflows/package-factory.yml; do
-  # before
-  gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
-    -f since=2026-12-14 -f until=2026-12-20 -f max_runs_per_day=0 \
-    -f workflow_path="$wf" -f event=schedule
-  # after
-  gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
-    -f since=2026-12-22 -f until=2026-12-28 -f max_runs_per_day=0 \
-    -f workflow_path="$wf" -f event=schedule
+  slug=$(basename "$wf" .yml)
+  run_ci_measure "${slug}-before" 2026-12-14 2026-12-20 "$wf"
+  run_ci_measure "${slug}-after"  2026-12-22 2026-12-28 "$wf"
 done
 
 # secondary repo-wide totals (confounded by #1404 and #1482; no workflow_path)
-gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
-  -f since=2026-12-14 -f until=2026-12-20 -f max_runs_per_day=0 \
-  -f event=schedule
-gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
-  -f since=2026-12-22 -f until=2026-12-28 -f max_runs_per_day=0 \
-  -f event=schedule
+run_ci_measure repo-before 2026-12-14 2026-12-20
+run_ci_measure repo-after  2026-12-22 2026-12-28
 ```
 
 Matching local verification commands (requires `GH_TOKEN` / read-only
