@@ -361,7 +361,7 @@ def ensure_git_commit(git_dir, sha):
     )
     if probe.returncode != 0:
         subprocess.run(
-            ["git", "-C", git_dir, "fetch", "--depth=1", "origin", sha],
+            ["git", "-C", git_dir, "fetch", "--filter=blob:none", "origin", sha],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
