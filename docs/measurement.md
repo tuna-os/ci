@@ -1093,6 +1093,95 @@ schedule/dispatch runs queue on `github.ref`. This table covers
 `event=schedule` only; push runs of the same workflow are not part of
 it.
 
+### tunaos-packages scheduled workflows, before/after (tunaos-packages#1359, merged via #1414)
+
+Change under test: [tuna-os/tunaos-packages#1414](https://github.com/tuna-os/tunaos-packages/pull/1414)
+(commit `2c9bb0ea517f9c28551cea11417743b0207c6c60`, merged
+`2026-12-21T13:39:38Z`; tracking [tuna-os/tunaos-packages#1359](https://github.com/tuna-os/tunaos-packages/issues/1359)
+and [`docs/decisions/scheduled-workflow-cadence-1359.md`](https://github.com/tuna-os/tunaos-packages/blob/main/docs/decisions/scheduled-workflow-cadence-1359.md)):
+
+- `bump-stable-package-sources.yml`: cron `'23 4 * * 1'` -> `'23 9 * * 1'`; added `concurrency` (`${{ github.workflow }}-${{ github.ref }}`, `cancel-in-progress: false`).
+- `pages.yml`: cron `'17 6 * * *'` -> `'17 10 * * *'`.
+- `reproducibility-verifier.yml`: cron `'0 7 * * 1'` -> `'0 11 * * 1'`.
+- `hummingbird-installability.yml`: cron `'15 7 * * *'` -> `'15 12 * * *'`.
+- `upstream-drift.yml`: cron `'25 * * * *'` -> `'25 */6 * * *'`.
+
+Per `scheduled-workflow-cadence-1359.md`, `reusable-schedule-gate.yml`
+was deliberately not attached because these scheduled workflows inspect
+changing external state (or, for Package Factory, run a full chain on
+schedule vs a canary on push). Other scheduled workflows in
+`tunaos-packages`: `converge.yml` (`30 10 * * *`), `desktop-parity.yml`
+(`15 9 * * *`), `factory-status.yml` (`30 5 * * *`), and
+`package-factory.yml` (`0 3 * * 0` active; nightly `0 12 * * *`
+commented out). Confounding changes during the after window:
+`copy-nvidia-driver-selinux.yml` (`40 13 * * *`) was added after cutover
+in `#1482` (`2026-12-23T00:00:02Z`) and updated in `#1594`
+(`2026-12-26`), and `package-factory.yml` received several non-schedule
+updates (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`).
+
+Baseline comparison (`#29` and `#1`): the `#29` section above records
+the org-wide baseline (`75` daily crons across `9` repos; `58` fire
+`02-08 UTC`) without a separate `tunaos-packages` scheduled figure.
+Earlier unfiltered `docs/measurement.md` baselines record
+`tunaos-packages` all-event totals (`~9,331` run-level min/week in
+`2026-12-10..17`, and `9,316` exec runner-min across `2,099` sampled
+runs / `1,839` jobs at the `40` runs/day/repo cap in `2026-12-15..21 UTC`,
+including `Package Factory schedule` at `3,424.0` runner-min); those
+unfiltered/capped numbers are not comparable to the uncapped
+schedule-only cells below.
+
+Windows (UTC, inclusive; merge day `2026-12-21` excluded; 7-day
+after-window elapsed `2026-12-28T13:39:38Z`): before =
+`2026-12-14..2026-12-20`, after = `2026-12-22..2026-12-28`. **Status:
+pending `ci-measure.yml` dispatches** (neither `ci-measure` artifact has
+been generated yet, and this worker environment lacks `GH_TOKEN` /
+exceeds the 60 req/hr unauthenticated GitHub REST limit across 14 days
+of run and job listings).
+
+| Metric | Before (`2026-12-14..2026-12-20`) | After (`2026-12-22..2026-12-28`) | Source (`repos.tunaos-packages.runs_filtered`) |
+|---|---:|---:|---|
+| runs / delivered runs per day | pending | pending | `runs`, `runs_per_day` (pending) |
+| job-min/day | pending | pending | `runner_min_per_day` (pending) |
+| jobs/run (p50 / p90) | pending | pending | `jobs_per_run` (pending) |
+| peak concurrent slots (filtered jobs only) | pending | pending | `peak_concurrent_jobs` (pending) |
+| wall critical path (p50 / max, min) | pending | pending | `wall_min` (pending) |
+| failure rate (failure / completed runs) | pending | pending | `failure_rate` (`failed_runs` / `completed_runs`, pending) |
+| completeness (`complete`, `runs_sampled`, `truncated_days`, `partial`) | pending | pending | `runs_filtered.complete`, `truncated_days`, `partial` (pending) |
+
+Collection. Dispatch `.github/workflows/ci-measure.yml` on `tuna-os/ci`
+(report-only when `event=schedule` is set; does not write to
+`ci-measure-data`):
+
+```sh
+# before
+gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
+  -f since=2026-12-14 -f until=2026-12-20 -f max_runs_per_day=0 \
+  -f event=schedule
+# after
+gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
+  -f since=2026-12-22 -f until=2026-12-28 -f max_runs_per_day=0 \
+  -f event=schedule
+```
+
+Matching local verification commands (requires `GH_TOKEN` / read-only
+`gh` login; exit code 2 means partial results):
+
+```sh
+# before
+python3 scripts/measure.py --org tuna-os --repos tunaos-packages \
+  --since 2026-12-14 --until 2026-12-20 --event schedule --max-runs-per-day 0 \
+  --out tunaos-packages-1359-before.json --markdown tunaos-packages-1359-before.md
+# after
+python3 scripts/measure.py --org tuna-os --repos tunaos-packages \
+  --since 2026-12-22 --until 2026-12-28 --event schedule --max-runs-per-day 0 \
+  --out tunaos-packages-1359-after.json --markdown tunaos-packages-1359-after.md
+```
+
+Before filling the table above from each run's `ci-measure` artifact
+(`measure-summary.json`, key `repos.tunaos-packages.runs_filtered`),
+verify `runs_filtered.complete == true`, `repos.tunaos-packages.truncated_days == []`,
+`headline.partial == false`, and `read_errors == []`.
+
 ## Wall-clock sharding candidates (issue #25)
 
 Scan, measure-first gate and per-repo amendment blocks:
