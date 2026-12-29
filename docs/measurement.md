@@ -393,54 +393,92 @@ subsection below.
 
 ### After window (2026-12-22..2026-12-27)
 
-Source: successful `ci-measure.yml` run
-[52411327962](https://github.com/tuna-os/ci/actions/runs/52411327962),
-generated 2026-12-28 23:47 UTC, with `max_runs_per_day=0` and
-`budget_minutes` set. The summary covers only **tunaos-packages** and
-**tuna-desktop**. Installer and tunaOS are not in it, so only those two
-repos can be compared with the before window (run 50860497874). The
-concurrency peaks below come from the two repos in the after summary and from
-four repos in the before summary.
+Two partial `ci-measure.yml` runs for `2026-12-22..2026-12-27 UTC` (6 days)
+with `max_runs_per_day=0` and `budget_minutes` set (300-minute time budget)
+together cover all four target repos:
 
-| metric | before (run 50860497874, 2026-12-19, 1 day) | after (run 52411327962, 2026-12-22..27, 6 days) |
-|---|---:|---:|
-| all-event concurrency peak | 140 | 219 |
-| all-event `peak_queued` | 2074 | 2404 |
-| `pull_request` concurrency peak | 104 | 165 |
-| `pull_request` `peak_queued` | 1852 | 1498 |
-| installer: `pull_request` jobs, wait p50 / p90 (min) | 2,204: 24.4 / 83.8 | not in summary |
-| tunaOS: `pull_request` jobs, wait p50 / p90 (min) | 4,128: 0.0 / 64.0 | not in summary |
-| tuna-desktop: `pull_request` jobs, wait p50 / p90 (min) | 2,956: 0.0 / 53.7 | 76,858: 0.0 / 5.1 |
-| tunaos-packages: `pull_request` jobs, wait p50 / p90 (min) | 1,951: 12.0 / 67.4 | 7,356: 1.1 / 29.4 |
+- Run [52445370492](https://github.com/tuna-os/ci/actions/runs/52445370492),
+  generated 2026-12-29 04:00:54 UTC (`partial: true`,
+  `partial_reason: 'time budget'`, 7 job-list read errors on `tunaOS`),
+  completed **installer** and **tunaOS** and stopped mid-**tuna-desktop** when
+  it hit its 300-minute time budget before reaching **tunaos-packages** (0
+  jobs).
+- Run [52411327962](https://github.com/tuna-os/ci/actions/runs/52411327962),
+  generated 2026-12-28 23:47 UTC (`partial: true`, 8 job-list read errors on
+  `tunaos-packages`), supplies full-window **tuna-desktop** and
+  **tunaos-packages** figures, without installer or tunaOS.
 
-The after summary also reports 5 hourly intervals with peak concurrency over
-the 180 cap (all-event peak 219). Fork jobs in tuna-desktop (151 jobs, all
-events) waited p50 0.0 / p90 0.1 min; tunaos-packages has no fork jobs in the
-after summary.
+| metric | before (run 50860497874, 2026-12-19, 1 day) | after: run 52445370492 (2026-12-22..27, 6 days) | after: run 52411327962 (2026-12-22..27, 6 days) |
+|---|---:|---:|---:|
+| all-event concurrency peak | 140 | 226 | 219 |
+| all-event intervals over 180 cap | 0 (peak 140) | 5 | 5 |
+| all-event `peak_queued` | 2074 | 3647 | 2404 |
+| `pull_request` concurrency peak | 104 | 184 | 165 |
+| `pull_request` `peak_queued` | 1852 | 2234 | 1498 |
+| installer: `pull_request` jobs, wait p50 / p90 (min) | 2,204: 24.4 / 83.8 | 3,881: 6.8 / 26.8 | not in summary |
+| tunaOS: `pull_request` jobs, wait p50 / p90 (min) | 4,128: 0.0 / 64.0 | 80,866: 0.0 / 1.4 | not in summary |
+| tuna-desktop: `pull_request` jobs, wait p50 / p90 (min) | 2,956: 0.0 / 53.7 | 35,363: 0.0 / 18.6 (partial: stopped mid-repo) | 76,858: 0.0 / 5.1 |
+| tunaos-packages: `pull_request` jobs, wait p50 / p90 (min) | 1,951: 12.0 / 67.4 | 0 (budget exhausted before repo) | 7,356: 1.1 / 29.4 |
+
+Per-repo completeness and fork-wait details from `measure-summary.json`:
+
+- **installer (run 52445370492):** 2,487 sampled runs, 2,487 fanned out, 0
+  skipped, `truncated_days: []`, 8,916 total jobs, 0 `phantom_excluded`.
+  `fork_wait_min` records only `internal` jobs (8,916 jobs, wait p50 0.1 / p90
+  19.7 min; no `fork` jobs in the sample).
+- **tunaOS (run 52445370492):** 13,160 sampled runs, 13,160 fanned out, 0
+  skipped, `truncated_days: []`, 96,372 total jobs, 0 `phantom_excluded`, with 7
+  job-list read errors on `tunaOS` runs. `fork_wait_min` records only `internal`
+  jobs (96,372 jobs, wait p50 0.0 / p90 2.9 min).
+- **tuna-desktop:** run 52445370492 sampled 9,719 runs and fanned out 3,463
+  (6,256 skipped, `truncated_days: []`, 61,229 total jobs across
+  2026-12-22..2026-12-24 only, all `internal` in `fork_wait_min` with p50 0.0 /
+  p90 13.6 min) before hitting the 300-minute budget. Full-repo run 52411327962
+  supplies 76,858 `pull_request` jobs (wait p50 0.0 / p90 5.1 min) and 151 fork
+  jobs (all events, wait p50 0.0 / p90 0.1 min).
+- **tunaos-packages:** run 52445370492 sampled 1,750 runs with 0 fanned out
+  (1,750 skipped, 0 jobs). Run 52411327962 supplies 7,356 `pull_request` jobs
+  (wait p50 1.1 / p90 29.4 min) and no fork jobs.
+
+Both after runs report 5 hourly intervals with all-event concurrency peak over
+the 180 cap (peak 226 / `peak_queued` 3647 and `pull_request` peak 184 /
+`peak_queued` 2234 in run 52445370492; 219 / 2404 and 165 / 1498 in run
+52411327962).
 
 Caveats:
 
-- The after summary is `partial: true` with 8 job-list read errors, all on
-  tunaos-packages runs. Its peaks, `peak_queued` and tunaos-packages job counts
-  are lower bounds. The before summary had 15 read errors, all on tunaOS runs.
+- Both after summaries are `partial: true`: run 52445370492 hit its
+  300-minute `time budget` mid-tuna-desktop before reaching tunaos-packages and
+  had 7 job-list read errors (all on tunaOS runs); run 52411327962 omitted
+  installer and tunaOS and had 8 job-list read errors (all on tunaos-packages
+  runs). Concurrency peaks, `peak_queued`, and affected repo counts (tunaOS and
+  tuna-desktop in 52445370492; tunaos-packages in 52411327962) are lower
+  bounds. The before summary (run 50860497874) also had 15 read errors, all on
+  tunaOS runs.
+- Because neither after run covers all four repos completely across all six
+  days, the concurrency peaks in each run reflect a partial repo subset (at
+  least 226 all-event and 184 `pull_request` across the observed intervals).
 - The before window is 1 day and the after window is 6 days, so raw job counts
   are not comparable; peaks and percentiles are. A longer window is more likely
   to contain a higher peak.
-- The after summary lacks installer and tunaOS, so the all-event and
-  `pull_request` peaks cover different repo sets than the before figures.
 - The 2026-12-21 move of light PR gates to hosted runners (maintainer's
   comment on #109) took effect between the two windows.
 
-Result: `pull_request` queue-wait p90 fell in both repos present, from 53.7 to
-5.1 min in tuna-desktop and from 67.4 to 29.4 min in tunaos-packages. The p50
-fell from 12.0 to 1.1 min in tunaos-packages and stayed at 0.0 in tuna-desktop.
-`pull_request` `peak_queued` fell from 1852 to 1498, but the concurrency peaks
-rose (all-event 140 to 219, `pull_request` 104 to 165) and the hosted pool
-was over the 180 cap in 5 intervals. Waits are shorter for these two repos and
-hosted headroom is not shown to be restored overall: installer and tunaOS are
-missing, the windows and repo sets differ, and these data cannot attribute the
-change to the flood-size cuts, the move of PR gates, or lower demand in the
-window.
+Result: `pull_request` queue-wait p90 fell across all four repos between
+2026-12-19 and 2026-12-22..2026-12-27: from 83.8 to 26.8 min in installer (p50
+24.4 to 6.8 min), from 64.0 to 1.4 min in tunaOS (p50 stayed 0.0 min; 7 read
+errors), from 53.7 to 5.1 min in tuna-desktop in run 52411327962 (p50 stayed
+0.0 min; partial 2026-12-22..24 coverage in 52445370492 had p90 18.6 min), and
+from 67.4 to 29.4 min in tunaos-packages (p50 12.0 to 1.1 min). At the same
+time, concurrency peaks rose (all-event 140 to 226 / 219; `pull_request` 104 to
+184 / 165), both after runs exceeded the 180 cap in 5 hourly intervals, and
+`peak_queued` reached 3647 all-event / 2234 `pull_request` in 52445370492 (vs
+2074 / 1852 before, and 2404 / 1498 in 52411327962). Waits are shorter across
+all four repos, while hosted headroom is not shown to be restored within the
+180 cap: peaks still exceed 180, both after runs are partial, the windows differ
+(1 day vs 6 days), and these data cannot isolate the effect of the flood-size
+cuts from the 2026-12-21 PR gate move or differences in demand across the
+windows.
 
 ### Serialization audit, top-8 repos
 
