@@ -1,0 +1,1499 @@
+{
+  "provenance": "Collected 2026-12-29T03:25-03:32Z from the public GitHub REST API (api.github.com/repos/tuna-os/installer/actions/workflows/{e2e.yml,flatpak.yml}/runs and /actions/runs/{id}/jobs, plus /pulls and /commits for path verification). Unauthenticated API cap (60 req/hr) prevented full-repo multi-workflow ci-measure fan-out; run lists cover 100% of listed runs from 2026-12-21T16:04:06Z to 2026-12-28T23:40:16Z (200 per workflow) and job records cover stratified 18-run pull_request samples plus targeted gating/push/pre-cutover checks (61 runs total).",
+  "generated_at": "2026-12-29T03:35:00Z",
+  "repo": "tuna-os/installer",
+  "changes": [
+    {
+      "pr": "tuna-os/installer#627",
+      "merged_at": "2026-12-21T22:01Z",
+      "commit": "b76209ade",
+      "summary": "Added E2E gate in .github/workflows/e2e.yml and set install max-parallel: 6"
+    },
+    {
+      "pr": "tuna-os/installer#641",
+      "merged_at": "2026-12-21T22:50Z",
+      "commit": "f0918a797",
+      "summary": "Added Flatpak gate in .github/workflows/flatpak.yml and set e2e.yml fail-fast to pull_request only"
+    }
+  ],
+  "baseline_619": {
+    "source": "docs/fanout-audit.md (2026-12-20, issue #6 / installer#619)",
+    "wall_min": "144-149",
+    "jobs_per_run": "12-16",
+    "job_min_per_run": "32-44",
+    "max_job_min": "7-9",
+    "queue_wait_min": "not numerically recorded (noted as mostly queue wait)"
+  },
+  "e2e_yml": {
+    "before_627_list_2026_12_21_1604_to_2200Z": {
+      "runs": 42,
+      "conclusions": {
+        "failure": 2,
+        "success": 40
+      },
+      "non_cancelled_runs": 42,
+      "updated_minus_created_min": {
+        "p50": 7.5,
+        "p90": 18.1,
+        "max": 24.6
+      },
+      "attempt_1_runs": 42,
+      "attempt_1_updated_minus_created_min": {
+        "p50": 7.5,
+        "p90": 18.1,
+        "max": 24.6
+      },
+      "by_day": {
+        "2026-12-21": {
+          "runs": 42,
+          "non_cancelled": 42,
+          "span_min": {
+            "min": 3.7,
+            "p50": 7.5,
+            "max": 24.6
+          }
+        }
+      }
+    },
+    "before_627_job_sample": {
+      "runs_sampled": 3,
+      "jobs_ran": 36,
+      "jobs_per_run": {
+        "p50": 12,
+        "min": 12,
+        "max": 12
+      },
+      "job_min_per_run": {
+        "p50": 26.8,
+        "p90": 27.5,
+        "mean": 26.1,
+        "min": 24.0,
+        "max": 27.5
+      },
+      "max_job_exec_min": {
+        "p50": 5.8,
+        "min": 3.8,
+        "max": 5.9
+      },
+      "wall_created_to_end_min": {
+        "p50": 8.8,
+        "p90": 9.5,
+        "max": 9.5
+      },
+      "wall_first_start_to_end_min": {
+        "p50": 8.8,
+        "p90": 9.4,
+        "max": 9.4
+      },
+      "initial_queue_wait_min": {
+        "p50": 0.1,
+        "p90": 0.1,
+        "max": 0.1
+      },
+      "per_job_queue_wait_min": {
+        "p50": 0.0,
+        "p90": 0.1,
+        "max": 0.1
+      },
+      "per_job_exec_min": {
+        "p50": 2.3,
+        "p90": 3.5,
+        "max": 5.9
+      },
+      "label_wait_min": {
+        "ubuntu-24.04": {
+          "jobs": 36,
+          "p50": 0.0,
+          "p90": 0.1,
+          "max": 0.1
+        }
+      },
+      "runs": [
+        {
+          "id": 50845122010,
+          "created_at": "2026-12-21T16:22:34Z",
+          "conclusion": "success",
+          "jobs_ran": 12,
+          "jobs_skipped": 0,
+          "job_min": 24.0,
+          "max_job_exec_min": 3.8,
+          "wall_created_to_end_min": 7.0,
+          "wall_first_start_to_end_min": 6.9,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 50870901731,
+          "created_at": "2026-12-21T18:35:46Z",
+          "conclusion": "success",
+          "jobs_ran": 12,
+          "jobs_skipped": 0,
+          "job_min": 26.8,
+          "max_job_exec_min": 5.8,
+          "wall_created_to_end_min": 8.8,
+          "wall_first_start_to_end_min": 8.8,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 50909454738,
+          "created_at": "2026-12-21T22:00:50Z",
+          "conclusion": "success",
+          "jobs_ran": 12,
+          "jobs_skipped": 0,
+          "job_min": 27.5,
+          "max_job_exec_min": 5.9,
+          "wall_created_to_end_min": 9.5,
+          "wall_first_start_to_end_min": 9.4,
+          "initial_queue_wait_min": 0.1
+        }
+      ]
+    },
+    "after_627_list_2026_12_21_2201_to_2026_12_28_2340Z": {
+      "runs": 97,
+      "conclusions": {
+        "cancelled": 5,
+        "failure": 5,
+        "success": 87
+      },
+      "non_cancelled_runs": 92,
+      "updated_minus_created_min": {
+        "p50": 32.3,
+        "p90": 87.5,
+        "max": 179.3
+      },
+      "attempt_1_runs": 88,
+      "attempt_1_updated_minus_created_min": {
+        "p50": 30.1,
+        "p90": 81.0,
+        "max": 116.1
+      },
+      "by_day": {
+        "2026-12-21": {
+          "runs": 8,
+          "non_cancelled": 7,
+          "span_min": {
+            "min": 5.8,
+            "p50": 8.3,
+            "max": 16.4
+          }
+        },
+        "2026-12-22": {
+          "runs": 55,
+          "non_cancelled": 51,
+          "span_min": {
+            "min": 7.2,
+            "p50": 57.6,
+            "max": 179.3
+          }
+        },
+        "2026-12-23": {
+          "runs": 14,
+          "non_cancelled": 14,
+          "span_min": {
+            "min": 8.7,
+            "p50": 18.3,
+            "max": 41.5
+          }
+        },
+        "2026-12-24": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 9.1,
+            "p50": 9.1,
+            "max": 12.3
+          }
+        },
+        "2026-12-25": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 9.9,
+            "p50": 9.9,
+            "max": 11.1
+          }
+        },
+        "2026-12-26": {
+          "runs": 3,
+          "non_cancelled": 3,
+          "span_min": {
+            "min": 8.4,
+            "p50": 8.7,
+            "max": 9.8
+          }
+        },
+        "2026-12-27": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 8.5,
+            "p50": 8.5,
+            "max": 10.1
+          }
+        },
+        "2026-12-28": {
+          "runs": 11,
+          "non_cancelled": 11,
+          "span_min": {
+            "min": 8.1,
+            "p50": 9.7,
+            "max": 39.6
+          }
+        }
+      }
+    },
+    "after_627_stratified_sample_18": {
+      "runs_sampled": 18,
+      "jobs_ran": 228,
+      "jobs_per_run": {
+        "p50": 13,
+        "min": 7,
+        "max": 13
+      },
+      "job_min_per_run": {
+        "p50": 28.8,
+        "p90": 32.9,
+        "mean": 28.7,
+        "min": 11.0,
+        "max": 38.9
+      },
+      "max_job_exec_min": {
+        "p50": 5.7,
+        "min": 3.5,
+        "max": 12.9
+      },
+      "wall_created_to_end_min": {
+        "p50": 31.3,
+        "p90": 85.2,
+        "max": 114.8
+      },
+      "wall_first_start_to_end_min": {
+        "p50": 24.9,
+        "p90": 55.4,
+        "max": 88.1
+      },
+      "initial_queue_wait_min": {
+        "p50": 6.8,
+        "p90": 26.1,
+        "max": 29.8
+      },
+      "per_job_queue_wait_min": {
+        "p50": 8.5,
+        "p90": 25.5,
+        "max": 47.8
+      },
+      "per_job_exec_min": {
+        "p50": 2.3,
+        "p90": 3.7,
+        "max": 12.9
+      },
+      "label_wait_min": {
+        "ubuntu-24.04": {
+          "jobs": 228,
+          "p50": 8.5,
+          "p90": 25.5,
+          "max": 47.8
+        }
+      },
+      "runs": [
+        {
+          "id": 50911781335,
+          "created_at": "2026-12-21T22:13:14Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 25.7,
+          "max_job_exec_min": 3.8,
+          "wall_created_to_end_min": 8.3,
+          "wall_first_start_to_end_min": 8.3,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 50924898293,
+          "created_at": "2026-12-21T23:25:48Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 25.9,
+          "max_job_exec_min": 3.5,
+          "wall_created_to_end_min": 16.2,
+          "wall_first_start_to_end_min": 15.0,
+          "initial_queue_wait_min": 1.2
+        },
+        {
+          "id": 50945188379,
+          "created_at": "2026-12-22T01:30:10Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 29.7,
+          "max_job_exec_min": 6.6,
+          "wall_created_to_end_min": 39.9,
+          "wall_first_start_to_end_min": 33.1,
+          "initial_queue_wait_min": 6.8
+        },
+        {
+          "id": 50963798228,
+          "created_at": "2026-12-22T03:31:14Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 28.8,
+          "max_job_exec_min": 5.7,
+          "wall_created_to_end_min": 85.2,
+          "wall_first_start_to_end_min": 55.4,
+          "initial_queue_wait_min": 29.8
+        },
+        {
+          "id": 50997851547,
+          "created_at": "2026-12-22T07:12:56Z",
+          "conclusion": "failure",
+          "jobs_ran": 7,
+          "jobs_skipped": 1,
+          "job_min": 11.0,
+          "max_job_exec_min": 5.6,
+          "wall_created_to_end_min": 21.3,
+          "wall_first_start_to_end_min": 9.3,
+          "initial_queue_wait_min": 12.0
+        },
+        {
+          "id": 51007681260,
+          "created_at": "2026-12-22T08:10:48Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 30.7,
+          "max_job_exec_min": 5.9,
+          "wall_created_to_end_min": 42.5,
+          "wall_first_start_to_end_min": 31.8,
+          "initial_queue_wait_min": 10.7
+        },
+        {
+          "id": 51027328456,
+          "created_at": "2026-12-22T09:53:50Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 32.9,
+          "max_job_exec_min": 10.3,
+          "wall_created_to_end_min": 67.9,
+          "wall_first_start_to_end_min": 52.2,
+          "initial_queue_wait_min": 15.7
+        },
+        {
+          "id": 51044554093,
+          "created_at": "2026-12-22T11:21:24Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 27.6,
+          "max_job_exec_min": 5.9,
+          "wall_created_to_end_min": 114.8,
+          "wall_first_start_to_end_min": 88.1,
+          "initial_queue_wait_min": 26.7
+        },
+        {
+          "id": 51071452119,
+          "created_at": "2026-12-22T13:37:30Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 38.9,
+          "max_job_exec_min": 10.3,
+          "wall_created_to_end_min": 71.4,
+          "wall_first_start_to_end_min": 51.8,
+          "initial_queue_wait_min": 19.6
+        },
+        {
+          "id": 51097478869,
+          "created_at": "2026-12-22T15:34:46Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 28.9,
+          "max_job_exec_min": 5.2,
+          "wall_created_to_end_min": 85.7,
+          "wall_first_start_to_end_min": 59.5,
+          "initial_queue_wait_min": 26.1
+        },
+        {
+          "id": 51157696042,
+          "created_at": "2026-12-22T20:08:27Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 29.5,
+          "max_job_exec_min": 5.5,
+          "wall_created_to_end_min": 55.2,
+          "wall_first_start_to_end_min": 44.0,
+          "initial_queue_wait_min": 11.1
+        },
+        {
+          "id": 51192553171,
+          "created_at": "2026-12-22T23:00:09Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 31.8,
+          "max_job_exec_min": 5.9,
+          "wall_created_to_end_min": 57.8,
+          "wall_first_start_to_end_min": 43.6,
+          "initial_queue_wait_min": 14.2
+        },
+        {
+          "id": 51220189770,
+          "created_at": "2026-12-23T01:37:49Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 28.9,
+          "max_job_exec_min": 6.7,
+          "wall_created_to_end_min": 31.3,
+          "wall_first_start_to_end_min": 24.9,
+          "initial_queue_wait_min": 6.4
+        },
+        {
+          "id": 51315474012,
+          "created_at": "2026-12-23T10:59:42Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 26.8,
+          "max_job_exec_min": 5.2,
+          "wall_created_to_end_min": 19.6,
+          "wall_first_start_to_end_min": 18.4,
+          "initial_queue_wait_min": 1.2
+        },
+        {
+          "id": 51351911744,
+          "created_at": "2026-12-23T14:08:03Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 38.0,
+          "max_job_exec_min": 12.9,
+          "wall_created_to_end_min": 18.9,
+          "wall_first_start_to_end_min": 18.9,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51934478388,
+          "created_at": "2026-12-26T10:26:02Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 26.1,
+          "max_job_exec_min": 5.4,
+          "wall_created_to_end_min": 8.4,
+          "wall_first_start_to_end_min": 8.4,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 52395756303,
+          "created_at": "2026-12-28T22:07:20Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 28.2,
+          "max_job_exec_min": 5.6,
+          "wall_created_to_end_min": 9.3,
+          "wall_first_start_to_end_min": 9.2,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 52398630197,
+          "created_at": "2026-12-28T22:24:45Z",
+          "conclusion": "success",
+          "jobs_ran": 13,
+          "jobs_skipped": 0,
+          "job_min": 27.4,
+          "max_job_exec_min": 6.7,
+          "wall_created_to_end_min": 9.7,
+          "wall_first_start_to_end_min": 9.6,
+          "initial_queue_wait_min": 0.0
+        }
+      ]
+    }
+  },
+  "flatpak_yml": {
+    "before_641_list_2026_12_21_1604_to_2249Z": {
+      "runs": 48,
+      "conclusions": {
+        "cancelled": 1,
+        "failure": 1,
+        "success": 46
+      },
+      "non_cancelled_runs": 47,
+      "updated_minus_created_min": {
+        "p50": 4.0,
+        "p90": 7.9,
+        "max": 13.5
+      },
+      "attempt_1_runs": 47,
+      "attempt_1_updated_minus_created_min": {
+        "p50": 4.0,
+        "p90": 7.9,
+        "max": 13.5
+      },
+      "by_day": {
+        "2026-12-21": {
+          "runs": 48,
+          "non_cancelled": 47,
+          "span_min": {
+            "min": 2.9,
+            "p50": 4.0,
+            "max": 13.5
+          }
+        }
+      }
+    },
+    "before_641_job_sample": {
+      "runs_sampled": 3,
+      "jobs_ran": 12,
+      "jobs_per_run": {
+        "p50": 4,
+        "min": 4,
+        "max": 4
+      },
+      "job_min_per_run": {
+        "p50": 7.9,
+        "p90": 9.0,
+        "mean": 8.1,
+        "min": 7.3,
+        "max": 9.0
+      },
+      "max_job_exec_min": {
+        "p50": 2.8,
+        "min": 2.4,
+        "max": 2.8
+      },
+      "wall_created_to_end_min": {
+        "p50": 3.1,
+        "p90": 3.8,
+        "max": 3.8
+      },
+      "wall_first_start_to_end_min": {
+        "p50": 3.1,
+        "p90": 3.7,
+        "max": 3.7
+      },
+      "initial_queue_wait_min": {
+        "p50": 0.1,
+        "p90": 0.1,
+        "max": 0.1
+      },
+      "per_job_queue_wait_min": {
+        "p50": 0.0,
+        "p90": 0.1,
+        "max": 0.1
+      },
+      "per_job_exec_min": {
+        "p50": 2.3,
+        "p90": 2.8,
+        "max": 2.8
+      },
+      "label_wait_min": {
+        "ubuntu-24.04": {
+          "jobs": 9,
+          "p50": 0.0,
+          "p90": 0.0,
+          "max": 0.1
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.1,
+          "max": 0.1
+        }
+      },
+      "runs": [
+        {
+          "id": 50845121890,
+          "created_at": "2026-12-21T16:22:34Z",
+          "conclusion": "success",
+          "jobs_ran": 4,
+          "jobs_skipped": 0,
+          "job_min": 7.3,
+          "max_job_exec_min": 2.4,
+          "wall_created_to_end_min": 3.1,
+          "wall_first_start_to_end_min": 3.1,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 50873628007,
+          "created_at": "2026-12-21T18:50:31Z",
+          "conclusion": "success",
+          "jobs_ran": 4,
+          "jobs_skipped": 0,
+          "job_min": 9.0,
+          "max_job_exec_min": 2.8,
+          "wall_created_to_end_min": 3.8,
+          "wall_first_start_to_end_min": 3.7,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 50917423885,
+          "created_at": "2026-12-21T22:43:50Z",
+          "conclusion": "success",
+          "jobs_ran": 4,
+          "jobs_skipped": 0,
+          "job_min": 7.9,
+          "max_job_exec_min": 2.8,
+          "wall_created_to_end_min": 2.9,
+          "wall_first_start_to_end_min": 2.8,
+          "initial_queue_wait_min": 0.1
+        }
+      ]
+    },
+    "after_641_list_2026_12_21_2250_to_2026_12_28_2340Z": {
+      "runs": 91,
+      "conclusions": {
+        "cancelled": 3,
+        "success": 88
+      },
+      "non_cancelled_runs": 88,
+      "updated_minus_created_min": {
+        "p50": 18.2,
+        "p90": 66.3,
+        "max": 111.3
+      },
+      "attempt_1_runs": 88,
+      "attempt_1_updated_minus_created_min": {
+        "p50": 18.2,
+        "p90": 66.3,
+        "max": 111.3
+      },
+      "by_day": {
+        "2026-12-21": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 11.3,
+            "p50": 11.3,
+            "max": 18.2
+          }
+        },
+        "2026-12-22": {
+          "runs": 55,
+          "non_cancelled": 52,
+          "span_min": {
+            "min": 0.2,
+            "p50": 39.9,
+            "max": 111.3
+          }
+        },
+        "2026-12-23": {
+          "runs": 14,
+          "non_cancelled": 14,
+          "span_min": {
+            "min": 0.3,
+            "p50": 4.7,
+            "max": 36.2
+          }
+        },
+        "2026-12-24": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 4.0,
+            "p50": 4.0,
+            "max": 5.9
+          }
+        },
+        "2026-12-25": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 3.4,
+            "p50": 3.4,
+            "max": 4.1
+          }
+        },
+        "2026-12-26": {
+          "runs": 3,
+          "non_cancelled": 3,
+          "span_min": {
+            "min": 3.9,
+            "p50": 4.0,
+            "max": 4.3
+          }
+        },
+        "2026-12-27": {
+          "runs": 2,
+          "non_cancelled": 2,
+          "span_min": {
+            "min": 4.0,
+            "p50": 4.0,
+            "max": 4.1
+          }
+        },
+        "2026-12-28": {
+          "runs": 11,
+          "non_cancelled": 11,
+          "span_min": {
+            "min": 0.2,
+            "p50": 4.2,
+            "max": 4.7
+          }
+        }
+      }
+    },
+    "after_641_stratified_sample_18": {
+      "runs_sampled": 18,
+      "jobs_ran": 78,
+      "jobs_per_run": {
+        "p50": 5,
+        "min": 1,
+        "max": 5
+      },
+      "job_min_per_run": {
+        "p50": 8.7,
+        "p90": 9.4,
+        "mean": 7.4,
+        "min": 0.1,
+        "max": 10.2
+      },
+      "max_job_exec_min": {
+        "p50": 2.8,
+        "min": 0.1,
+        "max": 3.6
+      },
+      "wall_created_to_end_min": {
+        "p50": 18.2,
+        "p90": 75.7,
+        "max": 93.3
+      },
+      "wall_first_start_to_end_min": {
+        "p50": 8.9,
+        "p90": 47.0,
+        "max": 62.6
+      },
+      "initial_queue_wait_min": {
+        "p50": 7.5,
+        "p90": 29.8,
+        "max": 42.0
+      },
+      "per_job_queue_wait_min": {
+        "p50": 4.0,
+        "p90": 20.9,
+        "max": 42.0
+      },
+      "per_job_exec_min": {
+        "p50": 2.1,
+        "p90": 2.8,
+        "max": 3.6
+      },
+      "label_wait_min": {
+        "ubuntu-24.04": {
+          "jobs": 63,
+          "p50": 6.8,
+          "p90": 26.9,
+          "max": 42.0
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 15,
+          "p50": 0.5,
+          "p90": 2.5,
+          "max": 3.7
+        }
+      },
+      "runs": [
+        {
+          "id": 50924898360,
+          "created_at": "2026-12-21T23:25:48Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.6,
+          "max_job_exec_min": 2.7,
+          "wall_created_to_end_min": 18.2,
+          "wall_first_start_to_end_min": 11.8,
+          "initial_queue_wait_min": 6.4
+        },
+        {
+          "id": 50943056909,
+          "created_at": "2026-12-22T01:16:41Z",
+          "conclusion": "success",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "job_min": 0.2,
+          "max_job_exec_min": 0.2,
+          "wall_created_to_end_min": 2.2,
+          "wall_first_start_to_end_min": 0.2,
+          "initial_queue_wait_min": 2.0
+        },
+        {
+          "id": 50962626623,
+          "created_at": "2026-12-22T03:23:23Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.9,
+          "max_job_exec_min": 2.8,
+          "wall_created_to_end_min": 76.8,
+          "wall_first_start_to_end_min": 47.0,
+          "initial_queue_wait_min": 29.8
+        },
+        {
+          "id": 50992349960,
+          "created_at": "2026-12-22T06:39:31Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 7.2,
+          "max_job_exec_min": 2.2,
+          "wall_created_to_end_min": 23.5,
+          "wall_first_start_to_end_min": 14.0,
+          "initial_queue_wait_min": 9.5
+        },
+        {
+          "id": 51006974834,
+          "created_at": "2026-12-22T08:06:54Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.0,
+          "max_job_exec_min": 2.9,
+          "wall_created_to_end_min": 27.6,
+          "wall_first_start_to_end_min": 19.0,
+          "initial_queue_wait_min": 8.6
+        },
+        {
+          "id": 51018034929,
+          "created_at": "2026-12-22T09:06:25Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.8,
+          "max_job_exec_min": 2.7,
+          "wall_created_to_end_min": 25.9,
+          "wall_first_start_to_end_min": 18.3,
+          "initial_queue_wait_min": 7.5
+        },
+        {
+          "id": 51031732338,
+          "created_at": "2026-12-22T10:16:03Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.2,
+          "max_job_exec_min": 2.9,
+          "wall_created_to_end_min": 75.7,
+          "wall_first_start_to_end_min": 56.7,
+          "initial_queue_wait_min": 19.0
+        },
+        {
+          "id": 51053678162,
+          "created_at": "2026-12-22T12:09:04Z",
+          "conclusion": "success",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "job_min": 0.1,
+          "max_job_exec_min": 0.1,
+          "wall_created_to_end_min": 42.1,
+          "wall_first_start_to_end_min": 0.1,
+          "initial_queue_wait_min": 42.0
+        },
+        {
+          "id": 51083352065,
+          "created_at": "2026-12-22T14:32:35Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.5,
+          "max_job_exec_min": 3.0,
+          "wall_created_to_end_min": 50.2,
+          "wall_first_start_to_end_min": 33.4,
+          "initial_queue_wait_min": 16.8
+        },
+        {
+          "id": 51111851676,
+          "created_at": "2026-12-22T16:37:37Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.7,
+          "max_job_exec_min": 2.7,
+          "wall_created_to_end_min": 93.3,
+          "wall_first_start_to_end_min": 62.6,
+          "initial_queue_wait_min": 30.6
+        },
+        {
+          "id": 51161384699,
+          "created_at": "2026-12-22T20:25:47Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 10.2,
+          "max_job_exec_min": 3.6,
+          "wall_created_to_end_min": 43.5,
+          "wall_first_start_to_end_min": 25.8,
+          "initial_queue_wait_min": 17.7
+        },
+        {
+          "id": 51194369213,
+          "created_at": "2026-12-22T23:09:45Z",
+          "conclusion": "success",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "job_min": 0.2,
+          "max_job_exec_min": 0.2,
+          "wall_created_to_end_min": 14.1,
+          "wall_first_start_to_end_min": 0.2,
+          "initial_queue_wait_min": 13.9
+        },
+        {
+          "id": 51226020052,
+          "created_at": "2026-12-23T02:14:07Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.2,
+          "max_job_exec_min": 2.7,
+          "wall_created_to_end_min": 4.0,
+          "wall_first_start_to_end_min": 3.9,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51316361909,
+          "created_at": "2026-12-23T11:04:15Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.2,
+          "max_job_exec_min": 2.8,
+          "wall_created_to_end_min": 15.6,
+          "wall_first_start_to_end_min": 8.9,
+          "initial_queue_wait_min": 6.7
+        },
+        {
+          "id": 51620005638,
+          "created_at": "2026-12-24T15:59:16Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.2,
+          "max_job_exec_min": 2.8,
+          "wall_created_to_end_min": 5.9,
+          "wall_first_start_to_end_min": 5.0,
+          "initial_queue_wait_min": 0.9
+        },
+        {
+          "id": 51947462977,
+          "created_at": "2026-12-26T12:25:55Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.2,
+          "max_job_exec_min": 2.8,
+          "wall_created_to_end_min": 4.3,
+          "wall_first_start_to_end_min": 4.2,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 52395879435,
+          "created_at": "2026-12-28T22:08:03Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.4,
+          "max_job_exec_min": 2.9,
+          "wall_created_to_end_min": 4.2,
+          "wall_first_start_to_end_min": 4.1,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 52401092449,
+          "created_at": "2026-12-28T22:40:19Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.9,
+          "max_job_exec_min": 2.9,
+          "wall_created_to_end_min": 3.9,
+          "wall_first_start_to_end_min": 3.9,
+          "initial_queue_wait_min": 0.1
+        }
+      ]
+    },
+    "after_641_dev_push_sample_4": {
+      "runs_sampled": 4,
+      "jobs_ran": 20,
+      "jobs_per_run": {
+        "p50": 5,
+        "min": 5,
+        "max": 5
+      },
+      "job_min_per_run": {
+        "p50": 9.1,
+        "p90": 9.5,
+        "mean": 8.6,
+        "min": 7.6,
+        "max": 9.5
+      },
+      "max_job_exec_min": {
+        "p50": 3.0,
+        "min": 2.2,
+        "max": 3.0
+      },
+      "wall_created_to_end_min": {
+        "p50": 5.5,
+        "p90": 80.1,
+        "max": 80.1
+      },
+      "wall_first_start_to_end_min": {
+        "p50": 4.2,
+        "p90": 55.1,
+        "max": 55.1
+      },
+      "initial_queue_wait_min": {
+        "p50": 1.3,
+        "p90": 25.1,
+        "max": 25.1
+      },
+      "per_job_queue_wait_min": {
+        "p50": 0.2,
+        "p90": 22.4,
+        "max": 27.6
+      },
+      "per_job_exec_min": {
+        "p50": 2.0,
+        "p90": 2.9,
+        "max": 3.0
+      },
+      "label_wait_min": {
+        "ubuntu-24.04": {
+          "jobs": 16,
+          "p50": 0.2,
+          "p90": 23.5,
+          "max": 27.6
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 4,
+          "p50": 0.5,
+          "p90": 1.0,
+          "max": 1.0
+        }
+      },
+      "runs": [
+        {
+          "id": 50957016543,
+          "created_at": "2026-12-22T02:46:25Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 8.1,
+          "max_job_exec_min": 2.6,
+          "wall_created_to_end_min": 80.1,
+          "wall_first_start_to_end_min": 55.1,
+          "initial_queue_wait_min": 25.1
+        },
+        {
+          "id": 51327672562,
+          "created_at": "2026-12-23T12:04:23Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 7.6,
+          "max_job_exec_min": 2.2,
+          "wall_created_to_end_min": 5.5,
+          "wall_first_start_to_end_min": 4.2,
+          "initial_queue_wait_min": 1.3
+        },
+        {
+          "id": 51936007815,
+          "created_at": "2026-12-26T10:40:14Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.1,
+          "max_job_exec_min": 3.0,
+          "wall_created_to_end_min": 3.9,
+          "wall_first_start_to_end_min": 3.9,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 52403301832,
+          "created_at": "2026-12-28T22:54:39Z",
+          "conclusion": "success",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "job_min": 9.5,
+          "max_job_exec_min": 3.0,
+          "wall_created_to_end_min": 4.1,
+          "wall_first_start_to_end_min": 4.0,
+          "initial_queue_wait_min": 0.0
+        }
+      ]
+    },
+    "after_641_gating_check_33_prs": {
+      "runs_checked": 33,
+      "builds_skipped_count": 9,
+      "builds_ran_count": 24,
+      "runs": [
+        {
+          "id": 50924898360,
+          "created_at": "2026-12-21T23:25:48Z",
+          "title": "fix(kde): no program names in errors; window and hero pages fit a small screen",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.6,
+          "wall_created_to_end_min": 18.2,
+          "initial_queue_wait_min": 6.4
+        },
+        {
+          "id": 50931958142,
+          "created_at": "2026-12-22T00:08:03Z",
+          "title": "test(kde): the walk reaches the disclaimer and the terms screens",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.1,
+          "wall_created_to_end_min": 0.2,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 50943056909,
+          "created_at": "2026-12-22T01:16:41Z",
+          "title": "fix(kde): say what to do when the handoff fails, not the D-Bus error name",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.2,
+          "wall_created_to_end_min": 2.2,
+          "initial_queue_wait_min": 2.0
+        },
+        {
+          "id": 50962626623,
+          "created_at": "2026-12-22T03:23:23Z",
+          "title": "test(cosmic): gate the AT-SPI dump on the step header, Continue and Back",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.9,
+          "wall_created_to_end_min": 76.8,
+          "initial_queue_wait_min": 29.8
+        },
+        {
+          "id": 50992349960,
+          "created_at": "2026-12-22T06:39:31Z",
+          "title": "test(cosmic): require the step header of every captured page over AT-SPI",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 7.2,
+          "wall_created_to_end_min": 23.5,
+          "initial_queue_wait_min": 9.5
+        },
+        {
+          "id": 51006974834,
+          "created_at": "2026-12-22T08:06:54Z",
+          "title": "fix(ci): only publish Flatpaks from prod or a v* tag",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.0,
+          "wall_created_to_end_min": 27.6,
+          "initial_queue_wait_min": 8.6
+        },
+        {
+          "id": 51018034929,
+          "created_at": "2026-12-22T09:06:25Z",
+          "title": "fix(cosmic): hide unnamed locales and the xkb custom layout",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.8,
+          "wall_created_to_end_min": 25.9,
+          "initial_queue_wait_min": 7.5
+        },
+        {
+          "id": 51027328342,
+          "created_at": "2026-12-22T09:53:50Z",
+          "title": "docs: remove stale language/keyboard/timezone caveat from README",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.2,
+          "wall_created_to_end_min": 10.2,
+          "initial_queue_wait_min": 10.0
+        },
+        {
+          "id": 51028111319,
+          "created_at": "2026-12-22T09:57:54Z",
+          "title": "fix(ci): pin the Flatpak publish table by digest and build with Go 1.26.12",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.6,
+          "wall_created_to_end_min": 53.6,
+          "initial_queue_wait_min": 13.7
+        },
+        {
+          "id": 51031732338,
+          "created_at": "2026-12-22T10:16:03Z",
+          "title": "feat(shared): one backend selection contract for fishermand and the recipe CLI",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.2,
+          "wall_created_to_end_min": 75.7,
+          "initial_queue_wait_min": 19.0
+        },
+        {
+          "id": 51044554314,
+          "created_at": "2026-12-22T11:21:25Z",
+          "title": "fix(ci): pin the Flatpak publish table by digest and build with Go 1.26.12",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.3,
+          "wall_created_to_end_min": 111.3,
+          "initial_queue_wait_min": 28.5
+        },
+        {
+          "id": 51048881755,
+          "created_at": "2026-12-22T11:43:58Z",
+          "title": "fix(cosmic): let the Flatpak reach the accessibility bus",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.3,
+          "wall_created_to_end_min": 95.2,
+          "initial_queue_wait_min": 21.9
+        },
+        {
+          "id": 51052630204,
+          "created_at": "2026-12-22T12:03:42Z",
+          "title": "docs(xfce,pantheon): say that locale, keyboard and time zone picks go into the recipe",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.3,
+          "wall_created_to_end_min": 45.7,
+          "initial_queue_wait_min": 45.4
+        },
+        {
+          "id": 51053678162,
+          "created_at": "2026-12-22T12:09:04Z",
+          "title": "docs: remove stale language/keyboard/timezone caveat from README",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.1,
+          "wall_created_to_end_min": 42.1,
+          "initial_queue_wait_min": 42.0
+        },
+        {
+          "id": 51083352065,
+          "created_at": "2026-12-22T14:32:35Z",
+          "title": "fix(ci): only publish Flatpaks from prod or a v* tag",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.5,
+          "wall_created_to_end_min": 50.2,
+          "initial_queue_wait_min": 16.8
+        },
+        {
+          "id": 51111851676,
+          "created_at": "2026-12-22T16:37:37Z",
+          "title": "fix(ci): only publish Flatpaks from prod or a v* tag",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.7,
+          "wall_created_to_end_min": 93.3,
+          "initial_queue_wait_min": 30.6
+        },
+        {
+          "id": 51157696008,
+          "created_at": "2026-12-22T20:08:27Z",
+          "title": "docs: define the shared install log contract",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.9,
+          "wall_created_to_end_min": 38.2,
+          "initial_queue_wait_min": 8.5
+        },
+        {
+          "id": 51161384699,
+          "created_at": "2026-12-22T20:25:47Z",
+          "title": "ci(tekton): pin the pilot pipelines' Flatpak builder and Fedora images by digest",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 10.2,
+          "wall_created_to_end_min": 43.5,
+          "initial_queue_wait_min": 17.7
+        },
+        {
+          "id": 51194369213,
+          "created_at": "2026-12-22T23:09:45Z",
+          "title": "fix(cosmic): route a screen reader Click request only to its target",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.2,
+          "wall_created_to_end_min": 14.1,
+          "initial_queue_wait_min": 13.9
+        },
+        {
+          "id": 51226020052,
+          "created_at": "2026-12-23T02:14:07Z",
+          "title": "feat(cosmic): publish accessibility nodes for the dropdowns, radios, switch and progress bars",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.2,
+          "wall_created_to_end_min": 4.0,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51260093264,
+          "created_at": "2026-12-23T05:51:34Z",
+          "title": "fix(cosmic): make the location switch and the install source radios work with the keyboard and a scr\u2026",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.2,
+          "wall_created_to_end_min": 0.3,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51316361909,
+          "created_at": "2026-12-23T11:04:15Z",
+          "title": "feat(shared): declare contract version and backend operations per frontend, GNOME first",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.2,
+          "wall_created_to_end_min": 15.6,
+          "initial_queue_wait_min": 6.7
+        },
+        {
+          "id": 51323733837,
+          "created_at": "2026-12-23T11:43:07Z",
+          "title": "feat(shared): declare contract version and backend operations per frontend, GNOME first",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.1,
+          "wall_created_to_end_min": 9.3,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51351911676,
+          "created_at": "2026-12-23T14:08:03Z",
+          "title": "feat(kde): declare shared contracts and backend operations, and end the exemption",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.6,
+          "wall_created_to_end_min": 3.5,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51620005638,
+          "created_at": "2026-12-24T15:59:16Z",
+          "title": "fix: show the filesystem the recipe installs, and default XFCE and Pantheon to btrfs",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.2,
+          "wall_created_to_end_min": 5.9,
+          "initial_queue_wait_min": 0.9
+        },
+        {
+          "id": 51833872224,
+          "created_at": "2026-12-25T19:06:29Z",
+          "title": "ci: run actions-security on every pull request and in the merge queue",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.6,
+          "wall_created_to_end_min": 3.4,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 51934478387,
+          "created_at": "2026-12-26T10:26:02Z",
+          "title": "docs(ci): record the setup-tax measurement and set measured Flatpak timeouts",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 7.6,
+          "wall_created_to_end_min": 3.8,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 51947462977,
+          "created_at": "2026-12-26T12:25:55Z",
+          "title": "ci: set job timeout caps from measured data and require a p95 source above 60",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.2,
+          "wall_created_to_end_min": 4.3,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 52395879435,
+          "created_at": "2026-12-28T22:08:03Z",
+          "title": "chore(deps): update fisherman to 8957c66",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 9.4,
+          "wall_created_to_end_min": 4.2,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 52395928940,
+          "created_at": "2026-12-28T22:08:21Z",
+          "title": "chore(deps): update https://github.com/tuna-os/libcosmic digest to ed6bffb",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.2,
+          "wall_created_to_end_min": 0.2,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 52401092449,
+          "created_at": "2026-12-28T22:40:19Z",
+          "title": "fix(niri): step the GPU screenshot capture past the Disk page and hide niri's hotkey overlay",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.9,
+          "wall_created_to_end_min": 3.9,
+          "initial_queue_wait_min": 0.1
+        },
+        {
+          "id": 52410209877,
+          "created_at": "2026-12-28T23:40:03Z",
+          "title": "fix(deps): update cctk digest to 7410f60",
+          "jobs_ran": 1,
+          "jobs_skipped": 4,
+          "builds_skipped": true,
+          "job_min": 0.1,
+          "wall_created_to_end_min": 0.2,
+          "initial_queue_wait_min": 0.0
+        },
+        {
+          "id": 52410244331,
+          "created_at": "2026-12-28T23:40:16Z",
+          "title": "chore(deps): update anchore/sbom-action action to v0.24.4",
+          "jobs_ran": 5,
+          "jobs_skipped": 0,
+          "builds_skipped": false,
+          "job_min": 8.1,
+          "wall_created_to_end_min": 4.2,
+          "initial_queue_wait_min": 0.0
+        }
+      ]
+    }
+  }
+}
