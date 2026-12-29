@@ -1203,6 +1203,13 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   `ci-measure.yml` multi-workflow run
   ([52451383970](https://github.com/tuna-os/ci/actions/runs/52451383970),
   `2026-12-23..2026-12-29 UTC`, `runs_filtered` not collected) recorded.
+- 2026-12-29: [tuna-desktop rust-cache shared keys](#tuna-desktop-rust-cache-shared-keys-beforeafter-2026-12-29-issue-216)
+  (#216, refs #23). Interim post-merge 7-day `scripts/cache-audit.py` audit
+  and before/after build-failure check for [tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252)
+  recorded in [`data/summaries/tuna-desktop-cache-audit-2026-12-29.json`](../data/summaries/tuna-desktop-cache-audit-2026-12-29.json);
+  open follow-ups for `#216`: raw/authenticated logs for the 22 unexplained
+  `measured-coverage.yml` step-13 failures, and triage of the 3 `ci-tool-v1-*`
+  duplicate groups against the full cache keys.
 
 ## Phase-0 instrumentation spec
 
@@ -1276,7 +1283,7 @@ Filled in 7 days after each fix with
 | Repo | Baseline | After | Date | Fix PR |
 |---|---|---|---|---|
 | tuna-mail | 11.7 GB | 9 GB / 9 caches (see below) | 2026-12-27 | [tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103) |
-| tuna-desktop | see baseline | pending | pending | pending |
+| tuna-desktop | 11.4 GB (13 caches) | 9.6 GB / 27 caches (0 `v0-rust-*` dupes; 3 `ci-tool-v1-*` dupe groups saving 10.4 MB; no 2026-12-18 group list saved) | 2026-12-29 | [tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252) |
 | escape-hatch | see baseline | pending | pending | pending |
 | spindle | see baseline | pending | pending | pending |
 | tunaOS | see baseline | pending | pending | pending |
@@ -1322,6 +1329,106 @@ Notes:
   duplicate groups remain. It needs a GitHub token for the Actions
   API, which this run does not have. The report above already shows
   0 old run-id keys.
+
+### tuna-desktop rust-cache shared keys, before/after (2026-12-29, issue #216)
+
+Fix: [tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252)
+(refs [tuna-desktop#2099](https://github.com/tuna-os/tuna-desktop/issues/2099),
+ci#23; merged `2026-12-22T07:13:51Z`, `4782d665b`) switched jobs sharing
+the workspace debug `target/` to `shared-key: rust-stable-<distro>`, gave
+divergent-target jobs explicit `shared-key`s, and kept `save-if` main-only
+or `"false"` across `.github/workflows/{ci,fuzz,measured-coverage,stress,visual-capture}.yml`.
+7-day cutoff: `2026-12-29T12:00:00Z`.
+
+Source: `python3 scripts/cache-audit.py --repo tuna-os/tuna-desktop` run
+live at `2026-12-29T13:39:14Z` (with REST fallback in `scripts/cache-audit.py`),
+`GET /repos/tuna-os/tuna-desktop/actions/workflows/{workflow}/runs?created={window}&per_page={1|100}[&status={success|failure|cancelled}]`
+for `before` (`2026-12-15T07:13:51Z..2026-12-22T07:13:50Z`) and `after`
+(`2026-12-22T07:13:51Z..2026-12-29T13:36:00Z`), plus GitHub Actions
+workflow search (`query=branch:main created:...`) for uncapped `main`-only
+`ci.yml` counts and run/job step status HTML for the failed `stress.yml`
+and `measured-coverage.yml` runs. Saved output and raw counts:
+[`data/summaries/tuna-desktop-cache-audit-2026-12-29.json`](../data/summaries/tuna-desktop-cache-audit-2026-12-29.json).
+
+| Metric | Before (2026-12-18) | After (2026-12-29T13:39Z) |
+|---|---|---|
+| Total cache size | 11.4 GB (over 10 GB cap) | **9.6 GB** (`9,611,771,246 B`, under 10 GB cap) |
+| Cache count / refs | 13 caches | 27 caches, 100% on `refs/heads/main` (0 PR-ref caches) |
+| `v0-rust-*` (`Swatinem/rust-cache`) | per-job keys, 0.7–2 GB each | 7 distinct `shared-key` entries (`9.30 GB`), **0 duplicate groups** |
+| Remaining duplicate groups (`cache-audit.py`) | no 2026-12-18 group list saved (only total size and count recorded) | 3 `ci-tool-v1-*` groups (`10.4 MB` total saving: `cargo-audit-0.22.2` x2 `7.8 MB`, `cargo-llvm-cov-0.9.1` x2 `1.7 MB`, `gtk4-layer-shell` x13 `1.0 MB`) |
+
+Cache notes:
+
+- **27 caches vs 13 is expected:** `#2252` deliberately split `Swatinem/rust-cache`
+  into 7 separate `shared-key` entries (by toolchain, distro, and target) rather
+  than one cache. With total usage below the 10 GB cap (`9.6 GB`), all 7
+  `v0-rust-*` entries (`9.30 GB`) plus 18 small `ci-tool-v1-*` entries (`33.3 MB`)
+  and 2 other small caches (`280.7 MB`) stay resident without cap eviction.
+- **No saved 2026-12-18 group list & `ci-tool-v1-*` groups:** the 2026-12-18
+  baseline (`eb7220a`, `#10`) recorded only `11.4 GB` and `13` caches with no
+  saved `cache-audit.py` output or group list, so it cannot verify whether the 3
+  `ci-tool-v1-*` duplicate groups existed then or accumulated later. In
+  `tuna-desktop`'s `.github/actions/ci-tool/action.yml` (present since `2026-12-14`,
+  `02a3be08`), keys embed a 64-hex `$identity` hash of `dpkg-query -W` plus
+  runner/toolchain state across distinct job environments (`ubuntu-24.04` /
+  `26.04` and per-job `apt` package sets), which `scripts/cache-audit.py` strips
+  as volatile (`10.4 MB` total saving across 18 small entries). All `v0-rust-*`
+  caches targeted by `#2252` have **0 duplicate groups**.
+
+**Build failures before vs after `#2252` (the 5 modified workflows):**
+
+| Workflow | Before (`12-15T07:13Z..12-22T07:13Z`) | After (`12-22T07:13Z..12-29T13:36Z`) |
+|---|---|---|
+| `ci.yml` (all branches) | 1,309 runs: 522 ok, **497 fail** (38.0% all / 48.8% ok+fail), 287 cancel | `total_count` caps at 2,500 (`success >= 2,500`, **796 fail**, 909 cancel -> upper bound `<= 18.9%` all / `<= 24.2%` ok+fail); uncapped `12-26..29`: 1,146 runs (649 ok, **205 fail** = 17.9% all / 24.0% ok+fail, 287 cancel) |
+| `ci.yml` (`branch:main` only) | 172 runs: 55 ok, **36 fail** (20.9% all / 39.6% ok+fail), 81 cancel | 1,006 runs: 263 ok, **169 fail** (16.8% all / 39.1% ok+fail), 572 cancel |
+| `measured-coverage.yml` (all `main`) | 82 runs: 70 ok, **2 fail** (2.4% / 2.8%), 10 cancel | 520 runs: 356 ok, **39 fail** (7.5% / 9.9%), 125 cancel (17 consecutive runs `51975134102..52059228139` on `12-26T16:26Z..12-27T04:52Z` failed from `#3415` parallel GTK init; excluding that cluster: `22/503` = 4.4% / 5.8%) |
+| `stress.yml` | 7 runs: 6 ok, **1 fail** (`50609194545`) | 10 runs: 7 ok, **3 fail** (`51775355803`, `52096786910`, `52295428886`) |
+| `fuzz.yml` | 7 runs: 7 ok, **0 fail** | 7 runs: 7 ok, **0 fail** |
+| `visual-capture.yml` | 0 runs | 0 runs |
+
+Failure findings:
+
+- **`stress.yml` (`1/7` -> `3/10`; 0 cache-related failures):** in all 3 after-window
+  failures, step 5 (`Swatinem/rust-cache@v2.9.3`) and step 14 (`cargo build -p tuna-compositor -p tuna-wallpaper-svg -p tuna-shell-gtk -p tuna-x11-frames`)
+  succeeded, and only `hotplug` step 15 (`scripts/tuna-hotplug-stress`) failed.
+  `51775355803` (`82c2b1c2`) ran before PR `#3116` (`4b158543`) suppressed the
+  first-login welcome dialog blocking `H-HARNESS` input (run `51782438316`
+  passed); `52096786910` (`7545d836`) and `52295428886` (`c966be17`) ran after
+  PR `#3410` (`15fc021d`) added `H-SCROLL-TOPLEVEL-DRAG` launching
+  `target/debug/examples/protocol-probe` and before PR `#3631` (`aec2b9d2`) built
+  `--example protocol-probe` in `stress.yml` (run `52513232968` passed).
+- **`measured-coverage.yml` (`2/82` -> `39/520`; 0 cache-step failures, 17/39 proven test-suite regression, 22/39 unconfirmed step-13 failures):**
+  in all 39 after-window failures, step 5 (`Swatinem/rust-cache@v2.9.3`)
+  succeeded and step 13 (`Execute instrumented workspace tests`, running
+  `cargo llvm-cov --workspace`) failed; raw step logs require authentication
+  (`HTTP 403`/`404`). Of the 39 failures, 17 consecutive non-cancelled `main`
+  runs (`51975134102..52059228139`, `2026-12-26T16:26Z..12-27T04:52Z`, inside the
+  19-of-21 cluster `51931335738..52059228139`) started immediately after PR
+  `#3415` (`35c2ae5b`) added `crates/assist-app/tests/window.rs` calling
+  `libadwaita::init()` from parallel test threads under `TUNA_REQUIRE_DISPLAY=1`
+  and ended when PR `#3475` (`128d252e`, citing `fbda2c63a2ec` /
+  `measured-test-coverage` GTK-init panics) serialized those tests onto one thread
+  (run `52068816995` passed). The remaining 22 intermittent failures (`4.4%` all
+  / `5.8%` ok+fail) also passed `rust-cache` restore and failed inside step 13,
+  where individual test vs compiler causes cannot be separated without raw logs.
+- **`ci.yml`:** across all branches, the after-window rate (`<= 18.9%` all /
+  `<= 24.2%` ok+fail vs `38.0%` / `48.8%` before) is only an upper bound because
+  `total_count` caps at `2,500` and the window mixes in many `hive-lite/*`
+  PR-branch runs and `909` cancellations. Controlling for `branch:main`
+  (uncapped in both windows), the completed-run failure rate (`ok+fail`) was
+  essentially unchanged (`36/91 = 39.6%` before vs `169/432 = 39.1%` after),
+  while cancellations on `main` rose (`81/172` -> `572/1,006`).
+- **After-window context only** (no before window and spans all `tuna-desktop`
+  workflows, not only the 5 edited by `#2252`):
+  [`ci-measure-data:summaries/2026-12-29.json`](https://github.com/tuna-os/ci/blob/ci-measure-data/summaries/2026-12-29.json)
+  (`2026-12-23..29 UTC`, 9,553 sampled runs / 2,994 fanned-out jobs) records `73`
+  failed jobs (`1,210` success, `1,691` skipped, `20` cancelled).
+- **Open follow-ups (`#216` interim record):** (a) obtain raw logs or
+  authenticated step output for the 22 unexplained `measured-coverage.yml`
+  step-13 failures (`22/503` = `4.4%` all / `5.8%` ok+fail excluding the
+  17-run `#3415`/`#3475` cluster), and (b) triage the 3 `ci-tool-v1-*`
+  duplicate groups (`10.4 MB` total saving), for example by checking whether
+  the full cache keys differ only by the 64-hex `$identity` hash.
 
 ## Actions cache audit, 2026-12-18 (issue #10)
 

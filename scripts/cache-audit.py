@@ -8,9 +8,9 @@ key across refs) with the bytes deduping would save. Never edits other
 repos (Hive-first).
 
 Usage: scripts/cache-audit.py [--repo owner/name ...] [--top 5]
-Requires `gh` authenticated (read-only). Stdlib only.
+Uses `gh` if authenticated, or public/env-token REST API fallback. Stdlib only.
 """
-import argparse, json, re, subprocess, sys
+import argparse, http.client, json, os, re, subprocess, sys, urllib.request
 from collections import defaultdict
 
 OWNER = "tuna-os"
@@ -99,12 +99,42 @@ def fmt(n):
         n /= 1000
 
 
+def _fetch_rest(repo):
+    """Fetch paginated actions caches via the GitHub REST API."""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "tuna-os-ci-cache-audit",
+    }
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    url = f"https://api.github.com/repos/{repo}/actions/caches?per_page=100"
+    pages = []
+    while url:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            pages.append(resp.read().decode("utf-8"))
+            link = resp.headers.get("Link", "")
+        m = re.search(r'<([^>]+)>;\s*rel="next"', link)
+        url = m.group(1) if m else None
+    return parse_caches("\n".join(pages))
+
+
 def fetch(repo):
-    out = subprocess.run(
-        ["gh", "api", "--paginate", "-X", "GET",
-         f"/repos/{repo}/actions/caches", "-f", "per_page=100"],
-        capture_output=True, text=True, check=True).stdout
-    return parse_caches(out)
+    """Fetch repo caches via `gh api`, falling back to REST when `gh` fails."""
+    cmd = ["gh", "api", "--paginate", "-X", "GET",
+           f"/repos/{repo}/actions/caches", "-f", "per_page=100"]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        return parse_caches(out)
+    except (subprocess.CalledProcessError, OSError, ValueError) as gh_err:
+        gh_msg = (gh_err.stderr or "").strip() if hasattr(gh_err, "stderr") else str(gh_err)
+        try:
+            return _fetch_rest(repo)
+        except (OSError, http.client.HTTPException, ValueError) as rest_err:
+            raise subprocess.CalledProcessError(
+                1, cmd, stderr=f"{gh_msg or gh_err}; REST fallback: {rest_err}"
+            ) from rest_err
 
 
 def report(repo, caches, top):
@@ -134,7 +164,8 @@ def main(argv=None):
         try:
             report(repo, fetch(repo), a.top)
         except subprocess.CalledProcessError as e:
-            print(f"## {repo}: gh failed: {e.stderr.strip()}", file=sys.stderr)
+            msg = (e.stderr if e.stderr is not None else str(e)).strip()
+            print(f"## {repo}: gh failed: {msg}", file=sys.stderr)
             rc = 1
     return rc
 
