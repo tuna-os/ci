@@ -1,0 +1,546 @@
+{
+ "provenance": "Selected fields of measure-summary.json from the ci-measure artifact of tuna-os/ci run 52556918629, extracted 2026-12-29. Values are unchanged. Omitted: the hourly concurrency series, concurrency_by_event and the headline block (it repeats partial, read_errors and concurrency).",
+ "source_run": "https://github.com/tuna-os/ci/actions/runs/52556918629",
+ "source_artifact": "ci-measure",
+ "change": "tuna-os/tunaos-packages#1414, merged 2026-12-21T13:39:38Z",
+ "generated_at": "2026-12-29T15:51:39.763780+00:00",
+ "org": "tuna-os",
+ "window": "2026-12-22..2026-12-28 UTC",
+ "window_days": 7,
+ "max_runs_per_day": 0,
+ "note": "window 2026-12-22..2026-12-28 UTC; job fan-out cap: no cap; wait=started-created, exec=completed-started, minutes; runs filtered to path=any event=schedule",
+ "filters": {
+  "workflow_path": null,
+  "event": "schedule"
+ },
+ "partial": false,
+ "read_errors": [],
+ "concurrency": {
+  "cap": 180,
+  "interval_min": 60,
+  "peak": 30,
+  "intervals_over_cap": 0,
+  "peak_queued": 30,
+  "note": "sampled jobs only (fan-out cap: no cap): a lower bound"
+ },
+ "repos": {
+  "tunaos-packages": {
+   "runs_sampled": 37,
+   "runs_fanned_out": 37,
+   "runs_skipped": 0,
+   "truncated_days": [],
+   "jobs": 155,
+   "phantom_excluded": 0,
+   "queue_wait_min": {
+    "p50": 0.3,
+    "p90": 0.5,
+    "max": 27.3
+   },
+   "exec_min": {
+    "p50": 0.8,
+    "p90": 5.0,
+    "total": 1813
+   },
+   "runner_minutes": {
+    "Hummingbird installability": {
+     "2026-12-22": 3.2,
+     "2026-12-23": 3.6,
+     "2026-12-24": 3.2,
+     "2026-12-25": 2.7,
+     "2026-12-26": 2.8,
+     "2026-12-27": 3.1,
+     "2026-12-28": 3.3
+    },
+    "Pages": {
+     "2026-12-22": 0.7,
+     "2026-12-23": 0.7,
+     "2026-12-24": 0.8,
+     "2026-12-25": 0.8,
+     "2026-12-26": 0.9,
+     "2026-12-27": 0.9,
+     "2026-12-28": 0.7
+    },
+    "Desktop Parity Gate": {
+     "2026-12-22": 0.7,
+     "2026-12-23": 0.5,
+     "2026-12-24": 0.5,
+     "2026-12-25": 0.4,
+     "2026-12-26": 0.5,
+     "2026-12-27": 0.6,
+     "2026-12-28": 0.5
+    },
+    "Factory Status": {
+     "2026-12-22": 0.6,
+     "2026-12-23": 0.9,
+     "2026-12-24": 0.5,
+     "2026-12-25": 0.5,
+     "2026-12-26": 0.6,
+     "2026-12-27": 0.7,
+     "2026-12-28": 0.6
+    },
+    "Copy nvidia-driver-selinux for EL10": {
+     "2026-12-23": 0.7,
+     "2026-12-24": 0.3,
+     "2026-12-25": 0.3,
+     "2026-12-26": 0.4
+    },
+    "Copy nvidia-driver-selinux for EL10 and Fedora 44": {
+     "2026-12-27": 0.8,
+     "2026-12-28": 0.9
+    },
+    "Package Factory schedule": {
+     "2026-12-28": 1001.0,
+     "2026-12-29": 747.8
+    },
+    "Reproducibility Verifier": {
+     "2026-12-28": 25.6
+    },
+    "Bump Stable Package Sources": {
+     "2026-12-28": 0.2
+    }
+   },
+   "workflow_wait_min": {
+    "Bump Stable Package Sources": {
+     "jobs": 1,
+     "p50": 0.1,
+     "p90": 0.1
+    },
+    "Copy nvidia-driver-selinux for EL10": {
+     "jobs": 11,
+     "p50": 0.1,
+     "p90": 0.3
+    },
+    "Copy nvidia-driver-selinux for EL10 and Fedora 44": {
+     "jobs": 10,
+     "p50": 0.1,
+     "p90": 0.1
+    },
+    "Desktop Parity Gate": {
+     "jobs": 12,
+     "p50": 0.1,
+     "p90": 0.4
+    },
+    "Factory Status": {
+     "jobs": 7,
+     "p50": 0.1,
+     "p90": 0.4
+    },
+    "Hummingbird installability": {
+     "jobs": 21,
+     "p50": 0.1,
+     "p90": 7.2
+    },
+    "Package Factory schedule": {
+     "jobs": 70,
+     "p50": 0.4,
+     "p90": 0.5
+    },
+    "Pages": {
+     "jobs": 14,
+     "p50": 0.1,
+     "p90": 0.7
+    },
+    "Reproducibility Verifier": {
+     "jobs": 9,
+     "p50": 0.1,
+     "p90": 0.1
+    }
+   },
+   "event_wait_min": {
+    "schedule": {
+     "jobs": 155,
+     "p50": 0.3,
+     "p90": 0.5
+    }
+   },
+   "label_wait_min": {
+    "runs-on=52091321529/runner=chain-amd64": {
+     "jobs": 32,
+     "p50": 0.5,
+     "p90": 0.5
+    },
+    "runs-on=52091321529/runner=chain-arm64": {
+     "jobs": 37,
+     "p50": 0.4,
+     "p90": 0.5
+    },
+    "ubuntu-24.04": {
+     "jobs": 4,
+     "p50": 0.1,
+     "p90": 0.1
+    },
+    "ubuntu-24.04-arm": {
+     "jobs": 3,
+     "p50": 0.1,
+     "p90": 0.1
+    },
+    "ubuntu-26.04": {
+     "jobs": 3,
+     "p50": 0.1,
+     "p90": 0.1
+    },
+    "ubuntu-latest": {
+     "jobs": 76,
+     "p50": 0.1,
+     "p90": 0.7
+    }
+   },
+   "fork_wait_min": {
+    "internal": {
+     "jobs": 155,
+     "p50": 0.3,
+     "p90": 0.5
+    }
+   },
+   "runner_group_wait_min": {
+    "(none)": {
+     "jobs": 7,
+     "p50": 0.0,
+     "p90": 0.0
+    },
+    "Default": {
+     "jobs": 69,
+     "p50": 0.4,
+     "p90": 0.5
+    },
+    "GitHub Actions": {
+     "jobs": 79,
+     "p50": 0.1,
+     "p90": 0.4
+    }
+   },
+   "conclusion_counts": {
+    "failure": 39,
+    "skipped": 7,
+    "success": 109
+   },
+   "runs_filtered": {
+    "runs": 37,
+    "runs_sampled": 37,
+    "complete": true,
+    "window_days": 7,
+    "runs_per_day": 5.29,
+    "runs_by_day": {
+     "2026-12-22": 4,
+     "2026-12-23": 5,
+     "2026-12-24": 5,
+     "2026-12-25": 5,
+     "2026-12-26": 5,
+     "2026-12-27": 6,
+     "2026-12-28": 7
+    },
+    "jobs_per_run": {
+     "p50": 2,
+     "p90": 3
+    },
+    "runner_min_per_day": 417.1,
+    "wall_min": {
+     "p50": 0.8,
+     "max": 2739.5
+    },
+    "completed_runs": 37,
+    "failed_runs": 2,
+    "failure_rate": 0.054,
+    "peak_concurrent_jobs": 30,
+    "records": [
+     {
+      "id": 51148152831,
+      "created_at": "2026-12-22T19:23:21Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 3.1,
+      "wall_min": 6.8
+     },
+     {
+      "id": 51124745541,
+      "created_at": "2026-12-22T17:35:21Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.6,
+      "wall_min": 1.4
+     },
+     {
+      "id": 51114274859,
+      "created_at": "2026-12-22T16:48:25Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.7,
+      "wall_min": 0.7
+     },
+     {
+      "id": 51062243728,
+      "created_at": "2026-12-22T12:52:27Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.6,
+      "wall_min": 0.6
+     },
+     {
+      "id": 51421644882,
+      "created_at": "2026-12-23T19:41:25Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 0.7,
+      "wall_min": 1.5
+     },
+     {
+      "id": 51413944435,
+      "created_at": "2026-12-23T19:03:13Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 3.5,
+      "wall_min": 2.6
+     },
+     {
+      "id": 51393868722,
+      "created_at": "2026-12-23T17:24:56Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.7,
+      "wall_min": 1.0
+     },
+     {
+      "id": 51384166021,
+      "created_at": "2026-12-23T16:38:53Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.5,
+      "wall_min": 0.5
+     },
+     {
+      "id": 51333042571,
+      "created_at": "2026-12-23T12:32:28Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.9,
+      "wall_min": 0.9
+     },
+     {
+      "id": 51654488702,
+      "created_at": "2026-12-24T19:38:59Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.3,
+      "wall_min": 0.4
+     },
+     {
+      "id": 51647119587,
+      "created_at": "2026-12-24T18:49:25Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 3.1,
+      "wall_min": 2.2
+     },
+     {
+      "id": 51633054065,
+      "created_at": "2026-12-24T17:19:01Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.7,
+      "wall_min": 1.7
+     },
+     {
+      "id": 51625441514,
+      "created_at": "2026-12-24T16:31:46Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.5,
+      "wall_min": 0.5
+     },
+     {
+      "id": 51587092441,
+      "created_at": "2026-12-24T12:40:57Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.5,
+      "wall_min": 0.5
+     },
+     {
+      "id": 51836353767,
+      "created_at": "2026-12-25T19:26:59Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.3,
+      "wall_min": 0.4
+     },
+     {
+      "id": 51831372452,
+      "created_at": "2026-12-25T18:45:35Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 2.6,
+      "wall_min": 1.6
+     },
+     {
+      "id": 51820360348,
+      "created_at": "2026-12-25T17:15:20Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.8,
+      "wall_min": 1.1
+     },
+     {
+      "id": 51815678412,
+      "created_at": "2026-12-25T16:37:04Z",
+      "conclusion": "failure",
+      "jobs": 1,
+      "runner_min": 0.4,
+      "wall_min": 0.4
+     },
+     {
+      "id": 51785033756,
+      "created_at": "2026-12-25T12:27:58Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.5,
+      "wall_min": 0.5
+     },
+     {
+      "id": 51988788173,
+      "created_at": "2026-12-26T18:19:13Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.3,
+      "wall_min": 0.5
+     },
+     {
+      "id": 51984268408,
+      "created_at": "2026-12-26T17:42:02Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 2.8,
+      "wall_min": 1.8
+     },
+     {
+      "id": 51975380209,
+      "created_at": "2026-12-26T16:28:19Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.9,
+      "wall_min": 1.0
+     },
+     {
+      "id": 51969921818,
+      "created_at": "2026-12-26T15:42:48Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.5,
+      "wall_min": 0.5
+     },
+     {
+      "id": 51943459952,
+      "created_at": "2026-12-26T11:49:32Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.6,
+      "wall_min": 0.6
+     },
+     {
+      "id": 52153251118,
+      "created_at": "2026-12-27T18:34:29Z",
+      "conclusion": "success",
+      "jobs": 5,
+      "runner_min": 0.9,
+      "wall_min": 0.8
+     },
+     {
+      "id": 52149730155,
+      "created_at": "2026-12-27T18:06:11Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 3.1,
+      "wall_min": 2.1
+     },
+     {
+      "id": 52141500560,
+      "created_at": "2026-12-27T16:59:31Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.9,
+      "wall_min": 1.0
+     },
+     {
+      "id": 52135732553,
+      "created_at": "2026-12-27T16:12:36Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.6,
+      "wall_min": 0.6
+     },
+     {
+      "id": 52104849240,
+      "created_at": "2026-12-27T11:56:35Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.7,
+      "wall_min": 0.7
+     },
+     {
+      "id": 52091321529,
+      "created_at": "2026-12-27T09:56:47Z",
+      "conclusion": "failure",
+      "jobs": 98,
+      "runner_min": 2855.6,
+      "wall_min": 2739.5
+     },
+     {
+      "id": 52408677389,
+      "created_at": "2026-12-28T23:29:38Z",
+      "conclusion": "success",
+      "jobs": 5,
+      "runner_min": 0.8,
+      "wall_min": 0.9
+     },
+     {
+      "id": 52400085139,
+      "created_at": "2026-12-28T22:33:49Z",
+      "conclusion": "success",
+      "jobs": 3,
+      "runner_min": 3.3,
+      "wall_min": 2.2
+     },
+     {
+      "id": 52388487637,
+      "created_at": "2026-12-28T21:23:17Z",
+      "conclusion": "success",
+      "jobs": 9,
+      "runner_min": 25.6,
+      "wall_min": 16.4
+     },
+     {
+      "id": 52383097614,
+      "created_at": "2026-12-28T20:51:33Z",
+      "conclusion": "success",
+      "jobs": 2,
+      "runner_min": 0.7,
+      "wall_min": 0.8
+     },
+     {
+      "id": 52376027010,
+      "created_at": "2026-12-28T20:10:17Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.2,
+      "wall_min": 0.2
+     },
+     {
+      "id": 52374690282,
+      "created_at": "2026-12-28T20:02:45Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.5,
+      "wall_min": 0.5
+     },
+     {
+      "id": 52317527095,
+      "created_at": "2026-12-28T14:40:40Z",
+      "conclusion": "success",
+      "jobs": 1,
+      "runner_min": 0.6,
+      "wall_min": 0.6
+     }
+    ]
+   }
+  }
+ }
+}
