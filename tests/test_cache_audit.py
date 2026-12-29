@@ -1,4 +1,4 @@
-import importlib.util, io, json, pathlib, subprocess, unittest, urllib.error, urllib.request
+import http.client, importlib.util, io, json, pathlib, ssl, subprocess, unittest, urllib.error, urllib.request
 from unittest import mock
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "cache-audit.py"
@@ -165,6 +165,62 @@ class CacheAudit(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("## o/bad: gh failed:", err.getvalue())
         self.assertIn("## o/good:", out.getvalue())
+
+    @staticmethod
+    def _resp(body=b"", exc=None):
+        class Resp:
+            headers = {}
+
+            def read(self):
+                if exc is not None:
+                    raise exc
+                return body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        return Resp()
+
+    def test_fetch_raises_called_process_error_on_rest_socket_errors(self):
+        gh_err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        cases = [
+            ConnectionResetError("connection reset by peer"),
+            BrokenPipeError("broken pipe"),
+            ConnectionAbortedError("connection aborted"),
+            ssl.SSLError("unexpected EOF"),
+            http.client.IncompleteRead(b"partial"),
+        ]
+        for exc in cases:
+            with self.subTest(exc=type(exc).__name__):
+                with mock.patch.object(ca.subprocess, "run", side_effect=gh_err), \
+                        mock.patch.object(ca.urllib.request, "urlopen", return_value=self._resp(exc=exc)):
+                    with self.assertRaises(subprocess.CalledProcessError) as ctx:
+                        ca.fetch("o/r")
+                self.assertIn("REST fallback", ctx.exception.stderr)
+
+    def test_main_continues_after_rest_connection_reset(self):
+        gh_err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        r1 = self._resp(exc=ConnectionResetError("reset by peer"))
+        r2 = self._resp(body=json.dumps(PAGE1).encode("utf-8"))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(ca.subprocess, "run", side_effect=gh_err), \
+                mock.patch.object(ca.urllib.request, "urlopen", side_effect=[r1, r2]), \
+                mock.patch.object(ca.sys, "stdout", out), \
+                mock.patch.object(ca.sys, "stderr", err):
+            rc = ca.main(["--repo", "o/bad", "--repo", "o/good"])
+        self.assertEqual(rc, 1)
+        self.assertIn("## o/bad: gh failed:", err.getvalue())
+        self.assertIn("## o/good:", out.getvalue())
+
+    def test_fetch_falls_back_to_rest_when_gh_raises_os_error(self):
+        r = self._resp(body=json.dumps(PAGE1).encode("utf-8"))
+        with mock.patch.object(ca.subprocess, "run", side_effect=PermissionError("denied")), \
+                mock.patch.object(ca.urllib.request, "urlopen", return_value=r):
+            got = ca.fetch("o/r")
+        self.assertEqual(len(got), 4)
 
 
 if __name__ == "__main__":

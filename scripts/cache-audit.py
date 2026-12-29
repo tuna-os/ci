@@ -10,7 +10,7 @@ repos (Hive-first).
 Usage: scripts/cache-audit.py [--repo owner/name ...] [--top 5]
 Uses `gh` if authenticated, or public/env-token REST API fallback. Stdlib only.
 """
-import argparse, http.client, json, os, re, subprocess, sys, urllib.error, urllib.request
+import argparse, http.client, json, os, re, subprocess, sys, urllib.request
 from collections import defaultdict
 
 OWNER = "tuna-os"
@@ -127,11 +127,11 @@ def fetch(repo):
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
         return parse_caches(out)
-    except (subprocess.CalledProcessError, FileNotFoundError, ValueError) as gh_err:
+    except (subprocess.CalledProcessError, OSError, ValueError) as gh_err:
         gh_msg = (gh_err.stderr or "").strip() if hasattr(gh_err, "stderr") else str(gh_err)
         try:
             return _fetch_rest(repo)
-        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError) as rest_err:
+        except (OSError, http.client.HTTPException, ValueError) as rest_err:
             raise subprocess.CalledProcessError(
                 1, cmd, stderr=f"{gh_msg or gh_err}; REST fallback: {rest_err}"
             ) from rest_err

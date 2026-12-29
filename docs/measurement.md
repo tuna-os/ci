@@ -1204,10 +1204,12 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   ([52451383970](https://github.com/tuna-os/ci/actions/runs/52451383970),
   `2026-12-23..2026-12-29 UTC`, `runs_filtered` not collected) recorded.
 - 2026-12-29: [tuna-desktop rust-cache shared keys](#tuna-desktop-rust-cache-shared-keys-beforeafter-2026-12-29-issue-216)
-  (#216, refs #23). Post-merge 7-day `scripts/cache-audit.py` audit and
-  before/after build-failure check for [tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252)
-  recorded; saved summary in
-  [`data/summaries/tuna-desktop-cache-audit-2026-12-29.json`](../data/summaries/tuna-desktop-cache-audit-2026-12-29.json).
+  (#216, refs #23). Interim post-merge 7-day `scripts/cache-audit.py` audit
+  and before/after build-failure check for [tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252)
+  recorded in [`data/summaries/tuna-desktop-cache-audit-2026-12-29.json`](../data/summaries/tuna-desktop-cache-audit-2026-12-29.json);
+  open follow-ups for `#216`: raw/authenticated logs for the 22 unexplained
+  `measured-coverage.yml` step-13 failures, and triage of the 3 `ci-tool-v1-*`
+  duplicate groups against the full cache keys.
 
 ## Phase-0 instrumentation spec
 
@@ -1421,6 +1423,12 @@ Failure findings:
   [`ci-measure-data:summaries/2026-12-29.json`](https://github.com/tuna-os/ci/blob/ci-measure-data/summaries/2026-12-29.json)
   (`2026-12-23..29 UTC`, 9,553 sampled runs / 2,994 fanned-out jobs) records `73`
   failed jobs (`1,210` success, `1,691` skipped, `20` cancelled).
+- **Open follow-ups (`#216` interim record):** (a) obtain raw logs or
+  authenticated step output for the 22 unexplained `measured-coverage.yml`
+  step-13 failures (`22/503` = `4.4%` all / `5.8%` ok+fail excluding the
+  17-run `#3415`/`#3475` cluster), and (b) triage the 3 `ci-tool-v1-*`
+  duplicate groups (`10.4 MB` total saving), for example by checking whether
+  the full cache keys differ only by the 64-hex `$identity` hash.
 
 ## Actions cache audit, 2026-12-18 (issue #10)
 
