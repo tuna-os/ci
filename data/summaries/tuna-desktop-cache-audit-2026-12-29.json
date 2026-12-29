@@ -6,11 +6,12 @@
   "change": {"pr": "https://github.com/tuna-os/tuna-desktop/pull/2252", "tracking_issue": "https://github.com/tuna-os/tuna-desktop/issues/2099", "merged_at": "2026-12-22T07:13:51Z", "merge_commit_sha": "4782d665b30b5def8a7b4e6d2afa0ab39566c84e", "seven_day_cutoff": "2026-12-29T12:00:00Z", "workflows_modified": [".github/workflows/ci.yml", ".github/workflows/fuzz.yml", ".github/workflows/measured-coverage.yml", ".github/workflows/stress.yml", ".github/workflows/visual-capture.yml"]},
   "cache_audit": {
     "command": "python3 scripts/cache-audit.py --repo tuna-os/tuna-desktop",
-    "baseline_2026_12_18": {"total_gb": 11.4, "count": 13, "cap_gb": 10},
+    "baseline_2026_12_18": {"total_gb": 11.4, "count": 13, "cap_gb": 10, "baseline_groups_saved": false},
     "after_2026_12_29": {
       "total_bytes": 9611771246,
       "total_fmt": "9.6GB",
       "count": 27,
+      "expected_count_note": "27 vs 13 is expected: #2252 split Swatinem/rust-cache into 7 distinct shared-key entries alongside 18 ci-tool-v1-* and 2 other small caches, all kept under the 10 GB cap without eviction.",
       "refs": {"refs/heads/main": 9611771246},
       "rust_cache_count": 7,
       "rust_cache_bytes": 9297818407,
@@ -30,6 +31,7 @@
         {"key": "ci-tool-v1-gtk4-layer-shell", "count": 13, "refs": ["refs/heads/main"], "bytes": 1106711, "saving": 1020919}
       ],
       "duplicate_saving_bytes": 10434090,
+      "ci_tool_duplicate_groups_note": "No 2026-12-18 baseline group list was saved, so whether these 3 ci-tool-v1-* groups existed then is unknown. In tuna-desktop .github/actions/ci-tool/action.yml, keys embed a 64-hex identity hash of dpkg-query -W and toolchain/runner state across distinct job environments, which normalize_key strips as volatile.",
       "other_caches": {"ci_tool_count": 18, "ci_tool_bytes": 33287135, "colour_native_apt_bytes": 271059923, "session_restore_gtk_bytes": 9605781}
     },
     "stdout": [
@@ -52,16 +54,18 @@
     "workflows": {
       "ci.yml": {
         "before": {"total": 1309, "success": 522, "failure": 497, "cancelled": 287},
-        "after_full_capped": {"total_reported": 2500, "success_reported": 2500, "failure": 796, "cancelled": 909, "note": "total_count caps at 2500; lower-bound total >= 4205, push main=859"},
+        "before_branch_main": {"total": 172, "success": 55, "failure": 36, "cancelled": 81},
+        "after_full_capped": {"total_reported": 2500, "success_reported": 2500, "failure": 796, "cancelled": 909, "note": "total_count caps at 2500; lower-bound total >= 4205; upper bound only because window mixes PR/hive-lite/* branches and 909 cancellations"},
+        "after_branch_main": {"total": 1006, "success": 263, "failure": 169, "cancelled": 572, "note": "completed failure rate 169/432 = 39.1% vs 36/91 = 39.6% before"},
         "after_uncapped_2026_12_26_to_29": {"total": 1146, "success": 649, "failure": 205, "cancelled": 287}
       },
       "measured-coverage.yml": {
-        "before": {"total": 82, "success": 70, "failure": 2, "cancelled": 10},
-        "after": {"total": 520, "success": 356, "failure": 39, "cancelled": 125, "note": "19 of 21 failures in latest 100 runs clustered 2026-12-26T09:57Z..2026-12-27T04:52Z on main pushes"}
+        "before": {"total": 82, "success": 70, "failure": 2, "cancelled": 10, "branch": "main"},
+        "after": {"total": 520, "success": 356, "failure": 39, "cancelled": 125, "branch": "main", "note": "39/39 passed step 5 (Swatinem/rust-cache) and failed in step 13 (Execute instrumented workspace tests); raw logs require auth (403/404). 17 consecutive runs 51975134102..52059228139 (2026-12-26T16:26Z..2026-12-27T04:52Z) failed from #3415 (35c2ae5b) parallel libadwaita::init() in crates/assist-app/tests/window.rs until fixed by #3475 (128d252e; 52068816995 passed). Remaining 22/503 (4.4% all / 5.8% ok+fail) also failed in step 13 after rust-cache succeeded."}
       },
       "stress.yml": {
-        "before": {"total": 7, "success": 6, "failure": 1, "run_ids": [49677591585, 49825075700, 50032671880, 50272071410, 50471798334, 50609194545, 50787928125], "failed_run_ids": [50609194545]},
-        "after": {"total": 10, "success": 7, "failure": 3, "run_ids": [51037986456, 51201746836, 51315010789, 51570284363, 51775355803, 51782438316, 51935855827, 52096786910, 52295428886, 52513232968], "failed_run_ids": [51775355803, 52096786910, 52295428886]}
+        "before": {"total": 7, "success": 6, "failure": 1, "run_ids": [49677591585, 49825075700, 50032671880, 50272071410, 50471798334, 50609194545, 50787928125], "failed_run_ids": [50609194545], "failure_causes": {"50609194545": "churn step 9 failed; rust-cache step 5 succeeded"}},
+        "after": {"total": 10, "success": 7, "failure": 3, "run_ids": [51037986456, 51201746836, 51315010789, 51570284363, 51775355803, 51782438316, 51935855827, 52096786910, 52295428886, 52513232968], "failed_run_ids": [51775355803, 52096786910, 52295428886], "failure_causes": {"51775355803": "rust-cache step 5 and cargo build step 14 succeeded; hotplug step 15 failed before #3116 (4b158543) suppressed first-login welcome dialog blocking H-HARNESS input (51782438316 passed)", "52096786910": "rust-cache step 5 and cargo build step 14 succeeded; hotplug step 15 failed because #3410 (15fc021d) added protocol-probe call to tuna-hotplug-stress before #3631 (aec2b9d2) built --example protocol-probe in stress.yml", "52295428886": "same missing protocol-probe build in hotplug step 15 before #3631 (aec2b9d2); 52513232968 passed after #3631"}}
       },
       "fuzz.yml": {
         "before": {"total": 7, "success": 7, "failure": 0, "run_ids": [49672549736, 49820351470, 50026219807, 50269225823, 50470107798, 50607710170, 50783285423]},
@@ -69,6 +73,6 @@
       },
       "visual-capture.yml": {"before": {"total": 0}, "after": {"total": 0}}
     },
-    "ci_measure_2026_12_29_cross_check": {"source": "ci-measure-data:summaries/2026-12-29.json", "window": "2026-12-23..2026-12-29 UTC", "runs_sampled": 9553, "jobs": 2994, "conclusion_counts": {"success": 1210, "failure": 73, "skipped": 1691, "cancelled": 20}}
+    "ci_measure_2026_12_29_cross_check": {"scope": "after_window_context_only_all_workflows", "source": "ci-measure-data:summaries/2026-12-29.json", "window": "2026-12-23..2026-12-29 UTC", "runs_sampled": 9553, "jobs": 2994, "conclusion_counts": {"success": 1210, "failure": 73, "skipped": 1691, "cancelled": 20}}
   }
 }

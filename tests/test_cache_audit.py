@@ -1,4 +1,4 @@
-import importlib.util, json, pathlib, subprocess, unittest, urllib.error, urllib.request
+import importlib.util, io, json, pathlib, subprocess, unittest, urllib.error, urllib.request
 from unittest import mock
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "cache-audit.py"
@@ -97,6 +97,74 @@ class CacheAudit(unittest.TestCase):
                 mock.patch.object(ca.urllib.request, "urlopen", side_effect=rest_err):
             with self.assertRaises(subprocess.CalledProcessError):
                 ca.fetch("o/r")
+
+    def test_fetch_raises_called_process_error_on_rest_timeout(self):
+        class TimeoutResp:
+            headers = {}
+
+            def read(self):
+                raise TimeoutError("timed out")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        gh_err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        with mock.patch.object(ca.subprocess, "run", side_effect=gh_err), \
+                mock.patch.object(ca.urllib.request, "urlopen", return_value=TimeoutResp()):
+            with self.assertRaises(subprocess.CalledProcessError) as ctx:
+                ca.fetch("o/r")
+        self.assertIn("REST fallback", ctx.exception.stderr)
+
+    def test_fetch_raises_called_process_error_on_rest_invalid_json(self):
+        class HtmlResp:
+            headers = {}
+
+            def read(self):
+                return b"<html>proxy error</html>"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        gh_err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        with mock.patch.object(ca.subprocess, "run", side_effect=gh_err), \
+                mock.patch.object(ca.urllib.request, "urlopen", return_value=HtmlResp()):
+            with self.assertRaises(subprocess.CalledProcessError) as ctx:
+                ca.fetch("o/r")
+        self.assertIn("REST fallback", ctx.exception.stderr)
+
+    def test_main_continues_after_rest_json_error(self):
+        class Resp:
+            def __init__(self, body):
+                self._body = body
+                self.headers = {}
+
+            def read(self):
+                return self._body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        gh_err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        r1 = Resp(b"<html>bad gateway</html>")
+        r2 = Resp(json.dumps(PAGE1).encode("utf-8"))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(ca.subprocess, "run", side_effect=gh_err), \
+                mock.patch.object(ca.urllib.request, "urlopen", side_effect=[r1, r2]), \
+                mock.patch.object(ca.sys, "stdout", out), \
+                mock.patch.object(ca.sys, "stderr", err):
+            rc = ca.main(["--repo", "o/bad", "--repo", "o/good"])
+        self.assertEqual(rc, 1)
+        self.assertIn("## o/bad: gh failed:", err.getvalue())
+        self.assertIn("## o/good:", out.getvalue())
 
 
 if __name__ == "__main__":
