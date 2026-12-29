@@ -1126,11 +1126,30 @@ Confounding changes across the measurement windows:
   `2026-12-14..20` before window therefore still had the nightly Package
   Factory run and the daily verifier, whereas the `2026-12-22..28` after
   window had neither.
+- **Other before-window confounders** (workflow changes inside
+  `2026-12-14..20`):
+  [`#1345`](https://github.com/tuna-os/tunaos-packages/pull/1345)
+  (`2026-12-19T13:07:40Z`) changed both jobs of
+  `hummingbird-installability.yml` (the `x86_64` static check and the
+  container `dnf` check) to resolve and check against the published
+  `x86_64` ORAS index (`--published-index`), so most of the before window
+  ran a different check from the after window;
+  [`#1342`](https://github.com/tuna-os/tunaos-packages/pull/1342)
+  (`2026-12-19T13:30:35Z`) changed the checker's `gap_engine.py`,
+  `oci_repository.py` and `aarch64` baseline;
+  [`#1381`](https://github.com/tuna-os/tunaos-packages/pull/1381)
+  (`2026-12-20T08:32:30Z`, minor) changed the dependency install step in
+  `hummingbird-installability.yml`, `pages.yml` and
+  `bump-stable-package-sources.yml`; and
+  [`#1362`](https://github.com/tuna-os/tunaos-packages/pull/1362)
+  (`2026-12-20T01:43:57Z`) added `desktop-parity.yml`, so it has at most
+  one scheduled run in the before window.
 - **After-window confounders:** `copy-nvidia-driver-selinux.yml`
   (`40 13 * * *`) was added after cutover in `#1482`
   (`2026-12-23T00:00:02Z`) and updated in `#1594` (`2026-12-26`), and
   `package-factory.yml` received several non-schedule updates
-  (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`).
+  (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`). The Hummingbird checker
+  scripts also changed (`#1580`, `#1581`, `2026-12-25`).
 
 Baseline comparison (`#29` and `#1`): the `#29` section above records
 the org-wide baseline (`75` daily crons across `9` repos; `58` fire
@@ -1153,18 +1172,21 @@ pre-`#1414` baseline**: because `#1404` changed the two heaviest
 scheduled workflows (`package-factory.yml` nightly, daily
 `reproducibility-verifier.yml`) at `2026-12-20T23:00:39Z` (and `#1482`
 added `copy-nvidia-driver-selinux.yml` in the after window), the
-before-vs-after delta for the repo as a whole mostly measures `#1404`,
-not the cron staggers and hourly-to-six-hourly `upstream-drift.yml`
-change in `#1414`.
+before-vs-after delta for the repo as a whole cannot be attributed to the
+cron staggers and hourly-to-six-hourly `upstream-drift.yml` change in
+`#1414`.
 
-- **Comparable across windows (isolates `#1414`):**
-  `bump-stable-package-sources.yml`, `pages.yml`, and
-  `hummingbird-installability.yml`.
-- **Not measured:** `upstream-drift.yml` (expected ticks `24/day` before
-  vs `4/day` after). Its delivered runs per day need a run filtered by
-  `workflow_path` for each window, which the two repo-wide runs below do
-  not include, so this section makes no measured claim about the
-  hourly-to-six-hourly change.
+- **Least confounded (none isolates `#1414`):**
+  `bump-stable-package-sources.yml` and `pages.yml` (`#1381`, minor;
+  the scripts they run and their inputs also changed over time).
+- **Confounded by check changes:** `hummingbird-installability.yml`
+  (`#1345` and `#1342` inside the before window, `#1580`/`#1581` in the
+  after window, `#1381` minor). These can change `job-min` and failure
+  rate independently of the cron move.
+- **After-window delivery far below the cron:** `upstream-drift.yml`,
+  see the follow-up below. The before-window rate and the before/after
+  delta are **not measured**: they need a run filtered by `workflow_path`
+  for each window, which the two repo-wide runs below do not include.
 - **Confounded across windows (`#1404` / after-window edits):**
   `reproducibility-verifier.yml` and `package-factory.yml`.
 
@@ -1228,15 +1250,15 @@ repo-wide `runs_filtered` plus per-workflow `runner_minutes` and
 
 | Workflow (`.github/workflows/` / API name) | Scope & confounders | Before (`12-14..12-20`) | After jobs, lower bound (`workflow_wait_min`) | After wait p50 / p90, readable runs (min) | After 7-day total, lower bound (`runner_minutes`, min) | After `job-min/day`, lower bound |
 |---|---|---|---:|---:|---:|---:|
-| `hummingbird-installability.yml` (`Hummingbird installability`) | `#1414` comparable (`15 7 * * *` -> `15 12 * * *`) | pending | 21 | 0.1 / 7.2 | 21.9 | 3.1 |
-| `pages.yml` (`Pages`) | `#1414` comparable (`17 6 * * *` -> `17 10 * * *`) | pending | 14 | 0.1 / 0.7 | 5.5 | 0.8 |
-| `bump-stable-package-sources.yml` (`Bump Stable Package Sources`) | `#1414` comparable (`23 4 * * 1` -> `23 9 * * 1`, weekly) | pending | 1 | 0.1 / 0.1 | 0.2 | 0.0 |
-| `upstream-drift.yml` | `#1414` (`25 * * * *` -> `25 */6 * * *`, expected `24 -> 4`/day); delivered runs/day unknown | pending | 0 | — | 0.0 | 0.0 |
+| `hummingbird-installability.yml` (`Hummingbird installability`) | `#1414` cron move (`15 7 * * *` -> `15 12 * * *`); confounded by `#1345`, `#1342`, `#1580`/`#1581`; `#1381` minor | pending | 21 | 0.1 / 7.2 | 21.9 | 3.1 |
+| `pages.yml` (`Pages`) | `#1414` cron move (`17 6 * * *` -> `17 10 * * *`); `#1381` minor | pending | 14 | 0.1 / 0.7 | 5.5 | 0.8 |
+| `bump-stable-package-sources.yml` (`Bump Stable Package Sources`) | `#1414` cron move (`23 4 * * 1` -> `23 9 * * 1`, weekly); `#1381` minor | pending | 1 | 0.1 / 0.1 | 0.2 | 0.0 |
+| `upstream-drift.yml` | `#1414` (`25 * * * *` -> `25 */6 * * *`, expected `24 -> 4`/day); delivered at most 1 run in the after window (about 28 expected) | pending | 0 | — | 0.0 | 0.0 |
 | `reproducibility-verifier.yml` (`Reproducibility Verifier`) | `#1414` cron move; confounded by `#1404` (daily -> weekly `12-20T23:00Z`) | pending | 9 | 0.1 / 0.1 | 25.6 | 3.7 |
-| `package-factory.yml` | Confounded by `#1404` (nightly `0 12 * * *` removed `12-20T23:00Z`; weekly `0 3 * * 0` active); runs unknown, likely the unread run | pending | 0 | — | 0.0 | 0.0 |
-| `desktop-parity.yml` (`Desktop Parity Gate`) | Other scheduled (`15 9 * * *`) | pending | 12 | 0.1 / 0.4 | 3.7 | 0.5 |
+| `package-factory.yml` | Confounded by `#1404` (nightly `0 12 * * *` removed `12-20T23:00Z`; weekly `0 3 * * 0` active); at most 1 run (1 expected), likely the unread run | pending | 0 | — | 0.0 | 0.0 |
+| `desktop-parity.yml` (`Desktop Parity Gate`) | Other scheduled (`15 9 * * *`); added by `#1362` on `12-20` | pending | 12 | 0.1 / 0.4 | 3.7 | 0.5 |
 | `factory-status.yml` (`Factory Status`) | Other scheduled (`30 5 * * *`) | pending | 7 | 0.1 / 0.4 | 4.4 | 0.6 |
-| `converge.yml` | Other scheduled (`30 10 * * *`); runs unknown | pending | 0 | — | 0.0 | 0.0 |
+| `converge.yml` | Other scheduled (`30 10 * * *`); delivered at most 1 run (7 expected) | pending | 0 | — | 0.0 | 0.0 |
 | `copy-nvidia-driver-selinux.yml` (`Copy nvidia-driver-selinux for EL10`) | After-window confounder (`#1482`, `2026-12-23..26`, `40 13 * * *`) | pending | 11 | 0.1 / 0.3 | 1.7 | 0.2 |
 | `copy-nvidia-driver-selinux.yml` (`Copy nvidia-driver-selinux for EL10 and Fedora 44`) | After-window confounder (`#1594` rename, `2026-12-27..28`, `40 13 * * *`) | pending | 10 | 0.1 / 0.1 | 1.7 | 0.2 |
 
@@ -1244,9 +1266,15 @@ Per-workflow breakdown notes for the after window (`2026-12-22..2026-12-28`, run
 
 - **Zero emitted jobs in after window:** `upstream-drift.yml`,
   `package-factory.yml`, and `converge.yml` have no entry in
-  `runner_minutes` or `workflow_wait_min`. Runs per workflow are unknown
-  from this run, so a `0` here does not show how many runs were
-  delivered. The unread run `52091321529` could belong to one of them.
+  `runner_minutes` or `workflow_wait_min`. These three **together** had at
+  most one scheduled run, the unread `52091321529`: the other `36` records
+  each have `jobs >= 1`, their `78` ran jobs equal the `85` jobs under the
+  eight emitted names less `7` skipped, and `phantom_excluded=0`.
+- **Follow-up (delivery shortfall):** in `2026-12-22..28`,
+  `upstream-drift.yml` delivered at most `1` scheduled run (about `28`
+  expected at `25 */6 * * *`) and `converge.yml` at most `1` (`7`
+  expected at `30 10 * * *`). The two share that single possible run. The
+  cause has not been investigated; it needs a look in `tunaos-packages`.
 - **Job counts:** the `jobs` column and `jobs=85` include `7` skipped
   jobs; `jobs/run` counts only the `78` jobs that ran.
 - **`copy-nvidia-driver-selinux.yml` rename:** `#1594` renamed the
@@ -1502,6 +1530,10 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   open follow-ups for `#216`: raw/authenticated logs for the 22 unexplained
   `measured-coverage.yml` step-13 failures, and triage of the 3 `ci-tool-v1-*`
   duplicate groups against the full cache keys.
+- 2026-12-29: [tunaos-packages scheduled workflows](#tunaos-packages-scheduled-workflows-beforeafter-tunaos-packages1359-merged-via-1414)
+  (#220). After window recorded in part; Before pending. Open:
+  `upstream-drift.yml` and `converge.yml` delivered at most 1 scheduled
+  run between them in `2026-12-22..28`, cause not investigated.
 
 ## Phase-0 instrumentation spec
 
