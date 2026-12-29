@@ -1,0 +1,488 @@
+{
+  "source": {
+    "repo": "tuna-os/installer",
+    "workflow": "ci-setup-tax.yml",
+    "run_id": 52591726506,
+    "url": "https://github.com/tuna-os/installer/actions/runs/52591726506",
+    "artifact": "ci-setup-tax",
+    "cutover": "2026-12-21T18:07:04Z",
+    "days": 7,
+    "note": "report holds the six report/*.json files of the artifact, values unchanged, keyed by side and workflow. Raw job records (before/, after/) are not saved."
+  },
+  "report": {
+    "before": {
+      "nightly.yml": {
+        "CI Tests": {
+          "total": {
+            "jobs": 71,
+            "runs": 8,
+            "job_minutes": 115.83333333333334,
+            "job_minutes_per_day": 16.547619047619047,
+            "jobs_per_run": 8.875,
+            "peak_concurrent": 11,
+            "critical_path_mean_min": 3.35,
+            "critical_path_max_min": 5.566666666666666,
+            "failure_rate": 0.0,
+            "p95_min": 3.1,
+            "step_minutes": 0.0,
+            "suggested_timeout_minutes": 5
+          },
+          "jobs": {
+            "Go Tests (dev)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 20.46666666666667,
+              "job_minutes_per_day": 2.923809523809524,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 2,
+              "critical_path_mean_min": 2.5583333333333336,
+              "critical_path_max_min": 2.716666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 2.716666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 5
+            },
+            "Go Tests (prod)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 20.25,
+              "job_minutes_per_day": 2.892857142857143,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 2,
+              "critical_path_mean_min": 2.53125,
+              "critical_path_max_min": 2.9,
+              "failure_rate": 0.0,
+              "p95_min": 2.9,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 5
+            },
+            "Python Integration Tests (dev)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 5.866666666666667,
+              "job_minutes_per_day": 0.8380952380952381,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.7333333333333334,
+              "critical_path_max_min": 0.9666666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 0.9666666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 2
+            },
+            "Python Integration Tests (prod)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 6.1,
+              "job_minutes_per_day": 0.8714285714285713,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.7625,
+              "critical_path_max_min": 1.0666666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 1.0666666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 2
+            },
+            "Python UI Tests (dev)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 23.416666666666668,
+              "job_minutes_per_day": 3.3452380952380953,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 2,
+              "critical_path_mean_min": 2.9270833333333335,
+              "critical_path_max_min": 3.2333333333333334,
+              "failure_rate": 0.0,
+              "p95_min": 3.2333333333333334,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 5
+            },
+            "Python UI Tests (prod)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 22.35,
+              "job_minutes_per_day": 3.192857142857143,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 2,
+              "critical_path_mean_min": 2.79375,
+              "critical_path_max_min": 2.9833333333333334,
+              "failure_rate": 0.0,
+              "p95_min": 2.9833333333333334,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 5
+            },
+            "Python Unit Tests (dev)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 8.516666666666667,
+              "job_minutes_per_day": 1.2166666666666668,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 1.0645833333333334,
+              "critical_path_max_min": 1.25,
+              "failure_rate": 0.0,
+              "p95_min": 1.25,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 2
+            },
+            "Python Unit Tests (prod)": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 8.466666666666667,
+              "job_minutes_per_day": 1.2095238095238094,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 1.0583333333333333,
+              "critical_path_max_min": 1.25,
+              "failure_rate": 0.0,
+              "p95_min": 1.25,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 2
+            },
+            "Report weekly sweep": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 0.06666666666666667,
+              "job_minutes_per_day": 0.009523809523809523,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.06666666666666667,
+              "critical_path_max_min": 0.06666666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 0.06666666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            },
+            "gate / gate": {
+              "jobs": 6,
+              "runs": 6,
+              "job_minutes": 0.3333333333333333,
+              "job_minutes_per_day": 0.047619047619047616,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.05555555555555555,
+              "critical_path_max_min": 0.08333333333333333,
+              "failure_rate": 0.0,
+              "p95_min": 0.08333333333333333,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            }
+          }
+        }
+      },
+      "walkthrough.yml": {
+        "Walkthrough": {
+          "total": {
+            "jobs": 125,
+            "runs": 125,
+            "job_minutes": 183.25,
+            "job_minutes_per_day": 26.178571428571427,
+            "jobs_per_run": 1.0,
+            "peak_concurrent": 1,
+            "critical_path_mean_min": 1.466,
+            "critical_path_max_min": 44.3,
+            "failure_rate": 0.56,
+            "p95_min": 6.516666666666667,
+            "step_minutes": 0.0,
+            "suggested_timeout_minutes": 10
+          },
+          "jobs": {
+            "Aggregate walkthroughs": {
+              "jobs": 125,
+              "runs": 125,
+              "job_minutes": 183.25,
+              "job_minutes_per_day": 26.178571428571427,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 1.466,
+              "critical_path_max_min": 44.3,
+              "failure_rate": 0.56,
+              "p95_min": 6.516666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 10
+            }
+          }
+        }
+      },
+      "published-freshness.yml": {
+        "Published freshness": {
+          "total": {
+            "jobs": 8,
+            "runs": 8,
+            "job_minutes": 2.35,
+            "job_minutes_per_day": 0.33571428571428574,
+            "jobs_per_run": 1.0,
+            "peak_concurrent": 1,
+            "critical_path_mean_min": 0.29375,
+            "critical_path_max_min": 0.5666666666666667,
+            "failure_rate": 0.875,
+            "p95_min": 0.5666666666666667,
+            "step_minutes": 0.0,
+            "suggested_timeout_minutes": 1
+          },
+          "jobs": {
+            "Freshness": {
+              "jobs": 8,
+              "runs": 8,
+              "job_minutes": 2.35,
+              "job_minutes_per_day": 0.33571428571428574,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.29375,
+              "critical_path_max_min": 0.5666666666666667,
+              "failure_rate": 0.875,
+              "p95_min": 0.5666666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            }
+          }
+        }
+      }
+    },
+    "after": {
+      "nightly.yml": {
+        "CI Tests": {
+          "total": {
+            "jobs": 10,
+            "runs": 1,
+            "job_minutes": 14.2,
+            "job_minutes_per_day": 2.0285714285714285,
+            "jobs_per_run": 10.0,
+            "peak_concurrent": 8,
+            "critical_path_mean_min": 3.283333333333333,
+            "critical_path_max_min": 3.283333333333333,
+            "failure_rate": 0.0,
+            "p95_min": 3.066666666666667,
+            "step_minutes": 0.0,
+            "suggested_timeout_minutes": 5
+          },
+          "jobs": {
+            "Go Tests (dev)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 2.55,
+              "job_minutes_per_day": 0.36428571428571427,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 2.55,
+              "critical_path_max_min": 2.55,
+              "failure_rate": 0.0,
+              "p95_min": 2.55,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 4
+            },
+            "Go Tests (prod)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 2.566666666666667,
+              "job_minutes_per_day": 0.3666666666666667,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 2.566666666666667,
+              "critical_path_max_min": 2.566666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 2.566666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 4
+            },
+            "Python Integration Tests (dev)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 0.6333333333333333,
+              "job_minutes_per_day": 0.09047619047619047,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.6333333333333333,
+              "critical_path_max_min": 0.6333333333333333,
+              "failure_rate": 0.0,
+              "p95_min": 0.6333333333333333,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            },
+            "Python Integration Tests (prod)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 0.45,
+              "job_minutes_per_day": 0.0642857142857143,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.45,
+              "critical_path_max_min": 0.45,
+              "failure_rate": 0.0,
+              "p95_min": 0.45,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            },
+            "Python UI Tests (dev)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 3.066666666666667,
+              "job_minutes_per_day": 0.43809523809523815,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 3.066666666666667,
+              "critical_path_max_min": 3.066666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 3.066666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 5
+            },
+            "Python UI Tests (prod)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 2.5,
+              "job_minutes_per_day": 0.35714285714285715,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 2.5,
+              "critical_path_max_min": 2.5,
+              "failure_rate": 0.0,
+              "p95_min": 2.5,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 4
+            },
+            "Python Unit Tests (dev)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 1.15,
+              "job_minutes_per_day": 0.16428571428571428,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 1.15,
+              "critical_path_max_min": 1.15,
+              "failure_rate": 0.0,
+              "p95_min": 1.15,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 2
+            },
+            "Python Unit Tests (prod)": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 1.15,
+              "job_minutes_per_day": 0.16428571428571428,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 1.15,
+              "critical_path_max_min": 1.15,
+              "failure_rate": 0.0,
+              "p95_min": 1.15,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 2
+            },
+            "Report weekly sweep": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 0.06666666666666667,
+              "job_minutes_per_day": 0.009523809523809523,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.06666666666666667,
+              "critical_path_max_min": 0.06666666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 0.06666666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            },
+            "gate / gate": {
+              "jobs": 1,
+              "runs": 1,
+              "job_minutes": 0.06666666666666667,
+              "job_minutes_per_day": 0.009523809523809523,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.06666666666666667,
+              "critical_path_max_min": 0.06666666666666667,
+              "failure_rate": 0.0,
+              "p95_min": 0.06666666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            }
+          }
+        }
+      },
+      "walkthrough.yml": {
+        "Walkthrough": {
+          "total": {
+            "jobs": 163,
+            "runs": 82,
+            "job_minutes": 142.65,
+            "job_minutes_per_day": 20.37857142857143,
+            "jobs_per_run": 1.9878048780487805,
+            "peak_concurrent": 1,
+            "critical_path_mean_min": 5.971544715447155,
+            "critical_path_max_min": 40.6,
+            "failure_rate": 0.04294478527607362,
+            "p95_min": 0.7166666666666667,
+            "step_minutes": 0.0,
+            "suggested_timeout_minutes": 2
+          },
+          "jobs": {
+            "Aggregate walkthroughs": {
+              "jobs": 81,
+              "runs": 81,
+              "job_minutes": 138.36666666666667,
+              "job_minutes_per_day": 19.76666666666667,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 1.7082304526748973,
+              "critical_path_max_min": 20.8,
+              "failure_rate": 0.08641975308641975,
+              "p95_min": 11.966666666666667,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 18
+            },
+            "gate / gate": {
+              "jobs": 82,
+              "runs": 82,
+              "job_minutes": 4.283333333333333,
+              "job_minutes_per_day": 0.6119047619047618,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.05223577235772357,
+              "critical_path_max_min": 0.08333333333333333,
+              "failure_rate": 0.0,
+              "p95_min": 0.08333333333333333,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            }
+          }
+        }
+      },
+      "published-freshness.yml": {
+        "Published freshness": {
+          "total": {
+            "jobs": 6,
+            "runs": 6,
+            "job_minutes": 1.75,
+            "job_minutes_per_day": 0.25,
+            "jobs_per_run": 1.0,
+            "peak_concurrent": 1,
+            "critical_path_mean_min": 0.2916666666666667,
+            "critical_path_max_min": 0.38333333333333336,
+            "failure_rate": 0.0,
+            "p95_min": 0.38333333333333336,
+            "step_minutes": 0.0,
+            "suggested_timeout_minutes": 1
+          },
+          "jobs": {
+            "Freshness": {
+              "jobs": 6,
+              "runs": 6,
+              "job_minutes": 1.75,
+              "job_minutes_per_day": 0.25,
+              "jobs_per_run": 1.0,
+              "peak_concurrent": 1,
+              "critical_path_mean_min": 0.2916666666666667,
+              "critical_path_max_min": 0.38333333333333336,
+              "failure_rate": 0.0,
+              "p95_min": 0.38333333333333336,
+              "step_minutes": 0.0,
+              "suggested_timeout_minutes": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
