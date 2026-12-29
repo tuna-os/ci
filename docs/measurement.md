@@ -318,7 +318,7 @@ queue; together they show low sampled concurrency alongside substantial
 queued demand, but do not establish the cause. The 2026-12-18 "bump
 sufficient" verdict is superseded.
 
-### Conclusion (issue #2 characterization; issue remains open)
+### Conclusion (issue #2 characterization)
 
 Saturation at the old Team cap of 60 jobs explained the pre-upgrade
 queues. Our serialization audit does not explain the 2026-12-19
@@ -326,16 +326,14 @@ collapse. Per-job samples show waits with headroom below 180, consistent
 with GitHub-side throttling but unproven; confirmation depends on the
 answer to Support ticket #5167528, tracked in issue #11.
 
-This characterizes the observed queue but does not complete issue #2.
-The support reply is pending, so whether GitHub will grant a concurrency
-increase or confirm fair-use throttling is unknown. The suggested
-reduction of trusted hosted work and cancellation of superseded PR work
-have not been measured in a before/after test; there is no evidence yet
-that either restores hosted headroom for fork PRs. Keep issue #2 open
-until the support answer in issue #11 and a measured mitigation result
-in issue #109 are recorded.
+This characterizes the observed queue. The support reply is pending, so
+whether GitHub will grant a concurrency increase or confirm fair-use
+throttling is unknown; that answer is still tracked in issue #11. The
+measured before/after result for the hosted-load cuts is now recorded in
+the [#109 section](#hosted-headroom-measurement-issue-109-beforeafter)
+below.
 
-## Hosted-headroom measurement, issue #109 (before window)
+## Hosted-headroom measurement, issue #109 (before/after)
 
 `scripts/measure.py` now reports pull-request-only queue-wait p50/p90 and
 pull-request-only concurrency peak/`peak_queued`. The before-window
@@ -390,8 +388,59 @@ to `ci-measure-data`; a dispatch that sets `since`, `until`, `max_runs_per_day`,
 `repos`, `budget_minutes`, `workflow_path` or `event`, or a `days` other than
 7, is report-only. The after numbers
 (per-job and `pull_request` concurrency peak, `peak_queued`, and
-`pull_request` queue-wait p50/p90 per repo) are still pending. Until they are
-recorded, there is no measured before/after conclusion.
+`pull_request` queue-wait p50/p90 per repo) are in the after-window
+subsection below.
+
+### After window (2026-12-22..2026-12-27)
+
+Source: successful `ci-measure.yml` run
+[52411327962](https://github.com/tuna-os/ci/actions/runs/52411327962),
+generated 2026-12-28 23:47 UTC, with `max_runs_per_day=0` and
+`budget_minutes` set. The summary covers only **tunaos-packages** and
+**tuna-desktop**. Installer and tunaOS are not in it, so only those two
+repos can be compared with the before window (run 50860497874). The
+concurrency peaks below come from the two repos in the after summary and from
+four repos in the before summary.
+
+| metric | before (run 50860497874, 2026-12-19, 1 day) | after (run 52411327962, 2026-12-22..27, 6 days) |
+|---|---:|---:|
+| all-event concurrency peak | 140 | 219 |
+| all-event `peak_queued` | 2074 | 2404 |
+| `pull_request` concurrency peak | 104 | 165 |
+| `pull_request` `peak_queued` | 1852 | 1498 |
+| installer: `pull_request` jobs, wait p50 / p90 (min) | 2,204: 24.4 / 83.8 | not in summary |
+| tunaOS: `pull_request` jobs, wait p50 / p90 (min) | 4,128: 0.0 / 64.0 | not in summary |
+| tuna-desktop: `pull_request` jobs, wait p50 / p90 (min) | 2,956: 0.0 / 53.7 | 76,858: 0.0 / 5.1 |
+| tunaos-packages: `pull_request` jobs, wait p50 / p90 (min) | 1,951: 12.0 / 67.4 | 7,356: 1.1 / 29.4 |
+
+The after summary also reports 5 hourly intervals with peak concurrency over
+the 180 cap (all-event peak 219). Fork jobs in tuna-desktop (151 jobs, all
+events) waited p50 0.0 / p90 0.1 min; tunaos-packages has no fork jobs in the
+after summary.
+
+Caveats:
+
+- The after summary is `partial: true` with 8 job-list read errors, all on
+  tunaos-packages runs. Its peaks, `peak_queued` and tunaos-packages job counts
+  are lower bounds. The before summary had 15 read errors, all on tunaOS runs.
+- The before window is 1 day and the after window is 6 days, so raw job counts
+  are not comparable; peaks and percentiles are. A longer window is more likely
+  to contain a higher peak.
+- The after summary lacks installer and tunaOS, so the all-event and
+  `pull_request` peaks cover different repo sets than the before figures.
+- The 2026-12-21 move of light PR gates to hosted runners (maintainer's
+  comment on #109) took effect between the two windows.
+
+Result: `pull_request` queue-wait p90 fell in both repos present, from 53.7 to
+5.1 min in tuna-desktop and from 67.4 to 29.4 min in tunaos-packages. The p50
+fell from 12.0 to 1.1 min in tunaos-packages and stayed at 0.0 in tuna-desktop.
+`pull_request` `peak_queued` fell from 1852 to 1498, but the concurrency peaks
+rose (all-event 140 to 219, `pull_request` 104 to 165) and the hosted pool
+was over the 180 cap in 5 intervals. Waits are shorter for these two repos and
+hosted headroom is not shown to be restored overall: installer and tunaOS are
+missing, the windows and repo sets differ, and these data cannot attribute the
+change to the flood-size cuts, the move of PR gates, or lower demand in the
+window.
 
 ### Serialization audit, top-8 repos
 
