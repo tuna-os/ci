@@ -643,6 +643,49 @@ may be dispatched by other workflows by design. In that case these
 counts are not human retries, and the tunaOS follow-up issue checks
 this before any change.
 
+### tuna-mail classify-then-rerun-once, before/after (tuna-mail#115, ci#121)
+
+tuna-mail merged its classify-then-rerun-once workflow and flake
+quarantine list in tuna-os/tuna-mail#119 on 2026-12-21 22:49 UTC.
+
+| date | repo / workflow | reruns | det-red (min) | flake-recovered (min) | dispatch-retries (failed, min) |
+|---|---|---|---|---|---|
+| 2026-12-19 (before) | tuna-mail / Build - Android | 5 | 0 | 5 (54.5) | - |
+| 2026-12-19 (before) | tuna-mail / Quality - Checks | 3 | 0 | 3 (8.1) | - |
+| 2026-12-29 (after) | tuna-mail / Build - Android (34 runs) | 3 | 1 (9.5) | 2 (19.8); other 0 | 0 (failed -, 0.0) |
+| 2026-12-29 (after) | tuna-mail / Quality - Checks | 0 reruns (no line in report) | | | |
+
+The after report lists no other tuna-mail workflow. tuna-mail total in
+the after window: 251 runs, 3 reruns.
+
+- Rerun automatically more than once: no. The report line is
+  `rerun automatically more than once: 0 runs`.
+- Deterministic red rerun without a new commit: yes, one run. In run
+  51340578542 (Build - Android), attempt #2 was started by
+  `github-actions[bot]` (auto) and the same job failed in both
+  attempts (`deterministic-red`). The other two reruns, 51478925655 and
+  50938594384, were `auto` and `flake-recovered`. No tuna-mail rerun
+  was `manual`. A rerun reuses the run's head SHA, so all three reran
+  without a new commit. The before report had 0 deterministic-red
+  reruns.
+
+Source: `rerun-audit` run 52460900393
+(https://github.com/tuna-os/ci/actions/runs/52460900393), artifact
+`rerun-audit` (kept 90 days), file `rerun-audit.txt`. Dispatched on
+main on 2026-12-29 (created and started 06:01:04 UTC, completed
+06:25:08 UTC) with days=7. The script counts completed runs created on
+the 8 UTC days 2026-12-22 to 2026-12-29 (the last day partial, up to
+the run's query time, at or after 06:01 UTC). The window starts at
+2026-12-22 00:00 UTC, after the merge. The before row is run
+50550545464 (days=7, measured 2026-12-19). The report has one INFO line
+for tuna-mail (`251 runs, 3 reruns`) and no WARNING or ERROR line for
+it: no truncation by the 1000-run cap and no fetch errors.
+
+Run 50550545464 predates the per-run detail lines that #122/#123 added.
+The per-workflow summary columns keep the meaning they had on
+2026-12-19 (attempt N-1 compared with attempt N), so the two rows are
+comparable.
+
 ## Scheduled-run load baseline (2026-12-18, issue #29)
 
 Source: tuna-os/ci#29 (issue text; figures not re-measured here).
