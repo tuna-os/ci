@@ -1310,9 +1310,56 @@ re-measured here).
 - `compression-level` set on 2 of 454 `upload-artifact` uses.
 
 Rule and per-repo issue bodies: [wait-polling.md](wait-polling.md).
-Re-measure with `scripts/wait-audit.py`. **After-measurement: pending
-rollout** (>=7 days; job-min/day, jobs/run, peak concurrent slots,
-wall critical path, failure rate). No after-numbers yet.
+Re-measure with `scripts/wait-audit.py`. 7-day before/after figures for
+`tuna-os/tuna-desktop#2103` (evidence uploads / `compression-level: 0`)
+are recorded below; `tuna-desktop` `Wait for check` and `escape-hatch`
+wait-artifact after-measurements remain pending rollout (>=7 days;
+job-min/day, jobs/run, peak concurrent slots, wall critical path,
+failure rate).
+
+### tuna-desktop evidence uploads, before/after (tuna-os/tuna-desktop#2103, ci#218)
+
+Source: `ci-evidence-measure.yml` run
+[`52529004180`](https://github.com/tuna-os/tuna-desktop/actions/runs/52529004180)
+on `tuna-os/tuna-desktop` (figures as posted on `tuna-os/tuna-desktop#2103`;
+not independently re-fetched here). Split: `2026-12-22T05:22:51Z`
+(before: `2026-12-15T05:22:51Z`..`2026-12-22T05:22:51Z`; after:
+`2026-12-22T05:22:51Z`..`2026-12-29T05:22:51Z`). Sample: 200 sampled of
+1,259 runs before; 200 sampled of 4,563 runs after; failure and cancel
+counts cover every run.
+
+#### Overall (before -> after)
+
+| Metric | Before | After | Delta |
+|---|---:|---:|---:|
+| Job-minutes per day | 31,318.6 est. | 52,391.9 est. | +67.3% |
+| Job-minutes per run (mean) | 174.1 | 80.4 | -53.8% |
+| Jobs per run (mean) | 16.9 | 11.8 | -29.9% |
+| Peak concurrent job slots | >= 38 | >= 40 | — |
+| Job queue wait p50 / p90 (min) | 0.1 / 24.4 | 0.1 / 11.2 | — |
+| Wall critical path median / p90 (min) | 38.0 / 108.2 | 15.6 / 54.6 | -58.8% |
+| Failure rate (decided runs) | 48.4% (480/992) | 22.0% (805/3660) | -26.4 points |
+| Cancelled runs | 264/1259 | 903/4563 | — |
+| Upload wall time per run median / p90 (s) | 57.0 / 173.0 (185 uploading) | 6.0 / 101.0 (177 uploading) | -89.5% |
+| Upload wall time per run, hosted median / p90 (s) | 57.0 / 161.0 (185 uploading) | 6.0 / 101.0 (177 uploading) | -89.5% |
+| Upload wall time per run, self-hosted median / p90 (s) | 249.0 / 249.0 (1 uploading) | n/a (0 uploading) | — |
+
+#### `pull_request` (before -> after; 114/711 before, 89/2298 after)
+
+| Metric | Before | After | Delta |
+|---|---:|---:|---:|
+| Job-minutes per day | 24,008.1 est. | 22,838.1 est. | -4.9% |
+| Job-minutes per run (mean) | 236.4 | 69.6 | -70.6% |
+| Jobs per run (mean) | 23.4 | 13.6 | -41.9% |
+| Wall critical path median / p90 (min) | 52.5 / 108.2 | 16.9 / 53.5 | -67.8% |
+| Failure rate (decided runs) | 62.3% (343/551) | 23.0% (461/2004) | -39.2 points |
+| Upload wall time per run median / p90 (s) | 107.0 / 141.0 (107 uploading) | 7.0 / 64.0 (89 uploading) | -93.5% |
+
+Note: other CI changes in `tuna-os/tuna-desktop` (including `#2236`,
+`#2311`, and `#2509`) landed in the same window, so these deltas are not
+attributable to `compression-level: 0` alone. See
+[run 52529004180](https://github.com/tuna-os/tuna-desktop/actions/runs/52529004180)
+for the full report.
 
 ## bihar ARC Android experiment (issue #12)
 
@@ -1371,8 +1418,11 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   go in "actions/cache after key fixes" below, filled in 7 days after
   each fix by running `scripts/cache-audit.py --repo tuna-os/<repo>`.
 - 2026-12-19: [wait-polling.md](wait-polling.md): wait-polling rule,
-  evidence-payload rule and three per-repo issue bodies (#32). No
-  numbers measured yet; 7-day before/after pending.
+  evidence-payload rule and three per-repo issue bodies (#32). 7-day
+  before/after for `tuna-os/tuna-desktop#2103` recorded in
+  [tuna-desktop evidence uploads, before/after](#tuna-desktop-evidence-uploads-beforeafter-tuna-ostuna-desktop2103-ci218)
+  (#218, 2026-12-29); `Wait for check` and `escape-hatch` wait-artifact
+  after-measurements remain pending.
 - 2026-12-19: [overnight throughput collapse evidence](enterprise-perks-for-ci.md#overnight-throughput-collapse-2026-12-1819-evidence-for-ticket-5167528)
   for Support ticket #5167528 (#11).
 - 2026-12-25: [Image installer AWS cap](#image-installer-aws-cap-173)
