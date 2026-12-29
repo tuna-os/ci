@@ -1603,7 +1603,7 @@ Changes measured on `tuna-os/installer` `dev`:
 - `2026-12-21T22:01Z` (`b76209ade`, `tuna-os/installer#627`): added `E2E gate` in `.github/workflows/e2e.yml` and set `install` `max-parallel: 6`.
 - `2026-12-21T22:50Z` (`f0918a797`, `tuna-os/installer#641`): added `Flatpak gate` in `.github/workflows/flatpak.yml` (skipping the three GNOME Flatpak builds and `Packaged GNOME host branding` on `pull_request` when all changed files match `^(docs/|frontends/|\.tekton/|[^/]+\.md$)`) and set `e2e.yml` `fail-fast` to `pull_request` only.
 
-**Method and scope.** Without forge credentials (`gh` unauthenticated, 60 req/hr limit), `ci-measure.yml` could not be dispatched and `scripts/measure.py --repos installer --days 7` could not fan out all `installer` workflows. Instead, on `2026-12-29T03:25-03:32Z` we collected 100% of listed workflow runs for `e2e.yml` and `flatpak.yml` across `2026-12-21T16:04:06Z..2026-12-28T23:40:16Z` (200 runs each via pages 1–2 of the public GitHub Actions API) plus job-level records (`/actions/runs/{id}/jobs`) for 61 runs: an evenly spaced 18-run stratified sample of non-cancelled `pull_request` runs for each workflow after cutover, 15 additional targeted `flatpak.yml` PR runs (33 distinct post-`#641` PR runs total), 4 `dev` `push` runs of `flatpak.yml`, and 3 + 3 pre-cutover `2026-12-21` PR runs. Saved summary: [`data/summaries/installer-627-641-2026-12-29.json`](../data/summaries/installer-627-641-2026-12-29.json).
+**Method and scope.** Without forge credentials (`gh` unauthenticated, 60 req/hr limit), `ci-measure.yml` could not be dispatched and `scripts/measure.py --repos installer --days 7` could not fan out all `installer` workflows (so item 2 remains partial pending an operator CI run; `Refs #209`). Instead, on `2026-12-29T03:25-03:32Z` we collected 100% of listed workflow runs for `e2e.yml` and `flatpak.yml` across `2026-12-21T16:04:06Z..2026-12-28T23:40:16Z` (200 runs each via pages 1–2 of the public GitHub Actions API) plus job-level records (`/actions/runs/{id}/jobs`) for 61 runs: an evenly spaced 18-run stratified sample of non-cancelled `pull_request` runs for each workflow after cutover, 15 additional targeted `flatpak.yml` PR runs (33 distinct post-`#641` PR runs total), 4 `dev` `push` runs of `flatpak.yml`, and 3 + 3 pre-cutover `2026-12-21` PR runs. Collector/verifier script: [`scripts/installer-627-641-measure.py`](../scripts/installer-627-641-measure.py); saved summary and exact API/git queries: [`data/summaries/installer-627-641-2026-12-29.json`](../data/summaries/installer-627-641-2026-12-29.json).
 
 ### Before / after (`pull_request` runs)
 
@@ -1621,18 +1621,56 @@ Note on baselines: the `#619` baseline combined E2E and Flatpak and reflected pr
 
 ### `flatpak.yml` gate verification (33 PRs + 4 `dev` pushes)
 
-- **Skipped GNOME builds (`1/5` ran: `Flatpak gate` only, `0.1-0.3` job-min):** verified in 9 of 33 sampled post-`#641` `pull_request` runs:
-  - Docs-only PR runs: `51027328342` (`docs: remove stale language/keyboard/timezone caveat from README`), `51052630204` (PR #666, touching only `frontends/pantheon/AGENTS.md`, `frontends/xfce/{AGENTS.md,README.md,docs/HIG-AUDIT.md}`), and `51053678162`.
-  - Frontends-only PR runs: `50931958142`, `50943056909`, `51194369213`, `51260093264` (PR #681, `frontends/cosmic/*`), `52395928940` (PR #703, `frontends/cosmic/web/cargo-patch.toml`), and `52410209877` (PR #705, `frontends/cosmic/patches/iced_winit/Cargo.toml`).
-- **Built all 5 jobs (`5/5` ran: `Flatpak gate`, 3 GNOME builds, `Packaged GNOME host branding`; `7.2-10.2` job-min):** observed in 24 of 33 sampled post-`#641` PR runs. File-list checks on PRs `#650`, `#656`, `#676`, `#690`, `#697`, `#702`, `#706` confirmed each touched non-skipped paths (`.github/workflows/`, `shared/`, or `tests/unit/`), even when titled `docs(ci):` (`#697`) or `feat(kde):` (`#690`). Exception: early run `50924898360` (PR #642, created `22:40Z` before `#641` merged at `22:50Z`, pushed `23:25Z`) had all 42 PR files under `frontends/` and `docs/` yet built `5/5` (logs require auth; not investigated).
+Every run in `after_641_gating_check_33_prs` now records `pr`, `head_sha`, `merge_base`, `changed_files` (`git diff --no-renames --name-only <merge_base> <head_sha>`), `first_non_skipped`, `job_names`, and `skipped_job_names` in [`data/summaries/installer-627-641-2026-12-29.json`](../data/summaries/installer-627-641-2026-12-29.json):
+
+- **Skipped GNOME builds (`1/5` ran: `Flatpak gate` only, `0.1-0.3` job-min):** verified in 9 of 33 sampled post-`#641` `pull_request` runs. All 9 touched **zero** paths outside `^(docs/|frontends/|\.tekton/|[^/]+\.md$)` (0 mixed PRs skipped):
+  - `50931958142` (PR #643): `frontends/kde/AGENTS.md`, `frontends/kde/README.md`, `frontends/kde/tests/walk.cpp`.
+  - `50943056909` (PR #646): `frontends/kde/modules/handoff/contents/ui/main.qml`, `frontends/kde/src/installercontroller.cpp`.
+  - `51027328342` (PR #659): `README.md`.
+  - `51052630204` (PR #666): `frontends/pantheon/AGENTS.md`, `frontends/xfce/AGENTS.md`, `frontends/xfce/README.md`, `frontends/xfce/docs/HIG-AUDIT.md`.
+  - `51053678162` (PR #659): `README.md`.
+  - `51194369213` (PR #677): `frontends/cosmic/DESIGN.md`, `frontends/cosmic/patches/iced_winit/README.md`, `frontends/cosmic/patches/iced_winit/src/a11y.rs`, `frontends/cosmic/patches/iced_winit/src/lib.rs`, `frontends/cosmic/patches/iced_winit/src/platform_specific/mod.rs`, `frontends/cosmic/src/a11y.rs`.
+  - `51260093264` (PR #681): `frontends/cosmic/DESIGN.md`, `frontends/cosmic/src/a11y.rs`, `frontends/cosmic/src/fishermand.rs`, `frontends/cosmic/src/ui.rs`.
+  - `52395928940` (PR #703): `frontends/cosmic/web/cargo-patch.toml`.
+  - `52410209877` (PR #705): `frontends/cosmic/patches/iced_winit/Cargo.toml`.
+- **Built all 5 jobs (`5/5` ran: `Flatpak gate`, `Build (production)`, `Build (production, aarch64)`, `Build (devel)`, `Packaged GNOME host branding`; `7.2-10.2` job-min):** observed in 24 of 33 sampled post-`#641` PR runs:
+  - **23 of 24 built legitimately** (each touched at least one path outside the skip regex, even when titled `test(cosmic):`, `fix(cosmic):`, `ci(tekton):`, `docs:`, or `feat(kde):`):
+
+| Run | PR | First non-skipped path (`git diff --no-renames`) |
+|---|---|---|
+| `50962626623` | #650 | `.github/workflows/screenshots-cosmic.yml` |
+| `50992349960` | #655 | `.github/workflows/screenshots-cosmic.yml` |
+| `51006974834` | #657 | `.github/workflows/publish-flatpak.yml` |
+| `51018034929` | #656 | `.github/workflows/ci-niri.yml` |
+| `51028111319` | #660 | `.github/workflows/publish-oci.yml` |
+| `51031732338` | #663 | `shared/CHANGELOG.md` |
+| `51044554314` | #660 | `.github/workflows/publish-oci.yml` |
+| `51048881755` | #664 | `tests/unit/test_cosmic_flatpak_permissions.py` |
+| `51083352065` | #657 | `.github/CI_CD_GUIDE.md` |
+| `51111851676` | #657 | `.github/CI_CD_GUIDE.md` |
+| `51157696008` | #672 | `shared/progress/README.md` |
+| `51161384699` | #673 | `renovate.json` |
+| `51226020052` | #676 | `.github/workflows/screenshots-cosmic.yml` |
+| `51316361909` | #686 | `bootc_installer/main.py` |
+| `51323733837` | #686 | `bootc_installer/main.py` |
+| `51351911676` | #690 | `shared/CHANGELOG.md` |
+| `51620005638` | #693 | `bootc_installer/utils/processor.py` |
+| `51833872224` | #695 | `.github/workflows/actions-security.yml` |
+| `51934478387` | #697 | `.github/workflows/flatpak-frontends.yml` |
+| `51947462977` | #698 | `.github/workflows/actions-security.yml` |
+| `52395879435` | #699 | `fisherman` |
+| `52401092449` | #702 | `.github/workflows/screenshots-niri-gpu.yml` |
+| `52410244331` | #706 | `.github/workflows/actions.lock` |
+
+  - **1 gate defect (`50924898360`, PR #642):** PR #642 was opened at `22:40:26Z` (before `#641` merged at `22:50:58Z`), and `50924898360` was created at `23:25:48Z` on `head_sha` `7da1c7284429b7cab8062a58d9845e3410e1d565` (whose `dev` merge-base is `6ce08f91`, pre-`#641`, so `f0918a797` is not an ancestor of `head_sha`). Job records confirm `Flatpak gate` **ran** (`23:32:13Z`–`23:32:22Z`, `success`) because GitHub executed the `pull_request` run on the synthetic merge commit `refs/pull/642/merge` (merging `f0918a797` + `7da1c728`), and then all four build/branding jobs ran (`5/5`). Yet all 42 changed files in both `6ce08f91..7da1c728` and `f0918a797..merge_tree` (`adffb9e3`) are strictly under `frontends/kde/`. Because `Flatpak gate` applied and still emitted `build=true`, this is a gate defect on an un-rebased PR opened before `#641` (consistent with `Flatpak gate`'s two-dot `git diff --no-renames --name-only "$BASE" "$HEAD"` picking up `#641`'s non-skipped files when `pull_request.base.sha` precedes `f0918a797`; exact job logs require auth).
 - **`dev` pushes:** all 4 sampled `dev` `push` runs (`50957016543`, `51327672562`, `51936007815` — the `dev` push of docs/ci PR #697 — and `52403301832`) built all 5 jobs (`7.6-9.5` job-min, `0` skipped).
 
 ### Runner capacity and queue-wait dominance
 
 Wall time on busy days remains dominated by GitHub-hosted `ubuntu-24.04` queue wait despite low job-minutes:
 
-- **`2026-12-22` surge vs quiet days (`2026-12-24..28`):** `2026-12-22` had 55 `e2e.yml` PR runs (51 non-cancelled, `updated-created` p50 `57.6` min, max `179.3` min; 4 runs with `run_attempt` > 1 reached `120.4-179.3` min, longest `attempt=1` was `116.1` min) and 55 `flatpak.yml` PR runs (52 non-cancelled, p50 `39.9` min, max `111.3` min). On `2026-12-24..28` (2–11 PR runs/day), `e2e.yml` PR spans were `8.1-12.3` min (except one `39.6` min run on Dec 28) and skipped `flatpak.yml` PRs finished in `0.2-0.3` min (`11-18` s).
-- **Three serial queue waits in `e2e.yml`:** all 13 `e2e.yml` jobs require `ubuntu-24.04` (`GitHub Actions`) in three serial stages (`E2E gate` -> 6 frontend jobs -> 6 `install` jobs). On `2026-12-22` (sampled run `51044554093`), `27.6` job-min took `114.8` min wall because `E2E gate` waited `26.7` min, frontend jobs waited up to `47.8` min, and `install` jobs waited up to `35.0` min. Even skipped `flatpak.yml` PRs on `2026-12-22` waited `10.0` min (`51027328342`) and `45.4` min (`51052630204`) for a `0.2-0.3` min `Flatpak gate` on `ubuntu-24.04`.
+- **`2026-12-22` surge vs quiet days (`2026-12-24..28`):** `2026-12-22` had 55 `e2e.yml` PR runs (51 non-cancelled, `updated-created` p50 `57.6` min, max `179.3` min; 4 non-`attempt=1` runs reached up to `179.3` min, longest `attempt=1` was `116.1` min) and 55 `flatpak.yml` PR runs (52 non-cancelled, p50 `39.9` min, max `111.3` min). On `2026-12-24..28` (2–11 PR runs/day), `e2e.yml` PR spans were `8.1-12.3` min (except one `39.6` min run on Dec 28) and skipped `flatpak.yml` PRs finished in `0.2-0.3` min.
+- **Three serial queue waits in `e2e.yml`:** all 13 `e2e.yml` jobs require `ubuntu-24.04` (`GitHub Actions`) in three serial stages (`E2E gate` -> 6 frontend jobs -> 6 `install` jobs). On `2026-12-22` (sampled run `51044554093`, all 13 per-job timestamps saved in the summary JSON), `27.6` job-min took `114.8` min wall because `E2E gate` waited `26.7` min (`11:21:25Z`–`11:48:07Z`), frontend jobs waited `43.3–47.8` min (max `47.8` min on `E2E (xfce)`), and `install` jobs waited `31.2–36.4` min (max `36.4` min on `E2E (install gnome)` and `E2E (install pantheon)`). Even skipped `flatpak.yml` PRs on `2026-12-22` waited `10.0` min (`51027328342`) and `45.4` min (`51052630204`) for a `0.2-0.3` min `Flatpak gate` on `ubuntu-24.04`.
 - **Pool constraint:** `ubuntu-24.04-arm` (`Build (production, aarch64)` in `flatpak.yml`) saw much less wait (`0.5` min p50 / `2.5` min p90 / `3.7` min max in the 18-run sample) than `ubuntu-24.04` (`6.8` / `26.9` / `42.0` min). Per [STATUS.md](../STATUS.md), the org's GitHub-hosted pool is capped at 180 concurrent jobs (with ~47 active jobs observed during the `2026-12-22` queue collapse), and `installer` PRs cannot route to the 2-runner self-hosted `tuna-ci-24.04` scale set (trusted-only).
 
 For full un-sampled multi-workflow `installer` numbers across all workflows, an operator can dispatch `.github/workflows/ci-measure.yml` with `repos=installer`, `days=7`, `max_runs_per_day=0`.

@@ -1,5 +1,5 @@
 {
-  "provenance": "Collected 2026-12-29T03:25-03:32Z from the public GitHub REST API (api.github.com/repos/tuna-os/installer/actions/workflows/{e2e.yml,flatpak.yml}/runs and /actions/runs/{id}/jobs, plus /pulls and /commits for path verification). Unauthenticated API cap (60 req/hr) prevented full-repo multi-workflow ci-measure fan-out; run lists cover 100% of listed runs from 2026-12-21T16:04:06Z to 2026-12-28T23:40:16Z (200 per workflow) and job records cover stratified 18-run pull_request samples plus targeted gating/push/pre-cutover checks (61 runs total).",
+  "provenance": "Collected 2026-12-29T03:25-03:32Z from the public GitHub REST API (api.github.com/repos/tuna-os/installer/actions/workflows/{e2e.yml,flatpak.yml}/runs and /actions/runs/{id}/jobs) and enriched 2026-12-29 via scripts/installer-627-641-measure.py with full per-job records for runs 51044554093 and 50924898360 plus PR numbers, head SHAs, git merge-base changed_files, and job_names for all 33 runs in after_641_gating_check_33_prs and the 4 dev push runs. Run lists cover 100% of listed runs from 2026-12-21T16:04:06Z to 2026-12-28T23:40:16Z (200 per workflow); job records cover 61 runs.",
   "generated_at": "2026-12-29T03:35:00Z",
   "repo": "tuna-os/installer",
   "changes": [
@@ -389,7 +389,165 @@
           "max_job_exec_min": 5.9,
           "wall_created_to_end_min": 114.8,
           "wall_first_start_to_end_min": 88.1,
-          "initial_queue_wait_min": 26.7
+          "initial_queue_wait_min": 26.7,
+          "jobs": [
+            {
+              "name": "E2E gate",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:21:25Z",
+              "started_at": "2026-12-22T11:48:07Z",
+              "completed_at": "2026-12-22T11:48:13Z",
+              "wait_min": 26.7,
+              "exec_min": 0.1
+            },
+            {
+              "name": "E2E (cosmic)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:48:13Z",
+              "started_at": "2026-12-22T12:31:30Z",
+              "completed_at": "2026-12-22T12:37:22Z",
+              "wait_min": 43.3,
+              "exec_min": 5.9
+            },
+            {
+              "name": "E2E (kde)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:48:13Z",
+              "started_at": "2026-12-22T12:32:12Z",
+              "completed_at": "2026-12-22T12:34:47Z",
+              "wait_min": 44.0,
+              "exec_min": 2.6
+            },
+            {
+              "name": "E2E (xfce)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:48:13Z",
+              "started_at": "2026-12-22T12:36:00Z",
+              "completed_at": "2026-12-22T12:36:48Z",
+              "wait_min": 47.8,
+              "exec_min": 0.8
+            },
+            {
+              "name": "E2E (gnome)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:48:13Z",
+              "started_at": "2026-12-22T12:33:09Z",
+              "completed_at": "2026-12-22T12:34:06Z",
+              "wait_min": 44.9,
+              "exec_min": 0.9
+            },
+            {
+              "name": "E2E (pantheon)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:48:13Z",
+              "started_at": "2026-12-22T12:35:22Z",
+              "completed_at": "2026-12-22T12:36:36Z",
+              "wait_min": 47.1,
+              "exec_min": 1.2
+            },
+            {
+              "name": "E2E (niri)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T11:48:13Z",
+              "started_at": "2026-12-22T12:33:41Z",
+              "completed_at": "2026-12-22T12:34:49Z",
+              "wait_min": 45.5,
+              "exec_min": 1.1
+            },
+            {
+              "name": "E2E (install xfce)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T12:37:22Z",
+              "started_at": "2026-12-22T13:08:37Z",
+              "completed_at": "2026-12-22T13:11:30Z",
+              "wait_min": 31.2,
+              "exec_min": 2.9
+            },
+            {
+              "name": "E2E (install kde)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T12:37:22Z",
+              "started_at": "2026-12-22T13:11:31Z",
+              "completed_at": "2026-12-22T13:14:19Z",
+              "wait_min": 34.1,
+              "exec_min": 2.8
+            },
+            {
+              "name": "E2E (install gnome)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T12:37:22Z",
+              "started_at": "2026-12-22T13:13:47Z",
+              "completed_at": "2026-12-22T13:16:11Z",
+              "wait_min": 36.4,
+              "exec_min": 2.4
+            },
+            {
+              "name": "E2E (install niri)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T12:37:22Z",
+              "started_at": "2026-12-22T13:10:41Z",
+              "completed_at": "2026-12-22T13:13:01Z",
+              "wait_min": 33.3,
+              "exec_min": 2.3
+            },
+            {
+              "name": "E2E (install cosmic)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T12:37:22Z",
+              "started_at": "2026-12-22T13:12:19Z",
+              "completed_at": "2026-12-22T13:14:29Z",
+              "wait_min": 35.0,
+              "exec_min": 2.2
+            },
+            {
+              "name": "E2E (install pantheon)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-22T12:37:22Z",
+              "started_at": "2026-12-22T13:13:47Z",
+              "completed_at": "2026-12-22T13:16:07Z",
+              "wait_min": 36.4,
+              "exec_min": 2.3
+            }
+          ]
         },
         {
           "id": 51071452119,
@@ -807,7 +965,69 @@
           "max_job_exec_min": 2.7,
           "wall_created_to_end_min": 18.2,
           "wall_first_start_to_end_min": 11.8,
-          "initial_queue_wait_min": 6.4
+          "initial_queue_wait_min": 6.4,
+          "jobs": [
+            {
+              "name": "Flatpak gate",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-21T23:25:48Z",
+              "started_at": "2026-12-21T23:32:13Z",
+              "completed_at": "2026-12-21T23:32:22Z",
+              "wait_min": 6.4,
+              "exec_min": 0.1
+            },
+            {
+              "name": "Build (devel)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-21T23:32:22Z",
+              "started_at": "2026-12-21T23:37:23Z",
+              "completed_at": "2026-12-21T23:40:06Z",
+              "wait_min": 5.0,
+              "exec_min": 2.7
+            },
+            {
+              "name": "Build (production, aarch64)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04-arm"
+              ],
+              "created_at": "2026-12-21T23:32:22Z",
+              "started_at": "2026-12-21T23:32:28Z",
+              "completed_at": "2026-12-21T23:35:00Z",
+              "wait_min": 0.1,
+              "exec_min": 2.5
+            },
+            {
+              "name": "Build (production)",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-21T23:32:22Z",
+              "started_at": "2026-12-21T23:37:40Z",
+              "completed_at": "2026-12-21T23:40:00Z",
+              "wait_min": 5.3,
+              "exec_min": 2.3
+            },
+            {
+              "name": "Packaged GNOME host branding",
+              "conclusion": "success",
+              "labels": [
+                "ubuntu-24.04"
+              ],
+              "created_at": "2026-12-21T23:40:00Z",
+              "started_at": "2026-12-21T23:43:06Z",
+              "completed_at": "2026-12-21T23:43:58Z",
+              "wait_min": 3.1,
+              "exec_min": 0.9
+            }
+          ]
         },
         {
           "id": 50943056909,
@@ -1085,7 +1305,16 @@
           "max_job_exec_min": 2.6,
           "wall_created_to_end_min": 80.1,
           "wall_first_start_to_end_min": 55.1,
-          "initial_queue_wait_min": 25.1
+          "initial_queue_wait_min": 25.1,
+          "head_sha": "fe1fe296edb50888398d32b226a53bf9874257a3",
+          "commit_title": "fix(cosmic): report the focused widget to AT-SPI (#649)",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51327672562,
@@ -1097,7 +1326,16 @@
           "max_job_exec_min": 2.2,
           "wall_created_to_end_min": 5.5,
           "wall_first_start_to_end_min": 4.2,
-          "initial_queue_wait_min": 1.3
+          "initial_queue_wait_min": 1.3,
+          "head_sha": "758ebba38b28078b319f1d68120a88d6de85683e",
+          "commit_title": "feat(shared): declare contract version and backend operations per frontend, GNOME first (#686)",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51936007815,
@@ -1109,7 +1347,16 @@
           "max_job_exec_min": 3.0,
           "wall_created_to_end_min": 3.9,
           "wall_first_start_to_end_min": 3.9,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "head_sha": "45855b4efb3cd9ed10335bc56b06f62d57c857d5",
+          "commit_title": "docs(ci): record the setup-tax measurement and set measured Flatpak timeouts (#697)",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 52403301832,
@@ -1121,7 +1368,16 @@
           "max_job_exec_min": 3.0,
           "wall_created_to_end_min": 4.1,
           "wall_first_start_to_end_min": 4.0,
-          "initial_queue_wait_min": 0.0
+          "initial_queue_wait_min": 0.0,
+          "head_sha": "22edc5eec6669547b8732777a3a2748d0a2bda76",
+          "commit_title": "fix(niri): step the GPU screenshot capture past the Disk page and hide niri's hotkey overlay (#702)",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         }
       ]
     },
@@ -1139,7 +1395,76 @@
           "builds_skipped": false,
           "job_min": 8.6,
           "wall_created_to_end_min": 18.2,
-          "initial_queue_wait_min": 6.4
+          "initial_queue_wait_min": 6.4,
+          "pr": 642,
+          "head_sha": "7da1c7284429b7cab8062a58d9845e3410e1d565",
+          "merge_base": "6ce08f910c806508dafcb8c7fcce79ac9839dadc",
+          "merge_base_has_gate": false,
+          "changed_files": [
+            "frontends/kde/AGENTS.md",
+            "frontends/kde/CMakeLists.txt",
+            "frontends/kde/data/icons/LICENSES/LICENSE-noto-emoji-images-Apache-2.0",
+            "frontends/kde/data/icons/LICENSES/OFL-noto-emoji-font-1.1",
+            "frontends/kde/data/icons/NOTICE",
+            "frontends/kde/data/icons/hicolor/128x128/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/16x16/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/22x22/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/24x24/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/256x256/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/32x32/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/48x48/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/512x512/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/64x64/apps/org.tunaos.InstallerKde.png",
+            "frontends/kde/data/icons/hicolor/scalable/apps/org.tunaos.InstallerKde.svg",
+            "frontends/kde/data/icons/hicolor/symbolic/apps/org.tunaos.InstallerKde-symbolic.svg",
+            "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
+            "frontends/kde/i18n/tuna-installer-kde.ts",
+            "frontends/kde/i18n/tuna-installer-kde_fr.ts",
+            "frontends/kde/modules/account/contents/ui/main.qml",
+            "frontends/kde/modules/confirm/contents/ui/main.qml",
+            "frontends/kde/modules/disk/contents/ui/main.qml",
+            "frontends/kde/modules/done/contents/ui/main.qml",
+            "frontends/kde/modules/encryption/contents/ui/main.qml",
+            "frontends/kde/modules/eula/contents/ui/main.qml",
+            "frontends/kde/modules/handoff/contents/ui/main.qml",
+            "frontends/kde/modules/network/contents/ui/main.qml",
+            "frontends/kde/modules/prerelease/contents/ui/main.qml",
+            "frontends/kde/modules/recoverykey/contents/ui/main.qml",
+            "frontends/kde/modules/requirements/contents/ui/main.qml",
+            "frontends/kde/modules/rst/contents/ui/main.qml",
+            "frontends/kde/modules/tryorinstall/contents/ui/main.qml",
+            "frontends/kde/modules/wipefree/contents/ui/main.qml",
+            "frontends/kde/src/installercontroller.cpp",
+            "frontends/kde/src/probe.cpp",
+            "frontends/kde/src/qml/CenteredPage.qml",
+            "frontends/kde/src/qml/Main.qml",
+            "frontends/kde/src/qml/Wizard.qml",
+            "frontends/kde/tests/capture.cpp",
+            "frontends/kde/tests/layout.cpp",
+            "frontends/kde/tests/test_backend.cpp",
+            "frontends/kde/tests/walk.cpp"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": [],
+          "gate_investigation": {
+            "pr_opened_at": "2026-12-21T22:40:26Z",
+            "cutover_641_merged_at": "2026-12-21T22:50:58Z",
+            "cutover_641_commit": "f0918a7970245c8bd92b78039223a8c350cf5426",
+            "flatpak_gate_ran": true,
+            "flatpak_gate_conclusion": "success",
+            "f0918a797_is_ancestor_of_head": false,
+            "merge_tree_vs_f0918a797_sha": "adffb9e32703a4081b8192df2edd56b8746126f0",
+            "merge_tree_changed_files_count": 42,
+            "merge_tree_non_skipped": [],
+            "finding": "Gate defect: Flatpak gate applied (ran on synthetic merge commit refs/pull/642/merge which included f0918a797) and succeeded, yet output build=true and built 5/5 jobs even though all 42 changed files in both 6ce08f91..7da1c728 and f0918a797..merge_tree match frontends/kde/*. Consistent with Flatpak gate's two-dot git diff --no-renames --name-only \"$BASE\" \"$HEAD\" picking up #641's own non-skipped files when pull_request.base.sha preceded f0918a797 (exact job logs require auth)."
+          }
         },
         {
           "id": 50931958142,
@@ -1150,7 +1475,26 @@
           "builds_skipped": true,
           "job_min": 0.1,
           "wall_created_to_end_min": 0.2,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 643,
+          "head_sha": "e0b23dce859dd90b615387544a3efecc2830d6d6",
+          "merge_base": "7f8a89b40c0ac00f0c315885dfca989314e1e67b",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/kde/AGENTS.md",
+            "frontends/kde/README.md",
+            "frontends/kde/tests/walk.cpp"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 50943056909,
@@ -1161,7 +1505,25 @@
           "builds_skipped": true,
           "job_min": 0.2,
           "wall_created_to_end_min": 2.2,
-          "initial_queue_wait_min": 2.0
+          "initial_queue_wait_min": 2.0,
+          "pr": 646,
+          "head_sha": "865f46c72a01d04c9fcbc41104a12992da7a895b",
+          "merge_base": "894476c0337b5a597e97035bff984de7d1a6a0c4",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/kde/modules/handoff/contents/ui/main.qml",
+            "frontends/kde/src/installercontroller.cpp"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 50962626623,
@@ -1172,7 +1534,28 @@
           "builds_skipped": false,
           "job_min": 8.9,
           "wall_created_to_end_min": 76.8,
-          "initial_queue_wait_min": 29.8
+          "initial_queue_wait_min": 29.8,
+          "pr": 650,
+          "head_sha": "3dcef2c8112f8781aef025b5b94662dad4deaf78",
+          "merge_base": "fe1fe296edb50888398d32b226a53bf9874257a3",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/screenshots-cosmic.yml",
+            "frontends/cosmic/DESIGN.md",
+            "frontends/cosmic/tests/atspi-dump.py",
+            "shared/flow/README.md",
+            "tests/unit/test_ci_shared_path_filters.py",
+            "tests/unit/test_cosmic_atspi_dump.py"
+          ],
+          "first_non_skipped": ".github/workflows/screenshots-cosmic.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 50992349960,
@@ -1183,7 +1566,26 @@
           "builds_skipped": false,
           "job_min": 7.2,
           "wall_created_to_end_min": 23.5,
-          "initial_queue_wait_min": 9.5
+          "initial_queue_wait_min": 9.5,
+          "pr": 655,
+          "head_sha": "3d3d49c370fd6445e39887616453d71f45b31a57",
+          "merge_base": "3aaaac4c7572d3cf98304ccc8a230fa78a177ae5",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/screenshots-cosmic.yml",
+            "frontends/cosmic/DESIGN.md",
+            "frontends/cosmic/tests/atspi-dump.py",
+            "tests/unit/test_cosmic_atspi_dump.py"
+          ],
+          "first_non_skipped": ".github/workflows/screenshots-cosmic.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51006974834,
@@ -1194,7 +1596,25 @@
           "builds_skipped": false,
           "job_min": 9.0,
           "wall_created_to_end_min": 27.6,
-          "initial_queue_wait_min": 8.6
+          "initial_queue_wait_min": 8.6,
+          "pr": 657,
+          "head_sha": "8ed80e335af3f54b9f75ee8a3a0c94041aea84f6",
+          "merge_base": "f5af6cf997746ebaf90e8b30acca43955807505c",
+          "merge_base_has_gate": false,
+          "changed_files": [
+            ".github/workflows/publish-flatpak.yml",
+            "docs/RELEASE.md",
+            "tests/unit/test_ci_frontend_table.py"
+          ],
+          "first_non_skipped": ".github/workflows/publish-flatpak.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51018034929,
@@ -1205,7 +1625,30 @@
           "builds_skipped": false,
           "job_min": 8.8,
           "wall_created_to_end_min": 25.9,
-          "initial_queue_wait_min": 7.5
+          "initial_queue_wait_min": 7.5,
+          "pr": 656,
+          "head_sha": "82209bfb9d69c16c9401ddd6963285e6e4b115cf",
+          "merge_base": "c5fae700f5e0e8298eb9bd30f7e4c24dc41d8cff",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/ci-niri.yml",
+            ".github/workflows/e2e.yml",
+            ".github/workflows/recipe-compliance.yml",
+            ".github/workflows/screenshots-kde.yml",
+            ".github/workflows/screenshots-niri-gpu.yml",
+            "frontends/cosmic/src/names.rs",
+            "frontends/cosmic/src/preflight.rs",
+            "tests/unit/test_image_digest_pins.py"
+          ],
+          "first_non_skipped": ".github/workflows/ci-niri.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51027328342,
@@ -1216,7 +1659,24 @@
           "builds_skipped": true,
           "job_min": 0.2,
           "wall_created_to_end_min": 10.2,
-          "initial_queue_wait_min": 10.0
+          "initial_queue_wait_min": 10.0,
+          "pr": 659,
+          "head_sha": "f0c1d2cb10c1494405ca393480211b20f0f7582a",
+          "merge_base": "f5af6cf997746ebaf90e8b30acca43955807505c",
+          "merge_base_has_gate": false,
+          "changed_files": [
+            "README.md"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51028111319,
@@ -1227,7 +1687,33 @@
           "builds_skipped": false,
           "job_min": 8.6,
           "wall_created_to_end_min": 53.6,
-          "initial_queue_wait_min": 13.7
+          "initial_queue_wait_min": 13.7,
+          "pr": 660,
+          "head_sha": "f0c7d80c59933115b4d590a8f82d7ca11513534f",
+          "merge_base": "9503103f45f9963d3c12cfa6591b40acc095e0a2",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/publish-oci.yml",
+            "docs/RELEASE.md",
+            "renovate.json",
+            "shared/CHANGELOG.md",
+            "shared/VERSION",
+            "shared/ci/frontend_table.py",
+            "shared/ci/frontends.json",
+            "shared/flatpak/go.json",
+            "tests/unit/test_ci_frontend_table.py",
+            "tests/unit/test_go_toolchain_pin.py",
+            "tests/unit/test_promote_gate.py"
+          ],
+          "first_non_skipped": ".github/workflows/publish-oci.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51031732338,
@@ -1238,7 +1724,59 @@
           "builds_skipped": false,
           "job_min": 8.2,
           "wall_created_to_end_min": 75.7,
-          "initial_queue_wait_min": 19.0
+          "initial_queue_wait_min": 19.0,
+          "pr": 663,
+          "head_sha": "38d82245d723b59061e6808cd29c1b5d94c4be0e",
+          "merge_base": "5ba92c1206775ad4e61d302c60be9e83256dd230",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/cosmic/AGENTS.md",
+            "frontends/cosmic/DESIGN.md",
+            "frontends/cosmic/README.md",
+            "frontends/cosmic/src/fishermand.rs",
+            "frontends/kde/AGENTS.md",
+            "frontends/kde/README.md",
+            "frontends/kde/src/daemonclient.cpp",
+            "frontends/kde/src/daemonclient.h",
+            "frontends/kde/tests/test_daemon.cpp",
+            "frontends/niri/README.md",
+            "frontends/niri/installer/daemon.go",
+            "frontends/niri/installer/daemon_test.go",
+            "frontends/niri/installer/main.go",
+            "frontends/pantheon/README.md",
+            "frontends/pantheon/tests/conftest.py",
+            "frontends/pantheon/tests/e2e/run.py",
+            "frontends/pantheon/tests/gui/capture-screens.py",
+            "frontends/pantheon/tests/test_daemon.py",
+            "frontends/pantheon/tuna_installer_pantheon/app.py",
+            "frontends/pantheon/tuna_installer_pantheon/core.py",
+            "frontends/pantheon/tuna_installer_pantheon/daemon.py",
+            "frontends/xfce/README.md",
+            "frontends/xfce/tests/conftest.py",
+            "frontends/xfce/tests/e2e/run.py",
+            "frontends/xfce/tests/gui/capture-screens.py",
+            "frontends/xfce/tests/gui/walk-mock.py",
+            "frontends/xfce/tests/test_daemon.py",
+            "frontends/xfce/tuna_installer_xfce/app.py",
+            "frontends/xfce/tuna_installer_xfce/core.py",
+            "frontends/xfce/tuna_installer_xfce/daemon.py",
+            "shared/CHANGELOG.md",
+            "shared/README.md",
+            "shared/VERSION",
+            "shared/backend/README.md",
+            "shared/backend/cases.json",
+            "shared/python/bootc_shared/backend.py",
+            "tests/unit/test_shared_python_package.py"
+          ],
+          "first_non_skipped": "shared/CHANGELOG.md",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51044554314,
@@ -1249,7 +1787,34 @@
           "builds_skipped": false,
           "job_min": 9.3,
           "wall_created_to_end_min": 111.3,
-          "initial_queue_wait_min": 28.5
+          "initial_queue_wait_min": 28.5,
+          "pr": 660,
+          "head_sha": "eb78fc8340354768fe2e194ab6f75ae6bad89c36",
+          "merge_base": "9503103f45f9963d3c12cfa6591b40acc095e0a2",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/publish-oci.yml",
+            "docs/RELEASE.md",
+            "renovate.json",
+            "shared/CHANGELOG.md",
+            "shared/VERSION",
+            "shared/ci/frontend_table.py",
+            "shared/ci/frontends.json",
+            "shared/flatpak/go.json",
+            "tests/unit/test_ci_frontend_table.py",
+            "tests/unit/test_doc_references.py",
+            "tests/unit/test_go_toolchain_pin.py",
+            "tests/unit/test_promote_gate.py"
+          ],
+          "first_non_skipped": ".github/workflows/publish-oci.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51048881755,
@@ -1260,7 +1825,25 @@
           "builds_skipped": false,
           "job_min": 9.3,
           "wall_created_to_end_min": 95.2,
-          "initial_queue_wait_min": 21.9
+          "initial_queue_wait_min": 21.9,
+          "pr": 664,
+          "head_sha": "8dcf73cbf432149b999a6bcd7fda08791deea9dc",
+          "merge_base": "7dbe8d55b6ba622872f31af0cf4217c6cd35077e",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
+            "frontends/cosmic/patches/iced_winit/README.md",
+            "tests/unit/test_cosmic_flatpak_permissions.py"
+          ],
+          "first_non_skipped": "tests/unit/test_cosmic_flatpak_permissions.py",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51052630204,
@@ -1271,7 +1854,27 @@
           "builds_skipped": true,
           "job_min": 0.3,
           "wall_created_to_end_min": 45.7,
-          "initial_queue_wait_min": 45.4
+          "initial_queue_wait_min": 45.4,
+          "pr": 666,
+          "head_sha": "af93c21beecd694707f592032c277fd7dd4d949a",
+          "merge_base": "d1c81eaa5a8845e32416d29f1a7975a789cf02ac",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/pantheon/AGENTS.md",
+            "frontends/xfce/AGENTS.md",
+            "frontends/xfce/README.md",
+            "frontends/xfce/docs/HIG-AUDIT.md"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51053678162,
@@ -1282,7 +1885,24 @@
           "builds_skipped": true,
           "job_min": 0.1,
           "wall_created_to_end_min": 42.1,
-          "initial_queue_wait_min": 42.0
+          "initial_queue_wait_min": 42.0,
+          "pr": 659,
+          "head_sha": "9e15612ecd0513142c024f84194e4dd0174f4bca",
+          "merge_base": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "README.md"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51083352065,
@@ -1293,7 +1913,26 @@
           "builds_skipped": false,
           "job_min": 9.5,
           "wall_created_to_end_min": 50.2,
-          "initial_queue_wait_min": 16.8
+          "initial_queue_wait_min": 16.8,
+          "pr": 657,
+          "head_sha": "8a7ca02171590abcc93119b35542af002531864f",
+          "merge_base": "f5af6cf997746ebaf90e8b30acca43955807505c",
+          "merge_base_has_gate": false,
+          "changed_files": [
+            ".github/CI_CD_GUIDE.md",
+            ".github/workflows/publish-flatpak.yml",
+            "docs/RELEASE.md",
+            "tests/unit/test_ci_frontend_table.py"
+          ],
+          "first_non_skipped": ".github/CI_CD_GUIDE.md",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51111851676,
@@ -1304,7 +1943,26 @@
           "builds_skipped": false,
           "job_min": 8.7,
           "wall_created_to_end_min": 93.3,
-          "initial_queue_wait_min": 30.6
+          "initial_queue_wait_min": 30.6,
+          "pr": 657,
+          "head_sha": "3e27ba4607274634f3017e4f3bcd3b88b0b5c5bb",
+          "merge_base": "ea5e9cf642ae6eabdba421b5e5165586762c0c46",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/CI_CD_GUIDE.md",
+            ".github/workflows/publish-flatpak.yml",
+            "docs/RELEASE.md",
+            "tests/unit/test_ci_frontend_table.py"
+          ],
+          "first_non_skipped": ".github/CI_CD_GUIDE.md",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51157696008,
@@ -1315,7 +1973,25 @@
           "builds_skipped": false,
           "job_min": 8.9,
           "wall_created_to_end_min": 38.2,
-          "initial_queue_wait_min": 8.5
+          "initial_queue_wait_min": 8.5,
+          "pr": 672,
+          "head_sha": "59d7d1d34df1544ac2fa6e00b2bb009a88239234",
+          "merge_base": "ba99d140f6463521349f804d4fa0ea4e58bc4ad2",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "docs/skills/SKILL.md",
+            "docs/test-plans/release-qualification.md",
+            "shared/progress/README.md"
+          ],
+          "first_non_skipped": "shared/progress/README.md",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51161384699,
@@ -1326,7 +2002,28 @@
           "builds_skipped": false,
           "job_min": 10.2,
           "wall_created_to_end_min": 43.5,
-          "initial_queue_wait_min": 17.7
+          "initial_queue_wait_min": 17.7,
+          "pr": 673,
+          "head_sha": "5fe38d4647434f2d31fddf0ae1f323ed7d66a743",
+          "merge_base": "92351a11bf83f382b1fa6b7b96207116125cc591",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".tekton/e2e.yaml",
+            ".tekton/flatpak-frontends.yaml",
+            ".tekton/flatpak.yaml",
+            "docs/RELEASE.md",
+            "renovate.json",
+            "tests/unit/test_image_digest_pins.py"
+          ],
+          "first_non_skipped": "renovate.json",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51194369213,
@@ -1337,7 +2034,29 @@
           "builds_skipped": true,
           "job_min": 0.2,
           "wall_created_to_end_min": 14.1,
-          "initial_queue_wait_min": 13.9
+          "initial_queue_wait_min": 13.9,
+          "pr": 677,
+          "head_sha": "1aa85aeb57526e0183a290e14c4ae8cbb51834c7",
+          "merge_base": "6a7889aad72a12d656f992409241b1750106ce1a",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/cosmic/DESIGN.md",
+            "frontends/cosmic/patches/iced_winit/README.md",
+            "frontends/cosmic/patches/iced_winit/src/a11y.rs",
+            "frontends/cosmic/patches/iced_winit/src/lib.rs",
+            "frontends/cosmic/patches/iced_winit/src/platform_specific/mod.rs",
+            "frontends/cosmic/src/a11y.rs"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51226020052,
@@ -1348,7 +2067,30 @@
           "builds_skipped": false,
           "job_min": 8.2,
           "wall_created_to_end_min": 4.0,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 676,
+          "head_sha": "5d06170b5fe22e25888cfc2721c0d0afb088c1b2",
+          "merge_base": "0003dd524e9fdec70b89647919d8b549e268feff",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/screenshots-cosmic.yml",
+            "frontends/cosmic/DESIGN.md",
+            "frontends/cosmic/docs/HIG-AUDIT.md",
+            "frontends/cosmic/patches/iced_winit/README.md",
+            "frontends/cosmic/src/a11y.rs",
+            "frontends/cosmic/src/ui.rs",
+            "frontends/cosmic/tests/atspi-dump.py",
+            "tests/unit/test_cosmic_atspi_dump.py"
+          ],
+          "first_non_skipped": ".github/workflows/screenshots-cosmic.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51260093264,
@@ -1359,7 +2101,27 @@
           "builds_skipped": true,
           "job_min": 0.2,
           "wall_created_to_end_min": 0.3,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 681,
+          "head_sha": "eadf45f36c03905bf5aadc5e553d08f0bdbd5c12",
+          "merge_base": "80a62781682438fb392b44666a0395dd21e19d26",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/cosmic/DESIGN.md",
+            "frontends/cosmic/src/a11y.rs",
+            "frontends/cosmic/src/fishermand.rs",
+            "frontends/cosmic/src/ui.rs"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 51316361909,
@@ -1370,7 +2132,35 @@
           "builds_skipped": false,
           "job_min": 9.2,
           "wall_created_to_end_min": 15.6,
-          "initial_queue_wait_min": 6.7
+          "initial_queue_wait_min": 6.7,
+          "pr": 686,
+          "head_sha": "410808a7610344bc294758a6f4ca7dbcbf759465",
+          "merge_base": "daf0c0bec448613fa121cc2fff1c8930b6511721",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "bootc_installer/main.py",
+            "bootc_installer/utils/backend_support.py",
+            "bootc_installer/utils/meson.build",
+            "po/POTFILES",
+            "shared/CHANGELOG.md",
+            "shared/README.md",
+            "shared/backend/README.md",
+            "shared/ci/frontend-gnome.json",
+            "shared/ci/frontend_contracts.py",
+            "shared/ci/frontend_tests.py",
+            "tests/unit/test_frontend_contracts.py",
+            "tests/unit/test_gnome_backend_support.py",
+            "tests/unit/test_main_args.py"
+          ],
+          "first_non_skipped": "bootc_installer/main.py",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51323733837,
@@ -1381,7 +2171,35 @@
           "builds_skipped": false,
           "job_min": 9.1,
           "wall_created_to_end_min": 9.3,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 686,
+          "head_sha": "5dbfd420fe915e4093bc711e9fd82f3394eb1772",
+          "merge_base": "5b98869843edc19cc70d9fba56cfa85889aea0e4",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "bootc_installer/main.py",
+            "bootc_installer/utils/backend_support.py",
+            "bootc_installer/utils/meson.build",
+            "po/POTFILES",
+            "shared/CHANGELOG.md",
+            "shared/README.md",
+            "shared/backend/README.md",
+            "shared/ci/frontend-gnome.json",
+            "shared/ci/frontend_contracts.py",
+            "shared/ci/frontend_tests.py",
+            "tests/unit/test_frontend_contracts.py",
+            "tests/unit/test_gnome_backend_support.py",
+            "tests/unit/test_main_args.py"
+          ],
+          "first_non_skipped": "bootc_installer/main.py",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51351911676,
@@ -1392,7 +2210,30 @@
           "builds_skipped": false,
           "job_min": 8.6,
           "wall_created_to_end_min": 3.5,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 690,
+          "head_sha": "990b9a91d604dc072d1e1bce173bd5801a759875",
+          "merge_base": "ca0c1c8ef1cf367423339f93d74058839fd1adab",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/kde/AGENTS.md",
+            "frontends/kde/frontend.json",
+            "frontends/kde/src/installercontroller.cpp",
+            "frontends/kde/tests/test_daemon.cpp",
+            "shared/CHANGELOG.md",
+            "shared/README.md",
+            "shared/ci/frontend_contracts.py",
+            "tests/unit/test_frontend_contracts.py"
+          ],
+          "first_non_skipped": "shared/CHANGELOG.md",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51620005638,
@@ -1403,7 +2244,33 @@
           "builds_skipped": false,
           "job_min": 8.2,
           "wall_created_to_end_min": 5.9,
-          "initial_queue_wait_min": 0.9
+          "initial_queue_wait_min": 0.9,
+          "pr": 693,
+          "head_sha": "2c4f5fd1e2a94093e6999716a567c2578b2df337",
+          "merge_base": "79bab0bff033685aad9363ffba8bc5ea7952590d",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "bootc_installer/utils/processor.py",
+            "bootc_installer/views/confirm.py",
+            "frontends/pantheon/tests/test_catalog_contract.py",
+            "frontends/pantheon/tests/test_filesystem_default.py",
+            "frontends/pantheon/tuna_installer_pantheon/core.py",
+            "frontends/xfce/tests/test_catalog_contract.py",
+            "frontends/xfce/tests/test_filesystem_default.py",
+            "frontends/xfce/tuna_installer_xfce/core.py",
+            "shared/catalog/README.md",
+            "shared/recipe/README.md",
+            "tests/unit/test_confirm_view.py"
+          ],
+          "first_non_skipped": "bootc_installer/utils/processor.py",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51833872224,
@@ -1414,7 +2281,25 @@
           "builds_skipped": false,
           "job_min": 8.6,
           "wall_created_to_end_min": 3.4,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 695,
+          "head_sha": "4701db77b1f28018edd6bcaf3c06891484a436f0",
+          "merge_base": "e628c79e64ab49c84d9eb3e7bfda68370a777b60",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/actions-security.yml",
+            ".tekton/actions-security.yaml",
+            "tests/unit/test_ci_actions_security.py"
+          ],
+          "first_non_skipped": ".github/workflows/actions-security.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51934478387,
@@ -1425,7 +2310,25 @@
           "builds_skipped": false,
           "job_min": 7.6,
           "wall_created_to_end_min": 3.8,
-          "initial_queue_wait_min": 0.0
+          "initial_queue_wait_min": 0.0,
+          "pr": 697,
+          "head_sha": "8f6d69f5999ce6f2b145d72e17508e063a5cdbfb",
+          "merge_base": "1dc1bd73c6c2b55e35455be68995fa57779d8d3a",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/flatpak-frontends.yml",
+            ".github/workflows/flatpak.yml",
+            "docs/ci-setup-tax.md"
+          ],
+          "first_non_skipped": ".github/workflows/flatpak-frontends.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 51947462977,
@@ -1436,7 +2339,29 @@
           "builds_skipped": false,
           "job_min": 9.2,
           "wall_created_to_end_min": 4.3,
-          "initial_queue_wait_min": 0.0
+          "initial_queue_wait_min": 0.0,
+          "pr": 698,
+          "head_sha": "e0721e43251f883803de8d7fa35a4ed254600728",
+          "merge_base": "45855b4efb3cd9ed10335bc56b06f62d57c857d5",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/actions-security.yml",
+            ".github/workflows/go-test.yml",
+            ".github/workflows/publish-oci.yml",
+            ".github/workflows/python-test.yml",
+            ".github/workflows/recipe-compliance.yml",
+            "docs/ci-setup-tax.md",
+            "tests/unit/test_ci_timeout_audit.py"
+          ],
+          "first_non_skipped": ".github/workflows/actions-security.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 52395879435,
@@ -1447,7 +2372,23 @@
           "builds_skipped": false,
           "job_min": 9.4,
           "wall_created_to_end_min": 4.2,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 699,
+          "head_sha": "37a2163d085cc5aaee83af359234150ae65a4228",
+          "merge_base": "8b56ff6ed283d4afb2547ee9ff1f4da85f059846",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "fisherman"
+          ],
+          "first_non_skipped": "fisherman",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 52395928940,
@@ -1458,7 +2399,24 @@
           "builds_skipped": true,
           "job_min": 0.2,
           "wall_created_to_end_min": 0.2,
-          "initial_queue_wait_min": 0.0
+          "initial_queue_wait_min": 0.0,
+          "pr": 703,
+          "head_sha": "1ad453c6f1f8fb7e77f6fb91f61fd7aeef4bfa7f",
+          "merge_base": "8b56ff6ed283d4afb2547ee9ff1f4da85f059846",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/cosmic/web/cargo-patch.toml"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 52401092449,
@@ -1469,7 +2427,27 @@
           "builds_skipped": false,
           "job_min": 8.9,
           "wall_created_to_end_min": 3.9,
-          "initial_queue_wait_min": 0.1
+          "initial_queue_wait_min": 0.1,
+          "pr": 702,
+          "head_sha": "3a34bab6df24795f6a071d2c34f0ffb8584d0e32",
+          "merge_base": "8b56ff6ed283d4afb2547ee9ff1f4da85f059846",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/screenshots-niri-gpu.yml",
+            "frontends/niri/README.md",
+            "frontends/niri/tests/gpu/ci.sh",
+            "frontends/niri/tests/gpu/run.sh",
+            "tests/unit/test_niri_gpu_capture.py"
+          ],
+          "first_non_skipped": ".github/workflows/screenshots-niri-gpu.yml",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         },
         {
           "id": 52410209877,
@@ -1480,7 +2458,24 @@
           "builds_skipped": true,
           "job_min": 0.1,
           "wall_created_to_end_min": 0.2,
-          "initial_queue_wait_min": 0.0
+          "initial_queue_wait_min": 0.0,
+          "pr": 705,
+          "head_sha": "cfb09c13cfbe8b4c01bd1489ff38382b7477e525",
+          "merge_base": "590acfed9cac26a4d2f036554511d15c59a3f190",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            "frontends/cosmic/patches/iced_winit/Cargo.toml"
+          ],
+          "first_non_skipped": null,
+          "job_names": [
+            "Flatpak gate"
+          ],
+          "skipped_job_names": [
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ]
         },
         {
           "id": 52410244331,
@@ -1491,9 +2486,36 @@
           "builds_skipped": false,
           "job_min": 8.1,
           "wall_created_to_end_min": 4.2,
-          "initial_queue_wait_min": 0.0
+          "initial_queue_wait_min": 0.0,
+          "pr": 706,
+          "head_sha": "9d72a505b31c3fb5d7cc69ac8c6286f194462d7e",
+          "merge_base": "590acfed9cac26a4d2f036554511d15c59a3f190",
+          "merge_base_has_gate": true,
+          "changed_files": [
+            ".github/workflows/actions.lock",
+            ".github/workflows/sbom.yml"
+          ],
+          "first_non_skipped": ".github/workflows/actions.lock",
+          "job_names": [
+            "Flatpak gate",
+            "Build (production)",
+            "Build (production, aarch64)",
+            "Build (devel)",
+            "Packaged GNOME host branding"
+          ],
+          "skipped_job_names": []
         }
       ]
     }
+  },
+  "collector_script": "scripts/installer-627-641-measure.py",
+  "queries": {
+    "workflow_runs_api": [
+      "GET https://api.github.com/repos/tuna-os/installer/actions/workflows/e2e.yml/runs?per_page=100&page={1,2}",
+      "GET https://api.github.com/repos/tuna-os/installer/actions/workflows/flatpak.yml/runs?per_page=100&page={1,2}"
+    ],
+    "run_jobs_api": "GET https://api.github.com/repos/tuna-os/installer/actions/runs/{id}/jobs?per_page=100",
+    "git_gate_verification": "git diff --no-renames --name-only $(git merge-base dev <head_sha>) <head_sha>",
+    "ci_measure_equivalent": "scripts/measure.py --repos installer --days 7 (dispatched via .github/workflows/ci-measure.yml when authenticated)"
   }
 }
