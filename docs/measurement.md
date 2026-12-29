@@ -738,11 +738,11 @@ Source: tuna-os/ci#29 (issue text; figures not re-measured here).
 
 Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 [schedule-rollout.md](schedule-rollout.md). Re-run with
-`scripts/schedule-audit.py`. **After-measurement: pending rollout**
-for every repo except tuna-mail (per-repo issues, >=7 days; job-min/day,
-jobs/run, peak concurrent slots, wall critical path, failure rate).
-tuna-mail is the only repo with after-numbers so far: see the next
-subsection.
+`scripts/schedule-audit.py`. After-measurements (per-repo issues, >=7
+days; job-min/day, jobs/run, peak concurrent slots, wall critical path,
+failure rate) are in the subsections below for tuna-mail, spindle, hive,
+tunaos-packages and installer (`promote.yml` not measured). Other
+rollouts have no after-numbers here yet.
 
 ### tuna-mail scheduled workflows, before/after (tuna-mail#111)
 
@@ -1338,6 +1338,94 @@ python3 scripts/measure.py --org tuna-os --repos tunaos-packages \
   --markdown tunaos-packages-1359-repo-after.md
 ```
 
+### tuna-os/installer scheduled workflows, before/after (installer#607)
+
+Change under test:
+[tuna-os/installer#628](https://github.com/tuna-os/installer/pull/628),
+the schedule-policy changes for
+[installer#607](https://github.com/tuna-os/installer/issues/607), merged
+as commit `8d2b63c9` at 2026-12-21T18:07:04Z.
+
+Source: tuna-os/installer `ci-setup-tax.yml` run
+[52591726506](https://github.com/tuna-os/installer/actions/runs/52591726506),
+artifact `ci-setup-tax` (kept 30 days from 2026-12-29). The report JSON
+is saved, values unchanged, in
+[data/summaries/installer-607-2026-12-29.json](../data/summaries/installer-607-2026-12-29.json).
+The raw job records were not saved: they total 1,100,024 bytes, over the
+1 MB limit set for this record.
+
+Windows: the report JSON has no window fields. From the collection's
+parameters (`cutover=2026-12-21T18:07:04Z`, `days=7`), before =
+2026-12-14T18:07:04Z to 2026-12-21T18:07:04Z and after =
+2026-12-21T18:07:04Z to 2026-12-28T18:07:04Z. The job timestamps in the
+raw records fall inside these windows.
+
+Figures are each workflow's `total` object in the report. Rows use
+`job_minutes_per_day`, `jobs_per_run`, `peak_concurrent`,
+`critical_path_mean_min` / `critical_path_max_min` and `failure_rate`;
+the counts use `runs`, `jobs` and `job_minutes`.
+
+| workflow | metric | Before | After |
+|---|---|---:|---:|
+| `nightly.yml` | runs / jobs | 8 / 71 | 1 / 10 |
+| | job-minutes (per day) | 115.8 (16.5) | 14.2 (2.0) |
+| | jobs/run | 8.9 | 10.0 |
+| | peak concurrent jobs | 11 | 8 |
+| | wall critical path (mean / max, min) | 3.35 / 5.57 | 3.28 / 3.28 |
+| | failure rate | 0% | 0% |
+| `walkthrough.yml` | runs / jobs | 125 / 125 | 82 / 163 |
+| | job-minutes (per day) | 183.3 (26.2) | 142.7 (20.4) |
+| | jobs/run | 1.0 | 2.0 |
+| | peak concurrent jobs | 1 | 1 |
+| | wall critical path (mean / max, min) | 1.47 / 44.30 | 5.97 / 40.60 |
+| | failure rate (includes cancelled, see below) | 56.0% | 4.3% |
+| `published-freshness.yml` | runs / jobs | 8 / 8 | 6 / 6 |
+| | job-minutes (per day) | 2.4 (0.34) | 1.8 (0.25) |
+| | jobs/run | 1.0 | 1.0 |
+| | peak concurrent jobs | 1 | 1 |
+| | wall critical path (mean / max, min) | 0.29 / 0.57 | 0.29 / 0.38 |
+| | failure rate | 87.5% | 0% |
+
+Spot check against the raw job records (2026-12-29). Job and run counts,
+job-minutes, peak concurrency and both critical-path values reproduce for
+all six windows under these rules, which are inferred from the records
+(`shared/ci/job_minutes.py` was not read):
+
+- Jobs with conclusion `skipped` are left out.
+- A run's critical path is its latest job `completed_at` minus its
+  earliest job `started_at`, so it excludes the queue before the first
+  job and includes gaps between jobs.
+- `failure_rate` reproduces as a share of jobs, not runs.
+- Runs with no jobs in their record are not counted: 14 of 139
+  `walkthrough.yml` files before and 43 of 125 after.
+
+**The `walkthrough.yml` failure rate counts cancelled jobs.** The raw
+records hold no job with conclusion `failure` in either window. The 56.0%
+is 70 cancelled of 125 jobs, and the 4.3% is 7 cancelled of 163. It is a
+cancellation rate here, not a test failure rate. The
+`published-freshness.yml` 87.5% is 7 `failure` of 8 jobs.
+
+Limits:
+
+- `promote.yml`, whose cron moved from hourly to every 6 hours, was not
+  in this collection. It is not measured.
+- `nightly.yml` is weekly, so a 7-day window holds very few scheduled
+  runs.
+- The job records include non-scheduled runs and do not record the event,
+  so volume changes are not all due to the schedule policy. In the before
+  window, 7 of the 8 `nightly.yml` runs were on `hive-lite/607` or
+  `hive-lite/608` branches; the single after run was on `dev`.
+- Peak concurrency is per workflow, not repository-wide.
+
+Reading. Job-minutes per day are lower after in all three workflows, but
+this data cannot attribute that to #628. The `nightly.yml` fall goes with
+8 runs -> 1, mostly branch runs. `walkthrough.yml` also changed shape: a
+`gate / gate` job appears only in the after window, which takes jobs/run
+from 1.0 to 2.0 and makes its mean critical path span two jobs, so the
+1.47 -> 5.97 minute rise is not a like-for-like slowdown. The
+`published-freshness.yml` failure rate differs between 8 and 6 runs; the
+records do not show why.
+
 ## Wall-clock sharding candidates (issue #25)
 
 Scan, measure-first gate and per-repo amendment blocks:
@@ -1509,6 +1597,11 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   (#220). Both windows recorded. Repo-wide `2321.8 -> 901.8` job-min/day,
   counting both attempts of the re-run `52091321529` (not attributable to
   `#1414`). `upstream-drift.yml` and `converge.yml` are disabled.
+- 2026-12-29: [tuna-os/installer scheduled workflows](#tuna-osinstaller-scheduled-workflows-beforeafter-installer607)
+  (installer#607, #225). 7-day before/after for `nightly.yml`,
+  `walkthrough.yml` and `published-freshness.yml` recorded in
+  [`data/summaries/installer-607-2026-12-29.json`](../data/summaries/installer-607-2026-12-29.json);
+  `promote.yml` is not measured.
 
 ## Phase-0 instrumentation spec
 
