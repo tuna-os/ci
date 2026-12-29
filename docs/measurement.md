@@ -1521,10 +1521,10 @@ re-measured here).
 Rule and per-repo issue bodies: [wait-polling.md](wait-polling.md).
 Re-measure with `scripts/wait-audit.py`. 7-day before/after figures for
 `tuna-os/tuna-desktop#2103` (evidence uploads / `compression-level: 0`)
-are recorded below; `tuna-desktop` `Wait for check` and `escape-hatch`
-wait-artifact after-measurements remain pending rollout (>=7 days;
-job-min/day, jobs/run, peak concurrent slots, wall critical path,
-failure rate).
+and `tuna-os/tuna-desktop#2102` (wait-polling; whole-pipeline figures)
+are recorded below; `escape-hatch` wait-artifact after-measurements
+remain pending rollout (>=7 days; job-min/day, jobs/run, peak concurrent
+slots, wall critical path, failure rate).
 
 ### tuna-desktop evidence uploads, before/after (tuna-os/tuna-desktop#2103, ci#218)
 
@@ -1569,6 +1569,31 @@ Note: other CI changes in `tuna-os/tuna-desktop` (including `#2236`,
 attributable to `compression-level: 0` alone. See
 [run 52529004180](https://github.com/tuna-os/tuna-desktop/actions/runs/52529004180)
 for the full report.
+
+### tuna-desktop wait-polling, before/after (tuna-os/tuna-desktop#2102, ci#226)
+
+Source: [`docs/ci-runners.md`](https://github.com/tuna-os/tuna-desktop/blob/main/docs/ci-runners.md)
+in `tuna-os/tuna-desktop` (added by `tuna-os/tuna-desktop#3676`), from
+`ci-evidence-measure` run
+[`52529931811`](https://github.com/tuna-os/tuna-desktop/actions/runs/52529931811)
+(figures as given in tuna-os/ci#226; not independently re-fetched here).
+Split: `2026-12-22T08:25:36Z` (the `tuna-os/tuna-desktop#2239` merge),
+7 days on each side. Sample: 200 sampled of 1,343 runs before; 200
+sampled of 4,510 after. `est.` marks an estimate and `≥` a lower bound.
+
+| Measure (before → after) | Overall | `pull_request` |
+|---|---:|---:|
+| Job-minutes per day | 33,320.6 est. → 40,173.9 est. (+20.6%) | 25,477.6 est. → 21,257.8 est. (-16.6%) |
+| Job-minutes per run (mean) | 173.7 → 62.4 (-64.1%) | 233.7 → 65.8 (-71.9%) |
+| Jobs per run (mean) | 17.5 → 11.2 | 24.1 → 13.6 |
+| Peak concurrent job slots | ≥ 38 → ≥ 24 | ≥ 38 → ≥ 24 |
+| Wall critical path, median / p90 (min) | 38.6 / 101.2 → 14.8 / 54.0 | 48.9 / 102.7 → 15.6 / 54.2 |
+| Failure rate (of decided runs) | 48.6% → 21.4% | 64.5% → 21.7% |
+
+Note: the windows also span other CI changes, so none of these
+differences can be attributed to `tuna-os/tuna-desktop#2239` alone.
+These are whole-pipeline figures; they do not isolate the `Wait for
+check` job-minutes in the unverified 4.98 job-min/run baseline above.
 
 ## bihar ARC Android experiment (issue #12)
 
@@ -1630,8 +1655,9 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   evidence-payload rule and three per-repo issue bodies (#32). 7-day
   before/after for `tuna-os/tuna-desktop#2103` recorded in
   [tuna-desktop evidence uploads, before/after](#tuna-desktop-evidence-uploads-beforeafter-tuna-ostuna-desktop2103-ci218)
-  (#218, 2026-12-29); `Wait for check` and `escape-hatch` wait-artifact
-  after-measurements remain pending.
+  (#218, 2026-12-29) and for `tuna-os/tuna-desktop#2102` in
+  [tuna-desktop wait-polling, before/after](#tuna-desktop-wait-polling-beforeafter-tuna-ostuna-desktop2102-ci226)
+  (#226); `escape-hatch` wait-artifact after-measurements remain pending.
 - 2026-12-19: [overnight throughput collapse evidence](enterprise-perks-for-ci.md#overnight-throughput-collapse-2026-12-1819-evidence-for-ticket-5167528)
   for Support ticket #5167528 (#11).
 - 2026-12-25: [Image installer AWS cap](#image-installer-aws-cap-173)
