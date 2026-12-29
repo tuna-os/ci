@@ -1093,6 +1093,276 @@ schedule/dispatch runs queue on `github.ref`. This table covers
 `event=schedule` only; push runs of the same workflow are not part of
 it.
 
+### tunaos-packages scheduled workflows, before/after (tunaos-packages#1359, merged via #1414)
+
+Change under test: [tuna-os/tunaos-packages#1414](https://github.com/tuna-os/tunaos-packages/pull/1414)
+(commit `2c9bb0ea517f9c28551cea11417743b0207c6c60`, merged
+`2026-12-21T13:39:38Z`; tracking [tuna-os/tunaos-packages#1359](https://github.com/tuna-os/tunaos-packages/issues/1359)
+and [`docs/decisions/scheduled-workflow-cadence-1359.md`](https://github.com/tuna-os/tunaos-packages/blob/main/docs/decisions/scheduled-workflow-cadence-1359.md)):
+
+- `bump-stable-package-sources.yml`: cron `'23 4 * * 1'` -> `'23 9 * * 1'`; added `concurrency` (`${{ github.workflow }}-${{ github.ref }}`, `cancel-in-progress: false`).
+- `pages.yml`: cron `'17 6 * * *'` -> `'17 10 * * *'`.
+- `reproducibility-verifier.yml`: cron `'0 7 * * 1'` -> `'0 11 * * 1'` (note: `#1404` had just changed this workflow from daily `'0 7 * * *'` to weekly `'0 7 * * 1'` on `2026-12-20T23:00:39Z`).
+- `hummingbird-installability.yml`: cron `'15 7 * * *'` -> `'15 12 * * *'`.
+- `upstream-drift.yml`: cron `'25 * * * *'` -> `'25 */6 * * *'`.
+
+Per `scheduled-workflow-cadence-1359.md`, `reusable-schedule-gate.yml`
+was deliberately not attached because these scheduled workflows inspect
+changing external state (or, for Package Factory, run a full chain on
+schedule vs a canary on push). Other scheduled workflows in
+`tunaos-packages`: `converge.yml` (`30 10 * * *`), `desktop-parity.yml`
+(`15 9 * * *`), `factory-status.yml` (`30 5 * * *`), and
+`package-factory.yml` (`0 3 * * 0` weekly active; nightly `0 12 * * *`
+ran during most of the before window and was removed inside the last day
+of the before window by `#1404`).
+
+Confounding changes across the measurement windows:
+
+- **Before-window confounder (largest):** [tuna-os/tunaos-packages#1404](https://github.com/tuna-os/tunaos-packages/pull/1404)
+  (commit `d0bba1d8`, merged `2026-12-20T23:00:39Z`, in the final hour of
+  the `2026-12-14..20` before window) removed the nightly `0 12 * * *`
+  `package-factory.yml` cron and changed `reproducibility-verifier.yml`
+  from daily `0 7 * * *` to weekly `0 7 * * 1`. Almost all of the
+  `2026-12-14..20` before window therefore still had the nightly Package
+  Factory run and the daily verifier, whereas the `2026-12-22..28` after
+  window had neither.
+- **Other before-window confounders** (workflow changes inside
+  `2026-12-14..20`):
+  [`#1345`](https://github.com/tuna-os/tunaos-packages/pull/1345)
+  (`2026-12-19T13:07:40Z`) changed both jobs of
+  `hummingbird-installability.yml` (the `x86_64` static check and the
+  container `dnf` check) to resolve and check against the published
+  `x86_64` ORAS index (`--published-index`), so most of the before window
+  ran a different check from the after window;
+  [`#1342`](https://github.com/tuna-os/tunaos-packages/pull/1342)
+  (`2026-12-19T13:30:35Z`) changed the checker's `gap_engine.py`,
+  `oci_repository.py` and `aarch64` baseline;
+  [`#1381`](https://github.com/tuna-os/tunaos-packages/pull/1381)
+  (`2026-12-20T08:32:30Z`, minor) changed the dependency install step in
+  `hummingbird-installability.yml`, `pages.yml` and
+  `bump-stable-package-sources.yml`; and
+  [`#1362`](https://github.com/tuna-os/tunaos-packages/pull/1362)
+  (`2026-12-20T01:43:57Z`) added `desktop-parity.yml`, so it has at most
+  one scheduled run in the before window.
+- **After-window confounders:** `copy-nvidia-driver-selinux.yml`
+  (`40 13 * * *`) was added after cutover in `#1482`
+  (`2026-12-23T00:00:02Z`) and updated in `#1594` (`2026-12-26`), and
+  `package-factory.yml` received several non-schedule updates
+  (`#1447`, `#1458`, `#1412`, `#1526`, `#1595`). The Hummingbird checker
+  scripts also changed (`#1580`, `#1581`, `2026-12-25`).
+
+Baseline comparison (`#29` and `#1`): the `#29` section above records
+the org-wide baseline (`75` daily crons across `9` repos; `58` fire
+`02-08 UTC`) without a separate `tunaos-packages` scheduled figure.
+Earlier unfiltered `docs/measurement.md` baselines record
+`tunaos-packages` all-event totals (`~9,331` run-level min/week in
+`2026-12-10..17`, and `9,316` exec runner-min across `2,099` sampled
+runs / `1,839` jobs at the `40` runs/day/repo cap in `2026-12-15..21 UTC`,
+including `Package Factory schedule` at `3,424.0` runner-min); those
+unfiltered/capped numbers are not comparable to the uncapped
+schedule-only cells below, and `Package Factory schedule` alone (`3,424.0`
+runner-min) shows why a repo-wide schedule total swamps the five
+workflows `#1414` changed.
+
+Windows (UTC, inclusive; merge day `2026-12-21` excluded; 7-day
+after-window elapsed `2026-12-28T13:39:38Z`): before =
+`2026-12-14..2026-12-20`, after = `2026-12-22..2026-12-28`. **The
+repo-wide before window `2026-12-14..2026-12-20` is not a clean
+pre-`#1414` baseline**: because `#1404` changed the two heaviest
+scheduled workflows (`package-factory.yml` nightly, daily
+`reproducibility-verifier.yml`) at `2026-12-20T23:00:39Z` (and `#1482`
+added `copy-nvidia-driver-selinux.yml` in the after window), the
+before-vs-after delta for the repo as a whole cannot be attributed to the
+cron staggers and hourly-to-six-hourly `upstream-drift.yml` change in
+`#1414`.
+
+- **Least confounded (none isolates `#1414`):**
+  `bump-stable-package-sources.yml` and `pages.yml` (`#1381`, minor;
+  the scripts they run and their inputs also changed over time).
+- **Confounded by check changes:** `hummingbird-installability.yml`
+  (`#1345` and `#1342` inside the before window, `#1580`/`#1581` in the
+  after window, `#1381` minor). These can change `job-min` and failure
+  rate independently of the cron move.
+- **After-window delivery far below the cron:** `upstream-drift.yml`,
+  see the follow-up below. The before-window rate and the before/after
+  delta are **not measured**: they need a run filtered by `workflow_path`
+  for each window, which the two repo-wide runs below do not include.
+- **Confounded across windows (`#1404` / after-window edits):**
+  `reproducibility-verifier.yml` and `package-factory.yml`.
+
+**Status:** After-window (`2026-12-22..2026-12-28 UTC`) recorded **in
+part** from repo-wide `ci-measure.yml` run
+[`52545561197`](https://github.com/tuna-os/ci/actions/runs/52545561197)
+(`event=schedule`, `max_runs_per_day=0`, generated
+`2026-12-29T14:51:07Z`): one run's jobs could not be read, so the
+job-derived figures are lower bounds until the window is re-run.
+Before-window (`2026-12-14..2026-12-20 UTC`) is **pending**. Saved
+figures:
+[`tunaos-packages-1359-after-2026-12-29.json`](../data/summaries/tunaos-packages-1359-after-2026-12-29.json)
+(selected fields of the run's `measure-summary.json`, including the
+per-run records and per-day `runner_minutes`; the hourly concurrency
+series is omitted).
+
+Repo-wide scheduled totals (`repos.tunaos-packages.runs_filtered`,
+`event=schedule`, no `workflow_path`; note that `peak_concurrent_jobs`
+counts filtered schedule jobs only, in 60-min intervals, and that the
+before-vs-after repo-wide delta is confounded by `#1404` and
+`#1482`/`#1594`):
+
+| Window (UTC) | Runs (`runs` / `runs_per_day`) | `job-min/day` (`runner_min_per_day`) | `jobs/run` (`p50 / p90`) | Peak concurrent slots (`peak_concurrent_jobs`) | Wall critical path (`wall_min` p50 / max, min) | Failure rate (`failed / completed`) | Completeness | Source (`ci-measure` run) |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| Before (`12-14..12-20`) | pending | pending | pending | pending | pending | pending | pending | pending |
+| After (`12-22..12-28`) | `37` (`5.29/day`; by day: `4, 5, 5, 5, 5, 6, 7`) | `≥ 9.1` (`64.0` run-sum / `7`; `exec_min.total = 64`) | `≥ 2 / ≥ 3` | `≥ 7` (`peak_queued ≥ 9`) | p50 `0.8` (readable runs only) / max `≥ 16.4` (`52388487637`, 9 jobs, `25.6` runner-min) | `0.054` (`2 / 37`: `51815678412`, `52091321529`) | `runs_sampled=37`, `runs_fanned_out=37`, `runs_skipped=0`, `complete=true`, `truncated_days=[]`, `jobs=85`, `headline.partial=true` (`read_errors_count=1` on `52091321529/jobs`) | [`52545561197`](https://github.com/tuna-os/ci/actions/runs/52545561197) |
+
+After-window completeness note (run
+[`52545561197`](https://github.com/tuna-os/ci/actions/runs/52545561197)):
+all `37` listed schedule runs were fanned out (`runs_sampled=37`,
+`runs_fanned_out=37`, `runs_skipped=0`, `truncated_days=[]`, `jobs=85`,
+`phantom_excluded=0`), but `partial=true` (`read_errors_count=1`) on
+`repos/tuna-os/tunaos-packages/actions/runs/52091321529/jobs?per_page=100`.
+`runs_filtered.complete=true` only says that every listed run was
+sampled; it does not cover this failed read. Run `52091321529`
+(`created_at=2026-12-27T09:56:47Z`, `conclusion=failure`) is in
+`runs_filtered.records` with `jobs=0`, `runner_min=0`, `wall_min=null`.
+
+- Run-level figures (`runs=37`, `runs_per_day=5.29`,
+  `failure_rate=0.054` = `2/37`) cover all 37 runs.
+- Job-derived figures (job counts, `job-min/day`, `jobs/run`, peak, wall
+  max, and the per-workflow counts and minutes below) are **lower
+  bounds**. The wall and queue-wait percentiles describe the readable
+  runs only and are not bounds.
+- The missing run is **likely the weekly Package Factory run**, the
+  largest scheduled workflow in the baseline (`3,424.0` runner-min). Its
+  cron is `0 3 * * 0`, `2026-12-27` is a Sunday, and scheduled runs are
+  created about 6 h or more after their cron time. This is an inference:
+  the records carry no workflow name.
+- So `≥ 9.1` is **not** the after-cutover `job-min/day` total and must
+  not be compared with a Before value. Complete job data needs a re-run
+  of the after window (see Collection below).
+
+Per-workflow scheduled breakdown from repo-wide `ci-measure` runs
+(`repos.tunaos-packages.runner_minutes` for 7-day total and `job-min/day`,
+and `repos.tunaos-packages.workflow_wait_min` for `jobs` and queue wait
+`p50 / p90`). **Per-workflow `jobs/run`, `wall_min`, and `failure_rate`
+are not emitted by repo-wide runs** (`workflow_path=null` emits only
+repo-wide `runs_filtered` plus per-workflow `runner_minutes` and
+`workflow_wait_min`):
+
+| Workflow (`.github/workflows/` / API name) | Scope & confounders | Before (`12-14..12-20`) | After jobs, lower bound (`workflow_wait_min`) | After wait p50 / p90, readable runs (min) | After 7-day total, lower bound (`runner_minutes`, min) | After `job-min/day`, lower bound |
+|---|---|---|---:|---:|---:|---:|
+| `hummingbird-installability.yml` (`Hummingbird installability`) | `#1414` cron move (`15 7 * * *` -> `15 12 * * *`); confounded by `#1345`, `#1342`, `#1580`/`#1581`; `#1381` minor | pending | 21 | 0.1 / 7.2 | 21.9 | 3.1 |
+| `pages.yml` (`Pages`) | `#1414` cron move (`17 6 * * *` -> `17 10 * * *`); `#1381` minor | pending | 14 | 0.1 / 0.7 | 5.5 | 0.8 |
+| `bump-stable-package-sources.yml` (`Bump Stable Package Sources`) | `#1414` cron move (`23 4 * * 1` -> `23 9 * * 1`, weekly); `#1381` minor | pending | 1 | 0.1 / 0.1 | 0.2 | 0.0 |
+| `upstream-drift.yml` | `#1414` (`25 * * * *` -> `25 */6 * * *`, expected `24 -> 4`/day); delivered at most 1 run in the after window (about 28 expected) | pending | 0 | — | 0.0 | 0.0 |
+| `reproducibility-verifier.yml` (`Reproducibility Verifier`) | `#1414` cron move; confounded by `#1404` (daily -> weekly `12-20T23:00Z`) | pending | 9 | 0.1 / 0.1 | 25.6 | 3.7 |
+| `package-factory.yml` | Confounded by `#1404` (nightly `0 12 * * *` removed `12-20T23:00Z`; weekly `0 3 * * 0` active); at most 1 run (1 expected), likely the unread run | pending | 0 | — | 0.0 | 0.0 |
+| `desktop-parity.yml` (`Desktop Parity Gate`) | Other scheduled (`15 9 * * *`); added by `#1362` on `12-20` | pending | 12 | 0.1 / 0.4 | 3.7 | 0.5 |
+| `factory-status.yml` (`Factory Status`) | Other scheduled (`30 5 * * *`) | pending | 7 | 0.1 / 0.4 | 4.4 | 0.6 |
+| `converge.yml` | Other scheduled (`30 10 * * *`); delivered at most 1 run (7 expected) | pending | 0 | — | 0.0 | 0.0 |
+| `copy-nvidia-driver-selinux.yml` (`Copy nvidia-driver-selinux for EL10`) | After-window confounder (`#1482`, `2026-12-23..26`, `40 13 * * *`) | pending | 11 | 0.1 / 0.3 | 1.7 | 0.2 |
+| `copy-nvidia-driver-selinux.yml` (`Copy nvidia-driver-selinux for EL10 and Fedora 44`) | After-window confounder (`#1594` rename, `2026-12-27..28`, `40 13 * * *`) | pending | 10 | 0.1 / 0.1 | 1.7 | 0.2 |
+
+Per-workflow breakdown notes for the after window (`2026-12-22..2026-12-28`, run `52545561197`):
+
+- **Zero emitted jobs in after window:** `upstream-drift.yml`,
+  `package-factory.yml`, and `converge.yml` have no entry in
+  `runner_minutes` or `workflow_wait_min`. These three **together** had at
+  most one scheduled run, the unread `52091321529`: the other `36` records
+  each have `jobs >= 1`, their `78` ran jobs equal the `85` jobs under the
+  eight emitted names less `7` skipped, and `phantom_excluded=0`.
+- **Follow-up (delivery shortfall):** in `2026-12-22..28`,
+  `upstream-drift.yml` delivered at most `1` scheduled run (about `28`
+  expected at `25 */6 * * *`) and `converge.yml` at most `1` (`7`
+  expected at `30 10 * * *`). The two share that single possible run. The
+  cause has not been investigated; it needs a look in `tunaos-packages`.
+- **Job counts:** the `jobs` column and `jobs=85` include `7` skipped
+  jobs; `jobs/run` counts only the `78` jobs that ran.
+- **`copy-nvidia-driver-selinux.yml` rename:** `#1594` renamed the
+  workflow between `2026-12-26` and `2026-12-27`; combined across both
+  names in the after window it ran `21` jobs for `3.4` runner-min
+  (`0.5` job-min/day).
+- **Rounding:** `job-min/day` in the breakdown divides each workflow's
+  summed per-day `runner_minutes` (`64.7` min total across the 8 emitted
+  names, `0.03` -> `0.0`/day for `Bump Stable Package Sources`) by `7`.
+  `runner_minutes` rounds its running total at each job
+  (`scripts/measure.py:65`), `runs_filtered` rounds each run before
+  summing (`64.0`), and `exec_min.total` (`64`) rounds once, at the end.
+
+Collection. Dispatch `.github/workflows/ci-measure.yml` on `tuna-os/ci`
+(report-only when `event=schedule` is set; does not write to
+`ci-measure-data`) strictly **one run at a time**, waiting for each run
+to finish and downloading its `ci-measure` artifact (and recording its
+`run_id` in the `Source` cell) before dispatching the next.
+`ci-measure.yml` uses
+`concurrency: {group: ci-measure, cancel-in-progress: false}`; GitHub
+allows at most one running and one pending run per concurrency group, so
+queueing multiple dispatches back to back cancels earlier pending runs.
+Verify no `ci-measure.yml` run is already running or queued before
+starting, then run the two repo-wide `event=schedule` dispatches
+sequentially without `workflow_path`. **Both are still needed:** the
+before window has not run, and the after window must run again because
+run `52545561197` is partial:
+
+```sh
+set -eu
+
+run_ci_measure() {
+  _tag=$1
+  _since=$2
+  _until=$3
+  _prev_id=$(gh run list -R tuna-os/ci -w ci-measure.yml -L1 --json databaseId -q '.[0].databaseId // empty')
+  gh workflow run ci-measure.yml -R tuna-os/ci -f repos=tunaos-packages \
+    -f "since=$_since" -f "until=$_until" -f max_runs_per_day=0 \
+    -f event=schedule || return 1
+  _run_id=""
+  _attempts=0
+  while [ -z "$_run_id" ] || [ "$_run_id" = "$_prev_id" ]; do
+    _attempts=$((_attempts + 1))
+    if [ "$_attempts" -gt 20 ]; then
+      echo "timed out waiting for ci-measure run for $_tag" >&2
+      return 1
+    fi
+    sleep 3
+    _run_id=$(gh run list -R tuna-os/ci -w ci-measure.yml -L1 --json databaseId -q '.[0].databaseId // empty')
+  done
+  printf '%s: run_id=%s\n' "$_tag" "$_run_id"
+  gh run watch "$_run_id" -R tuna-os/ci --exit-status || return 1
+  mkdir -p "ci-measure-${_tag}"
+  gh run download "$_run_id" -R tuna-os/ci -n ci-measure -D "ci-measure-${_tag}"
+}
+
+# before (pending)
+run_ci_measure repo-before 2026-12-14 2026-12-20
+# after (re-run; 52545561197 was partial)
+run_ci_measure repo-after  2026-12-22 2026-12-28
+```
+
+Matching local verification commands (requires `GH_TOKEN` / read-only
+`gh` login; exit code 2 means partial results):
+
+```sh
+# before (pending)
+python3 scripts/measure.py --org tuna-os --repos tunaos-packages \
+  --since 2026-12-14 --until 2026-12-20 --event schedule --max-runs-per-day 0 \
+  --out tunaos-packages-1359-repo-before.json \
+  --markdown tunaos-packages-1359-repo-before.md
+# after (re-run; 52545561197 was partial)
+python3 scripts/measure.py --org tuna-os --repos tunaos-packages \
+  --since 2026-12-22 --until 2026-12-28 --event schedule --max-runs-per-day 0 \
+  --out tunaos-packages-1359-repo-after.json \
+  --markdown tunaos-packages-1359-repo-after.md
+```
+
+When filling the Before cells and replacing the After lower bounds from
+each run's `ci-measure` artifact (`measure-summary.json`, keys
+`repos.tunaos-packages.runs_filtered`, `repos.tunaos-packages.runner_minutes`,
+and `repos.tunaos-packages.workflow_wait_min`), record
+`runs_filtered.complete`, `runs_sampled`, `runs_fanned_out`,
+`runs_skipped`, `repos.tunaos-packages.truncated_days`, `jobs`,
+`headline.partial`, and any `read_errors` explicitly (rather than
+refusing partial data). Save each run's figures under `data/summaries/`
+before its artifact expires (`retention-days: 90`).
+
 ## Wall-clock sharding candidates (issue #25)
 
 Scan, measure-first gate and per-repo amendment blocks:
@@ -1260,6 +1530,10 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   open follow-ups for `#216`: raw/authenticated logs for the 22 unexplained
   `measured-coverage.yml` step-13 failures, and triage of the 3 `ci-tool-v1-*`
   duplicate groups against the full cache keys.
+- 2026-12-29: [tunaos-packages scheduled workflows](#tunaos-packages-scheduled-workflows-beforeafter-tunaos-packages1359-merged-via-1414)
+  (#220). After window recorded in part; Before pending. Open:
+  `upstream-drift.yml` and `converge.yml` delivered at most 1 scheduled
+  run between them in `2026-12-22..28`, cause not investigated.
 
 ## Phase-0 instrumentation spec
 
