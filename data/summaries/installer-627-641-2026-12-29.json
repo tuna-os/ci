@@ -1,5 +1,5 @@
 {
-  "provenance": "Collected 2026-12-29T03:25-03:32Z from the public GitHub REST API (api.github.com/repos/tuna-os/installer/actions/workflows/{e2e.yml,flatpak.yml}/runs and /actions/runs/{id}/jobs) and enriched 2026-12-29 via scripts/installer-627-641-measure.py with full per-job records for runs 51044554093 and 50924898360 plus PR numbers, head SHAs, git merge-base changed_files, and job_names for all 33 runs in after_641_gating_check_33_prs and the 4 dev push runs. Run lists cover 100% of listed runs from 2026-12-21T16:04:06Z to 2026-12-28T23:40:16Z (200 per workflow); job records cover 61 runs.",
+  "provenance": "Collected 2026-12-29T03:25-03:32Z via documented GitHub REST APIs (workflow runs, run jobs, pulls, commit pulls, compare) and a git clone of tuna-os/installer for 2026-12-21T16:04:06Z..2026-12-28T23:40:16Z (200 listed runs per workflow; /actions/runs/{id}/jobs for 61 runs; inline job records for 51044554093 and 50924898360; git merge-base + diff --no-renames for all 33 runs in after_641_gating_check_33_prs).",
   "generated_at": "2026-12-29T03:35:00Z",
   "repo": "tuna-os/installer",
   "changes": [
@@ -1463,7 +1463,29 @@
             "merge_tree_vs_f0918a797_sha": "adffb9e32703a4081b8192df2edd56b8746126f0",
             "merge_tree_changed_files_count": 42,
             "merge_tree_non_skipped": [],
-            "finding": "Gate defect: Flatpak gate applied (ran on synthetic merge commit refs/pull/642/merge which included f0918a797) and succeeded, yet output build=true and built 5/5 jobs even though all 42 changed files in both 6ce08f91..7da1c728 and f0918a797..merge_tree match frontends/kde/*. Consistent with Flatpak gate's two-dot git diff --no-renames --name-only \"$BASE\" \"$HEAD\" picking up #641's own non-skipped files when pull_request.base.sha preceded f0918a797 (exact job logs require auth)."
+            "finding": "Gate defect: PR #642 opened at 2026-12-21T22:40:26Z before #641 merged at 22:50:58Z, so pull_request.base.sha stayed 6ce08f910c806508dafcb8c7fcce79ac9839dadc. GitHub ran Flatpak gate on synthetic merge commit refs/pull/642/merge (containing f0918a797), where two-dot git diff \"$BASE\" \"$HEAD\" included 6ce08f91...f0918a797 (which per GitHub compare API contains non-skipped paths .github/workflows/e2e.yml, .github/workflows/flatpak.yml, tests/unit/test_flatpak_gate.py, tests/unit/test_tekton_privileged.py) even though all 42 changed files in 6ce08f91..7da1c728 and f0918a797..merge_tree match frontends/kde/*.",
+            "pr_base_sha": "6ce08f910c806508dafcb8c7fcce79ac9839dadc",
+            "compare_base_to_641_files": [
+              ".github/workflows/e2e.yml",
+              ".github/workflows/flatpak.yml",
+              "docs/RELEASE.md",
+              "docs/walkthrough/README.md",
+              "docs/walkthrough/receipt-walkthrough-xfce.json",
+              "docs/walkthrough/xfce/07-eula.png",
+              "docs/walkthrough/xfce/walkthrough-xfce.json",
+              "docs/walkthrough/xfce/walkthrough.gif",
+              "frontends/xfce/docs/screenshots/07-eula.png",
+              "frontends/xfce/docs/screenshots/walkthrough-xfce.json",
+              "frontends/xfce/docs/screenshots/walkthrough.gif",
+              "tests/unit/test_flatpak_gate.py",
+              "tests/unit/test_tekton_privileged.py"
+            ],
+            "compare_base_to_641_non_skipped": [
+              ".github/workflows/e2e.yml",
+              ".github/workflows/flatpak.yml",
+              "tests/unit/test_flatpak_gate.py",
+              "tests/unit/test_tekton_privileged.py"
+            ]
           }
         },
         {
@@ -2508,14 +2530,133 @@
       ]
     }
   },
+  "combined_per_pr": {
+    "note": "e2e.yml and flatpak.yml run concurrently per PR, so per-PR jobs and job-minutes sum while PR wall is bounded by the slower workflow.",
+    "before_cutover_2026_12_21": {
+      "jobs_per_run": 16,
+      "job_min_p50_sum": 34.7,
+      "job_min_range_of_sums": [
+        31.3,
+        36.5
+      ]
+    },
+    "after_cutover": {
+      "jobs_per_run_building": 18,
+      "jobs_per_run_skipped": 14,
+      "job_min_p50_sum_all_sampled": 37.5,
+      "job_min_mean_sum_all_sampled": 36.1,
+      "job_min_p50_sum_building": 37.7,
+      "job_min_range_skipped": [
+        28.9,
+        29.0
+      ]
+    }
+  },
   "collector_script": "scripts/installer-627-641-measure.py",
   "queries": {
     "workflow_runs_api": [
-      "GET https://api.github.com/repos/tuna-os/installer/actions/workflows/e2e.yml/runs?per_page=100&page={1,2}",
-      "GET https://api.github.com/repos/tuna-os/installer/actions/workflows/flatpak.yml/runs?per_page=100&page={1,2}"
+      "GET https://api.github.com/repos/tuna-os/installer/actions/workflows/e2e.yml/runs?created=2026-12-21T16:04:06Z..2026-12-28T23:40:16Z&per_page=100&page={1,2}",
+      "GET https://api.github.com/repos/tuna-os/installer/actions/workflows/flatpak.yml/runs?created=2026-12-21T16:04:06Z..2026-12-28T23:40:16Z&per_page=100&page={1,2}"
     ],
     "run_jobs_api": "GET https://api.github.com/repos/tuna-os/installer/actions/runs/{id}/jobs?per_page=100",
+    "pr_lookup_api": [
+      "GET https://api.github.com/repos/tuna-os/installer/pulls?state=all&per_page=100&page={1,2}",
+      "GET https://api.github.com/repos/tuna-os/installer/commits/{head_sha}/pulls",
+      "GET https://api.github.com/repos/tuna-os/installer/pulls/{pr}"
+    ],
+    "compare_api": "GET https://api.github.com/repos/tuna-os/installer/compare/6ce08f910c806508dafcb8c7fcce79ac9839dadc...f0918a7970245c8bd92b78039223a8c350cf5426",
     "git_gate_verification": "git diff --no-renames --name-only $(git merge-base dev <head_sha>) <head_sha>",
-    "ci_measure_equivalent": "scripts/measure.py --repos installer --days 7 (dispatched via .github/workflows/ci-measure.yml when authenticated)"
+    "ci_measure_equivalent": "scripts/measure.py --repos installer --days 7 (dispatched via .github/workflows/ci-measure.yml when authenticated)",
+    "sampled_run_ids": {
+      "e2e_before": [
+        50845122010,
+        50870901731,
+        50909454738
+      ],
+      "e2e_after": [
+        50911781335,
+        50924898293,
+        50945188379,
+        50963798228,
+        50997851547,
+        51007681260,
+        51027328456,
+        51044554093,
+        51071452119,
+        51097478869,
+        51157696042,
+        51192553171,
+        51220189770,
+        51315474012,
+        51351911744,
+        51934478388,
+        52395756303,
+        52398630197
+      ],
+      "flatpak_before": [
+        50845121890,
+        50873628007,
+        50917423885
+      ],
+      "flatpak_after": [
+        50924898360,
+        50943056909,
+        50962626623,
+        50992349960,
+        51006974834,
+        51018034929,
+        51031732338,
+        51053678162,
+        51083352065,
+        51111851676,
+        51161384699,
+        51194369213,
+        51226020052,
+        51316361909,
+        51620005638,
+        51947462977,
+        52395879435,
+        52401092449
+      ],
+      "flatpak_dev_push": [
+        50957016543,
+        51327672562,
+        51936007815,
+        52403301832
+      ],
+      "flatpak_gating_extra": [
+        50931958142,
+        51027328342,
+        51028111319,
+        51044554314,
+        51048881755,
+        51052630204,
+        51157696008,
+        51260093264,
+        51323733837,
+        51351911676,
+        51833872224,
+        51934478387,
+        52395928940,
+        52410209877,
+        52410244331
+      ]
+    },
+    "detail_run_ids": [
+      50924898360,
+      51044554093
+    ],
+    "field_sources": {
+      "e2e_yml.before_627_list_2026_12_21_1604_to_2200Z": "GET /repos/{repo}/actions/workflows/e2e.yml/runs filtered to pull_request in [WINDOW_START, CUTOVER_E2E)",
+      "e2e_yml.after_627_list_2026_12_21_2201_to_2026_12_28_2340Z": "GET /repos/{repo}/actions/workflows/e2e.yml/runs filtered to pull_request in [CUTOVER_E2E, WINDOW_END]",
+      "flatpak_yml.before_641_list_2026_12_21_1604_to_2249Z": "GET /repos/{repo}/actions/workflows/flatpak.yml/runs filtered to pull_request in [WINDOW_START, CUTOVER_FLATPAK)",
+      "flatpak_yml.after_641_list_2026_12_21_2250_to_2026_12_28_2340Z": "GET /repos/{repo}/actions/workflows/flatpak.yml/runs filtered to pull_request in [CUTOVER_FLATPAK, WINDOW_END]",
+      "job_samples_and_inline_jobs": "GET /repos/{repo}/actions/runs/{id}/jobs?per_page=100 (job_min, max_job_exec_min, wall_*, queue_wait, label_wait_min, inline jobs)",
+      "after_641_gating_check_33_prs.job_names_and_skipped_job_names": "GET /repos/{repo}/actions/runs/{id}/jobs?per_page=100 (partitioned by conclusion != 'skipped' vs == 'skipped')",
+      "after_641_gating_check_33_prs.pr": "workflow_run.pull_requests[0].number, or GET /repos/{repo}/pulls?state=all / GET /repos/{repo}/commits/{head_sha}/pulls",
+      "after_641_gating_check_33_prs.merge_base_and_changed_files": "git merge-base dev <head_sha> and git diff --no-renames --name-only <merge_base> <head_sha>",
+      "after_641_gating_check_33_prs.gate_investigation": "GET /repos/{repo}/pulls/{pr} (created_at, base.sha), GET /repos/{repo}/compare/{base_sha}...{cutover_641_commit}, and git merge-tree --write-tree",
+      "combined_per_pr": "Sum of per-workflow sample metrics (e2e_yml + flatpak_yml)"
+    }
   }
 }
