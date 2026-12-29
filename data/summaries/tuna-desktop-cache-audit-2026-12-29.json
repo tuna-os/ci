@@ -1,0 +1,74 @@
+{
+  "provenance": "Post-merge 7-day cache audit and build-failure check for tuna-os/tuna-desktop#2252 (refs #2099, ci#23), collected 2026-12-29T13:35-13:39Z UTC via scripts/cache-audit.py --repo tuna-os/tuna-desktop and public GitHub REST API queries.",
+  "generated_at": "2026-12-29T13:39:14Z",
+  "repo": "tuna-os/tuna-desktop",
+  "issue": "https://github.com/tuna-os/ci/issues/216",
+  "change": {"pr": "https://github.com/tuna-os/tuna-desktop/pull/2252", "tracking_issue": "https://github.com/tuna-os/tuna-desktop/issues/2099", "merged_at": "2026-12-22T07:13:51Z", "merge_commit_sha": "4782d665b30b5def8a7b4e6d2afa0ab39566c84e", "seven_day_cutoff": "2026-12-29T12:00:00Z", "workflows_modified": [".github/workflows/ci.yml", ".github/workflows/fuzz.yml", ".github/workflows/measured-coverage.yml", ".github/workflows/stress.yml", ".github/workflows/visual-capture.yml"]},
+  "cache_audit": {
+    "command": "python3 scripts/cache-audit.py --repo tuna-os/tuna-desktop",
+    "baseline_2026_12_18": {"total_gb": 11.4, "count": 13, "cap_gb": 10},
+    "after_2026_12_29": {
+      "total_bytes": 9611771246,
+      "total_fmt": "9.6GB",
+      "count": 27,
+      "refs": {"refs/heads/main": 9611771246},
+      "rust_cache_count": 7,
+      "rust_cache_bytes": 9297818407,
+      "rust_cache_duplicate_groups": 0,
+      "rust_cache_keys": [
+        {"key": "v0-rust-measured-coverage-ubuntu-26.04-Linux-x64-08f289f8-b42b8270", "bytes": 1874175764},
+        {"key": "v0-rust-ubuntu-24.04-gtk-shell-Linux-x64-08f289f8-277fb389", "bytes": 1490864453},
+        {"key": "v0-rust-rust-stable-ubuntu-24.04-Linux-x64-08f289f8-b42b8270", "bytes": 1372521757},
+        {"key": "v0-rust-rust-stable-ubuntu-24.04-lint-Linux-x64-08f289f8-c97f97f0", "bytes": 1326812827},
+        {"key": "v0-rust-rust-stable-ubuntu-26.04-Linux-x64-08f289f8-b42b8270", "bytes": 1318211173},
+        {"key": "v0-rust-arch-container-v2-1f2effd96bf4473997215f40848f387365d063640f592bb6c5b8e7ad35b380f3-Linux-x64-d2d23f09-b42b8270", "bytes": 1293171471},
+        {"key": "v0-rust-colour-native-ubuntu24-Linux-x64-88c85d06-b42b8270", "bytes": 622060962}
+      ],
+      "duplicate_groups": [
+        {"key": "ci-tool-v1-cargo-audit-0.22.2", "count": 2, "refs": ["refs/heads/main"], "bytes": 15517035, "saving": 7757507},
+        {"key": "ci-tool-v1-cargo-llvm-cov-0.9.1", "count": 2, "refs": ["refs/heads/main"], "bytes": 3312399, "saving": 1655664},
+        {"key": "ci-tool-v1-gtk4-layer-shell", "count": 13, "refs": ["refs/heads/main"], "bytes": 1106711, "saving": 1020919}
+      ],
+      "duplicate_saving_bytes": 10434090,
+      "other_caches": {"ci_tool_count": 18, "ci_tool_bytes": 33287135, "colour_native_apt_bytes": 271059923, "session_restore_gtk_bytes": 9605781}
+    },
+    "stdout": [
+      "## tuna-os/tuna-desktop: 9.6GB in 27 caches",
+      "  ref refs/heads/main: 9.6GB",
+      "  big 1.9GB  v0-rust-measured-coverage-ubuntu-26.04-Linux-x64-08f289f8-b42b8270  (refs/heads/main)",
+      "  big 1.5GB  v0-rust-ubuntu-24.04-gtk-shell-Linux-x64-08f289f8-277fb389  (refs/heads/main)",
+      "  big 1.4GB  v0-rust-rust-stable-ubuntu-24.04-Linux-x64-08f289f8-b42b8270  (refs/heads/main)",
+      "  big 1.3GB  v0-rust-rust-stable-ubuntu-24.04-lint-Linux-x64-08f289f8-c97f97f0  (refs/heads/main)",
+      "  big 1.3GB  v0-rust-rust-stable-ubuntu-26.04-Linux-x64-08f289f8-b42b8270  (refs/heads/main)",
+      "  duplicate groups: 3, dedupe would save 10.4MB",
+      "    save 7.8MB of 15.5MB: ci-tool-v1-cargo-audit-0.22.2 x2 across 1 ref(s)",
+      "    save 1.7MB of 3.3MB: ci-tool-v1-cargo-llvm-cov-0.9.1 x2 across 1 ref(s)",
+      "    save 1.0MB of 1.1MB: ci-tool-v1-gtk4-layer-shell x13 across 1 ref(s)"
+    ]
+  },
+  "build_failures": {
+    "api_query": "GET /repos/tuna-os/tuna-desktop/actions/workflows/{workflow}/runs?created={window}&per_page={1|100}[&status={success|failure|cancelled}]",
+    "windows": {"before": "2026-12-15T07:13:51Z..2026-12-22T07:13:50Z", "after": "2026-12-22T07:13:51Z..2026-12-29T13:36:00Z", "after_uncapped_subwindow": "2026-12-26T00:00:00Z..2026-12-29T13:36:00Z"},
+    "workflows": {
+      "ci.yml": {
+        "before": {"total": 1309, "success": 522, "failure": 497, "cancelled": 287},
+        "after_full_capped": {"total_reported": 2500, "success_reported": 2500, "failure": 796, "cancelled": 909, "note": "total_count caps at 2500; lower-bound total >= 4205, push main=859"},
+        "after_uncapped_2026_12_26_to_29": {"total": 1146, "success": 649, "failure": 205, "cancelled": 287}
+      },
+      "measured-coverage.yml": {
+        "before": {"total": 82, "success": 70, "failure": 2, "cancelled": 10},
+        "after": {"total": 520, "success": 356, "failure": 39, "cancelled": 125, "note": "19 of 21 failures in latest 100 runs clustered 2026-12-26T09:57Z..2026-12-27T04:52Z on main pushes"}
+      },
+      "stress.yml": {
+        "before": {"total": 7, "success": 6, "failure": 1, "run_ids": [49677591585, 49825075700, 50032671880, 50272071410, 50471798334, 50609194545, 50787928125], "failed_run_ids": [50609194545]},
+        "after": {"total": 10, "success": 7, "failure": 3, "run_ids": [51037986456, 51201746836, 51315010789, 51570284363, 51775355803, 51782438316, 51935855827, 52096786910, 52295428886, 52513232968], "failed_run_ids": [51775355803, 52096786910, 52295428886]}
+      },
+      "fuzz.yml": {
+        "before": {"total": 7, "success": 7, "failure": 0, "run_ids": [49672549736, 49820351470, 50026219807, 50269225823, 50470107798, 50607710170, 50783285423]},
+        "after": {"total": 7, "success": 7, "failure": 0, "run_ids": [51033186134, 51394337353, 51633406217, 51820471795, 51975491560, 52141571105, 52383625963]}
+      },
+      "visual-capture.yml": {"before": {"total": 0}, "after": {"total": 0}}
+    },
+    "ci_measure_2026_12_29_cross_check": {"source": "ci-measure-data:summaries/2026-12-29.json", "window": "2026-12-23..2026-12-29 UTC", "runs_sampled": 9553, "jobs": 2994, "conclusion_counts": {"success": 1210, "failure": 73, "skipped": 1691, "cancelled": 20}}
+  }
+}

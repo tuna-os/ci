@@ -1,4 +1,5 @@
-import importlib.util, json, pathlib, unittest
+import importlib.util, json, pathlib, subprocess, unittest, urllib.error, urllib.request
+from unittest import mock
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "cache-audit.py"
 _s = importlib.util.spec_from_file_location("cache_audit", _p)
@@ -61,6 +62,41 @@ class CacheAudit(unittest.TestCase):
         a = ca.normalize_key("node-cache-feat-x", "refs/heads/feat-x")
         b = ca.normalize_key("node-cache-other", "refs/heads/other")
         self.assertEqual(a, b)
+
+    def test_fetch_falls_back_to_rest_when_gh_fails(self):
+        class FakeResp:
+            def __init__(self, body, link=""):
+                self._body = body.encode("utf-8")
+                self.headers = {"Link": link} if link else {}
+
+            def read(self):
+                return self._body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        p1 = FakeResp(
+            json.dumps(PAGE1),
+            '<https://api.github.com/repos/o/r/actions/caches?per_page=100&page=2>; rel="next"',
+        )
+        p2 = FakeResp(json.dumps(PAGE2))
+        err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        with mock.patch.object(ca.subprocess, "run", side_effect=err), \
+                mock.patch.object(ca.urllib.request, "urlopen", side_effect=[p1, p2]) as m:
+            got = ca.fetch("o/r")
+        self.assertEqual(len(got), 6)
+        self.assertEqual(m.call_count, 2)
+
+    def test_fetch_raises_when_both_gh_and_rest_fail(self):
+        gh_err = subprocess.CalledProcessError(4, ["gh"], stderr="not logged in")
+        rest_err = urllib.error.URLError("offline")
+        with mock.patch.object(ca.subprocess, "run", side_effect=gh_err), \
+                mock.patch.object(ca.urllib.request, "urlopen", side_effect=rest_err):
+            with self.assertRaises(subprocess.CalledProcessError):
+                ca.fetch("o/r")
 
 
 if __name__ == "__main__":
