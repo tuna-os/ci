@@ -1161,9 +1161,10 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   8 -> 24 (#173). Baseline recorded; after-measurement pending one
   normal-load day after tuna-os/tunaOS#6245 merges.
 - 2026-12-29: [Installer E2E and Flatpak PRs after #627/#641](#installer-e2e-and-flatpak-prs-after-627641-issue-209)
-  (#209). Stratified 7-day public-API measurement recorded; full
-  `ci-measure.yml` multi-workflow run for `installer` pending operator
-  dispatch.
+  (#209). Stratified 7-day public-API measurement and full un-sampled
+  `ci-measure.yml` multi-workflow run
+  ([52451383970](https://github.com/tuna-os/ci/actions/runs/52451383970),
+  `2026-12-23..2026-12-29 UTC`, `runs_filtered` not collected) recorded.
 
 ## Phase-0 instrumentation spec
 
@@ -1695,7 +1696,7 @@ Changes measured on `tuna-os/installer` `dev`:
 - `2026-12-21T22:01Z` (`b76209ade`, `tuna-os/installer#627`): added `E2E gate` in `.github/workflows/e2e.yml` and set `install` `max-parallel: 6`.
 - `2026-12-21T22:50Z` (`f0918a797`, `tuna-os/installer#641`): added `Flatpak gate` in `.github/workflows/flatpak.yml` (skipping the three GNOME Flatpak builds and `Packaged GNOME host branding` on `pull_request` when all changed files match `^(docs/|frontends/|\.tekton/|[^/]+\.md$)`) and set `e2e.yml` `fail-fast` to `pull_request` only.
 
-**Method and scope.** Without forge credentials (`gh` unauthenticated, 60 req/hr limit), `ci-measure.yml` could not be dispatched and `scripts/measure.py --repos installer --days 7` could not fan out all `installer` workflows (so item 2 remains partial pending an operator CI run; `Refs #209`). Instead, on `2026-12-29T03:25-03:32Z` we collected 100% of listed workflow runs for `e2e.yml` and `flatpak.yml` across `2026-12-21T16:04:06Z..2026-12-28T23:40:16Z` (200 runs each via pages 1–2 of the public GitHub Actions API) plus job-level records (`/actions/runs/{id}/jobs`) for 61 runs: an 18-run sample of non-cancelled `pull_request` runs for each workflow after cutover, 15 additional targeted `flatpak.yml` PR runs (33 distinct post-`#641` PR runs total), 4 `dev` `push` runs of `flatpak.yml`, and 3 + 3 pre-cutover `2026-12-21` PR runs. Reproducible collector/verifier script (documented REST APIs + git clone): [`scripts/installer-627-641-measure.py`](../scripts/installer-627-641-measure.py); saved summary and per-field provenance: [`data/summaries/installer-627-641-2026-12-29.json`](../data/summaries/installer-627-641-2026-12-29.json).
+**Method and scope.** Full un-sampled multi-workflow `installer` numbers (`repos=installer`, `days=7`, `max_runs_per_day=0`) were subsequently collected by `ci-measure.yml` run [`52451383970`](https://github.com/tuna-os/ci/actions/runs/52451383970) (`2026-12-23..2026-12-29 UTC`, `partial: false`; recorded [below](#full-multi-workflow-ci-measure-run-52451383970), noting that `runs_filtered` was not collected because no `workflow_path`/`event` filter was passed and the window starts after the `2026-12-22` surge). For `e2e.yml` and `flatpak.yml` `pull_request` wall time, jobs/run, and `2026-12-21`–`2026-12-22` coverage, on `2026-12-29T03:25-03:32Z` we collected 100% of listed workflow runs for `e2e.yml` and `flatpak.yml` across `2026-12-21T16:04:06Z..2026-12-28T23:40:16Z` (200 runs each via pages 1–2 of the public GitHub Actions API) plus job-level records (`/actions/runs/{id}/jobs`) for 61 runs: an 18-run sample of non-cancelled `pull_request` runs for each workflow after cutover, 15 additional targeted `flatpak.yml` PR runs (33 distinct post-`#641` PR runs total), 4 `dev` `push` runs of `flatpak.yml`, and 3 + 3 pre-cutover `2026-12-21` PR runs. Reproducible collector/verifier script (documented REST APIs + git clone): [`scripts/installer-627-641-measure.py`](../scripts/installer-627-641-measure.py); saved summary and per-field provenance: [`data/summaries/installer-627-641-2026-12-29.json`](../data/summaries/installer-627-641-2026-12-29.json).
 
 ### Before / after (`pull_request` runs)
 
@@ -1770,4 +1771,52 @@ Wall time on busy days remains dominated by GitHub-hosted `ubuntu-24.04` queue w
 - **Three serial queue waits in `e2e.yml`:** all 13 `e2e.yml` jobs require `ubuntu-24.04` (`GitHub Actions`) in three serial stages (`E2E gate` -> 6 frontend jobs -> 6 `install` jobs). On `2026-12-22` (sampled run `51044554093`, all 13 per-job timestamps saved in the summary JSON), `27.6` job-min took `114.8` min wall because `E2E gate` waited `26.7` min (`11:21:25Z`–`11:48:07Z`), frontend jobs waited `43.3–47.8` min (max `47.8` min on `E2E (xfce)`), and `install` jobs waited `31.2–36.4` min (max `36.4` min on `E2E (install gnome)` and `E2E (install pantheon)`). Even skipped `flatpak.yml` PRs on `2026-12-22` waited `10.0` min (`51027328342`) and `45.4` min (`51052630204`) for a `0.2-0.3` min `Flatpak gate` on `ubuntu-24.04`.
 - **Pool constraint:** `ubuntu-24.04-arm` (`Build (production, aarch64)` in `flatpak.yml`) saw much less wait (`0.5` min p50 / `2.5` min p90 / `3.7` min max in the 18-run sample) than `ubuntu-24.04` (`6.8` / `26.9` / `42.0` min). Per [STATUS.md](../STATUS.md), the org's GitHub-hosted pool is capped at 180 concurrent jobs (samples on `2026-12-22` showed ~47 running jobs while 165–270 waited), and `installer` PRs cannot route to the 2-runner self-hosted `tuna-ci-24.04` scale set (trusted-only).
 
-For full un-sampled multi-workflow `installer` numbers across all workflows, an operator can dispatch `.github/workflows/ci-measure.yml` with `repos=installer`, `days=7`, `max_runs_per_day=0`.
+Full un-sampled multi-workflow `installer` numbers across all 30 workflows (`repos=installer`, `days=7`, `max_runs_per_day=0`) are recorded from `.github/workflows/ci-measure.yml` run [`52451383970`](https://github.com/tuna-os/ci/actions/runs/52451383970) below (noting that `runs_filtered` was not collected without `workflow_path`/`event` filters).
+
+### Full multi-workflow `ci-measure` run (`52451383970`)
+
+Source: `ci-measure.yml` run [`52451383970`](https://github.com/tuna-os/ci/actions/runs/52451383970) on `main` (success), artifact [`ci-measure`](https://github.com/tuna-os/ci/actions/runs/52451383970#artifacts) (`measure-summary.json` and `measure-summary.md`, 90-day retention).
+
+- **Run metadata & caveats:** `generated_at` `2026-12-29T09:04:15.345623+00:00`, `window` `2026-12-23..2026-12-29 UTC` (`window_days` `7`), `max_runs_per_day` `0` (no fan-out cap). Completeness: `partial: false`, `partial_reason: null`, `read_errors_count: 0` (`read_errors: []`), `truncated_days: []`. Two scope caveats apply: (1) `2026-12-29` is partial through `09:04:15Z`, and the 7-day window starts after the `2026-12-22` surge covered above; (2) `runs_filtered` is absent because no `workflow_path` or `event` filter was passed, so per-workflow `pull_request`-only wall time, `jobs_per_run`, and `runner_min_per_day` are not emitted here (those stay in the 61-run / 200-run-per-workflow public-API tables above).
+- **`installer` totals:** `runs_sampled` `1,610`, `runs_fanned_out` `1,610`, `runs_skipped` `0`, `jobs` `6,475`, `phantom_excluded` `0`. `queue_wait_min` (`started - created`): `p50` `0.0` / `p90` `1.9` / `max` `47.7` min. `exec_min` (`completed - started`): `p50` `0.4` / `p90` `3.2` / `total` `8,955` runner-min (`8,960.2` summing per-workflow/day 1-decimal `runner_minutes`).
+- **Concurrency (`installer`-only lower bound, `cap` `180`, `interval_min` `60`):** overall `peak` `106`, `intervals_over_cap` `0`, `peak_queued` `943`; `concurrency_by_event.pull_request`: `peak` `105`, `peak_queued` `812`.
+- **`event_wait_min` (`6,475` jobs):** **`pull_request` `3,339` jobs (`p50` `0.0` / `p90` `2.5` min)**, `push` `1,102` (`0.0` / `2.5`), `workflow_dispatch` `1,062` (`0.0` / `1.2`), `workflow_run` `909` (`0.0` / `0.4`), `schedule` `63` (`0.0` / `0.1`).
+- **`label_wait_min`:** `ubuntu-24.04` `5,935` jobs (`p50` `0.0` / `p90` `2.0` min), `ubuntu-24.04-arm` `230` (`0.1` / `1.4`), `(none)` `186` (`0.0` / `0.0`), `ubuntu-latest` `85` (`0.1` / `0.5`), `ubuntu-slim` `36` (`0.1` / `1.5`), `tuna-iso-gpu` `3` (`0.1` / `47.7`).
+- **`fork_wait_min`:** `internal` `6,475` jobs (`p50` `0.0` / `p90` `1.9` min; `0` fork jobs).
+- **`runner_group_wait_min`:** `GitHub Actions` `5,044` jobs (`p50` `0.1` / `p90` `2.6` min), `(none)` `1,428` (`0.0` / `0.0`), `tuna-desktop-karnataka` `3` (`0.1` / `47.7`).
+- **`conclusion_counts` (`6,475` jobs):** `success` `4,979`, `skipped` `1,332`, `cancelled` `107`, `failure` `57`.
+
+Across all 30 workflows (`workflow_wait_min` and summed `runner_minutes` over `2026-12-23..2026-12-29 UTC`), **`End to end`** (`1,112` jobs, wait `p50` `0.1` / `p90` `3.2` min, `2,537.0` runner-min) is the largest consumer (`28.3%` of `8,960.2`), while **`Flatpak`** (`432` jobs, wait `p50` `0.1` / `p90` `1.6` min, `656.4` runner-min) ranks fourth behind `Release` and `Flatpak (frontends)`:
+
+| Workflow | Jobs | Wait p50 (min) | Wait p90 (min) | Runner-min (7d sum) |
+|---|---:|---:|---:|---:|
+| **End to end** | 1112 | 0.1 | 3.2 | 2537.0 |
+| Release | 1056 | 0.0 | 1.2 | 1749.0 |
+| Flatpak (frontends) | 907 | 0.0 | 0.2 | 1151.0 |
+| **Flatpak** | 432 | 0.1 | 1.6 | 656.4 |
+| Promote dev → prod | 861 | 0.0 | 0.2 | 562.7 |
+| Python Tests | 466 | 0.0 | 2.1 | 500.5 |
+| Recipe compliance | 637 | 0.0 | 4.0 | 431.2 |
+| Go Tests | 91 | 0.0 | 2.2 | 246.2 |
+| Screenshots (cosmic) | 46 | 0.1 | 3.0 | 240.5 |
+| Screenshots (kde) | 26 | 0.1 | 4.2 | 190.1 |
+| Browser walkthrough | 84 | 0.1 | 4.4 | 154.7 |
+| Cargo Tests (cosmic) | 44 | 0.2 | 3.7 | 134.9 |
+| CI (niri backend) | 66 | 0.0 | 5.3 | 46.9 |
+| SBOM | 138 | 0.0 | 1.5 | 44.0 |
+| Screenshots (gnome) | 36 | 0.1 | 4.1 | 41.2 |
+| COSMIC wasm build | 29 | 0.1 | 1.9 | 40.8 |
+| CI setup tax | 2 | 0.1 | 0.1 | 33.0 |
+| Screenshots (niri) | 28 | 0.4 | 3.3 | 29.2 |
+| Walkthrough | 95 | 0.1 | 1.0 | 26.3 |
+| Validate Flatpak Manifests | 22 | 0.0 | 1.8 | 25.7 |
+| Screenshots (pantheon) | 22 | 0.5 | 7.2 | 24.3 |
+| Screenshots (xfce) | 22 | 0.3 | 4.6 | 21.9 |
+| cargo-sources (cosmic) | 91 | 0.0 | 2.0 | 17.6 |
+| KDE wasm build | 6 | 0.0 | 5.0 | 14.3 |
+| CI Tests | 10 | 0.0 | 0.0 | 14.2 |
+| actions-security | 70 | 0.1 | 0.7 | 9.1 |
+| Screenshots (niri, GPU) | 3 | 0.1 | 47.7 | 6.6 |
+| Workflow lint | 31 | 0.0 | 0.1 | 5.7 |
+| Drop bot review requests | 36 | 0.1 | 2.9 | 3.5 |
+| Published freshness | 6 | 0.0 | 0.1 | 1.7 |
