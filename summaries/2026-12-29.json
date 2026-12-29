@@ -1,0 +1,3962 @@
+{
+  "generated_at": "2026-12-29T03:05:32.493814+00:00",
+  "org": "tuna-os",
+  "window_days": 7,
+  "window": "2026-12-23..2026-12-29 UTC",
+  "max_runs_per_day": 40,
+  "note": "window 2026-12-23..2026-12-29 UTC; job fan-out cap: 40 runs/day/repo; wait=started-created, exec=completed-started, minutes",
+  "headline": {
+    "partial": false,
+    "partial_reason": null,
+    "read_errors_count": 0,
+    "read_errors": [],
+    "concurrency": {
+      "peak": 101,
+      "peak_queued": 1140
+    },
+    "concurrency_by_event": {
+      "pull_request": {
+        "peak": 85,
+        "peak_queued": 854
+      }
+    },
+    "repos": {
+      "tunaOS": {
+        "pull_request": {
+          "jobs": 1607,
+          "p50": 0.0,
+          "p90": 0.2
+        }
+      },
+      "tuna-desktop": {
+        "pull_request": {
+          "jobs": 1361,
+          "p50": 0.0,
+          "p90": 0.2
+        }
+      },
+      "tunaos-packages": {
+        "pull_request": {
+          "jobs": 876,
+          "p50": 0.1,
+          "p90": 0.2
+        }
+      },
+      "tuna-mail": {
+        "pull_request": {
+          "jobs": 119,
+          "p50": 0.1,
+          "p90": 1.3
+        }
+      },
+      "escape-hatch": {
+        "pull_request": {
+          "jobs": 1263,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "spindle": {
+        "pull_request": {
+          "jobs": 725,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "gtk-office-suite": {
+        "pull_request": {
+          "jobs": 740,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "ci": {
+        "pull_request": {
+          "jobs": 36,
+          "p50": 0.1,
+          "p90": 0.4
+        }
+      }
+    }
+  },
+  "repos": {
+    "tunaOS": {
+      "runs_sampled": 11186,
+      "runs_fanned_out": 280,
+      "runs_skipped": 10906,
+      "truncated_days": [],
+      "jobs": 1763,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.0,
+        "p90": 0.2,
+        "max": 22.6
+      },
+      "exec_min": {
+        "p50": 0.0,
+        "p90": 8.1,
+        "total": 4630
+      },
+      "runner_minutes": {
+        "Re-run startup failures": {
+          "2026-12-23": 0.5,
+          "2026-12-26": 0.3
+        },
+        "Re-run infra failures": {
+          "2026-12-23": 0.0,
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.0,
+          "2026-12-26": 0.0,
+          "2026-12-28": 0.0,
+          "2026-12-29": 0.0
+        },
+        "Renovate gated automerge": {
+          "2026-12-23": 0.0,
+          "2026-12-24": 0.1,
+          "2026-12-25": 0.0,
+          "2026-12-26": 0.0,
+          "2026-12-29": 0.0
+        },
+        "Ratchet": {
+          "2026-12-23": 0.5,
+          "2026-12-24": 0.7,
+          "2026-12-25": 0.6,
+          "2026-12-26": 0.4,
+          "2026-12-28": 0.5,
+          "2026-12-29": 0.6
+        },
+        "gnome-setup series": {
+          "2026-12-23": 0.1,
+          "2026-12-24": 0.1,
+          "2026-12-28": 0.0
+        },
+        "Lint and Check": {
+          "2026-12-23": 1.1,
+          "2026-12-24": 1.2,
+          "2026-12-28": 1.4
+        },
+        "actions-security": {
+          "2026-12-23": 0.5,
+          "2026-12-24": 0.9,
+          "2026-12-25": 0.4,
+          "2026-12-26": 0.0,
+          "2026-12-28": 1.2,
+          "2026-12-29": 0.0
+        },
+        "Test": {
+          "2026-12-23": 19.0,
+          "2026-12-24": 17.2,
+          "2026-12-25": 0.0,
+          "2026-12-28": 18.4
+        },
+        "Issue intake check": {
+          "2026-12-23": 0.0,
+          "2026-12-24": 0.2,
+          "2026-12-27": 0.2,
+          "2026-12-28": 0.2,
+          "2026-12-29": 0.1
+        },
+        "Scheduled failure alert": {
+          "2026-12-23": 0.0,
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.0,
+          "2026-12-26": 0.1,
+          "2026-12-27": 0.1,
+          "2026-12-28": 0.3,
+          "2026-12-29": 0.0
+        },
+        "Running Copilot Code Review": {
+          "2026-12-23": 2.6
+        },
+        "Just Fix": {
+          "2026-12-23": 0.3,
+          "2026-12-24": 0.6,
+          "2026-12-25": 1.2,
+          "2026-12-26": 0.2,
+          "2026-12-28": 0.7,
+          "2026-12-29": 1.3
+        },
+        "Tuna PR images": {
+          "2026-12-23": 158.4,
+          "2026-12-24": 235.8,
+          "2026-12-25": 607.2,
+          "2026-12-26": 367.9,
+          "2026-12-29": 370.6
+        },
+        "PR Reminders": {
+          "2026-12-23": 0.1,
+          "2026-12-29": 0.2
+        },
+        "PR": {
+          "2026-12-23": 19.1,
+          "2026-12-24": 79.0,
+          "2026-12-25": 57.4,
+          "2026-12-26": 56.0,
+          "2026-12-28": 62.4,
+          "2026-12-29": 106.8
+        },
+        "NVIDIA Inheritance Sync": {
+          "2026-12-24": 0.4,
+          "2026-12-25": 0.1,
+          "2026-12-26": 0.1
+        },
+        "Image installer": {
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.0,
+          "2026-12-28": 10.0,
+          "2026-12-29": 0.0
+        },
+        "Build Icefish": {
+          "2026-12-24": 931.5,
+          "2026-12-25": 310.6,
+          "2026-12-26": 60.5
+        },
+        "Build Snapper": {
+          "2026-12-24": 351.2,
+          "2026-12-26": 152.2,
+          "2026-12-28": 104.6,
+          "2026-12-29": 214.0
+        },
+        "Matrix Status": {
+          "2026-12-24": 0.3,
+          "2026-12-25": 0.4,
+          "2026-12-26": 0.3
+        },
+        "Live ISOs (Tacklebox)": {
+          "2026-12-25": 14.3
+        },
+        "Check download checksums": {
+          "2026-12-25": 0.4,
+          "2026-12-26": 0.4
+        },
+        "Validate Renovate Config": {
+          "2026-12-25": 0.6
+        },
+        "Aurora trial": {
+          "2026-12-26": 14.3
+        },
+        "Aurora trial (families)": {
+          "2026-12-26": 42.3
+        },
+        "LUKS E2E": {
+          "2026-12-26": 42.2
+        },
+        "Guppy Pantheon overlay probe": {
+          "2026-12-26": 38.9
+        },
+        "Weekly QCOW2 Boot Screenshots": {
+          "2026-12-27": 138.8
+        },
+        "Add Help Wanted": {
+          "2026-12-27": 0.0
+        },
+        "Attest SBOMs": {
+          "2026-12-28": 1.2
+        },
+        "Update README build status": {
+          "2026-12-28": 4.7
+        },
+        "Drop bot review requests": {
+          "2026-12-29": 0.2
+        }
+      },
+      "workflow_wait_min": {
+        "Add Help Wanted": {
+          "jobs": 14,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Attest SBOMs": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.4
+        },
+        "Aurora trial": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Aurora trial (families)": {
+          "jobs": 4,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Build Icefish": {
+          "jobs": 58,
+          "p50": 0.0,
+          "p90": 0.4
+        },
+        "Build Snapper": {
+          "jobs": 34,
+          "p50": 0.1,
+          "p90": 0.5
+        },
+        "Check download checksums": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Drop bot review requests": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Guppy Pantheon overlay probe": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Image installer": {
+          "jobs": 13,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Issue intake check": {
+          "jobs": 5,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Just Fix": {
+          "jobs": 21,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "LUKS E2E": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.4
+        },
+        "Lint and Check": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 4.8
+        },
+        "Live ISOs (Tacklebox)": {
+          "jobs": 1,
+          "p50": 0.5,
+          "p90": 0.5
+        },
+        "Matrix Status": {
+          "jobs": 7,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "NVIDIA Inheritance Sync": {
+          "jobs": 6,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "PR": {
+          "jobs": 207,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "PR Reminders": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 14.9
+        },
+        "Ratchet": {
+          "jobs": 26,
+          "p50": 0.0,
+          "p90": 0.4
+        },
+        "Re-run infra failures": {
+          "jobs": 15,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Re-run startup failures": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 8.1
+        },
+        "Renovate gated automerge": {
+          "jobs": 23,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Running Copilot Code Review": {
+          "jobs": 1,
+          "p50": 9.8,
+          "p90": 9.8
+        },
+        "Scheduled failure alert": {
+          "jobs": 19,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Test": {
+          "jobs": 22,
+          "p50": 0.1,
+          "p90": 4.8
+        },
+        "Tuna PR images": {
+          "jobs": 1214,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Update README build status": {
+          "jobs": 1,
+          "p50": 0.2,
+          "p90": 0.2
+        },
+        "Validate Renovate Config": {
+          "jobs": 1,
+          "p50": 0.2,
+          "p90": 0.2
+        },
+        "Weekly QCOW2 Boot Screenshots": {
+          "jobs": 17,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "actions-security": {
+          "jobs": 29,
+          "p50": 0.0,
+          "p90": 0.2
+        },
+        "gnome-setup series": {
+          "jobs": 5,
+          "p50": 0.1,
+          "p90": 5.0
+        }
+      },
+      "event_wait_min": {
+        "dynamic": {
+          "jobs": 1,
+          "p50": 9.8,
+          "p90": 9.8
+        },
+        "issues": {
+          "jobs": 19,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "merge_group": {
+          "jobs": 35,
+          "p50": 0.1,
+          "p90": 5.2
+        },
+        "pull_request": {
+          "jobs": 1607,
+          "p50": 0.0,
+          "p90": 0.2
+        },
+        "push": {
+          "jobs": 22,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "schedule": {
+          "jobs": 20,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "workflow_dispatch": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.4
+        },
+        "workflow_run": {
+          "jobs": 57,
+          "p50": 0.0,
+          "p90": 0.0
+        }
+      },
+      "label_wait_min": {
+        "(none)": {
+          "jobs": 459,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=51470214181/runner=gpu": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=51695623276/runner=gpu": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=51695886511/runner=gpu": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=51873949476/runner=gpu": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=52412177339/runner=kvm-amd64": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=52412177339/runner=small-amd64": {
+          "jobs": 1,
+          "p50": 0.5,
+          "p90": 0.5
+        },
+        "runs-on=52428746643/runner=gpu": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=52432962803/runner=gpu": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "tuna-iso-gpu": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "ubuntu-24.04": {
+          "jobs": 121,
+          "p50": 0.0,
+          "p90": 0.4
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 9,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ubuntu-26.04": {
+          "jobs": 30,
+          "p50": 0.1,
+          "p90": 0.5
+        },
+        "ubuntu-latest": {
+          "jobs": 940,
+          "p50": 0.0,
+          "p90": 0.2
+        },
+        "ubuntu-slim": {
+          "jobs": 192,
+          "p50": 0.0,
+          "p90": 1.1
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 1763,
+          "p50": 0.0,
+          "p90": 0.2
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 1173,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Default": {
+          "jobs": 1,
+          "p50": 0.5,
+          "p90": 0.5
+        },
+        "GitHub Actions": {
+          "jobs": 589,
+          "p50": 0.1,
+          "p90": 1.4
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 30,
+        "failure": 17,
+        "skipped": 1165,
+        "success": 551
+      }
+    },
+    "tuna-desktop": {
+      "runs_sampled": 9553,
+      "runs_fanned_out": 280,
+      "runs_skipped": 9273,
+      "truncated_days": [],
+      "jobs": 2994,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.0,
+        "p90": 0.1,
+        "max": 21.6
+      },
+      "exec_min": {
+        "p50": 0.0,
+        "p90": 9.4,
+        "total": 7410
+      },
+      "runner_minutes": {
+        "maintained-media": {
+          "2026-12-23": 0.6,
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.8,
+          "2026-12-26": 0.7,
+          "2026-12-27": 0.6,
+          "2026-12-28": 0.0,
+          "2026-12-29": 0.0
+        },
+        "ci": {
+          "2026-12-23": 781.0,
+          "2026-12-24": 1050.3,
+          "2026-12-25": 1856.7,
+          "2026-12-26": 1570.2,
+          "2026-12-27": 830.3,
+          "2026-12-28": 435.4,
+          "2026-12-29": 413.1
+        },
+        "actions-security": {
+          "2026-12-23": 1.7,
+          "2026-12-24": 3.2,
+          "2026-12-25": 2.3,
+          "2026-12-26": 9.1,
+          "2026-12-27": 5.5,
+          "2026-12-28": 9.7,
+          "2026-12-29": 9.5
+        },
+        "Ratchet": {
+          "2026-12-23": 0.4,
+          "2026-12-24": 1.0,
+          "2026-12-25": 0.7,
+          "2026-12-26": 0.3,
+          "2026-12-27": 0.9,
+          "2026-12-28": 0.8,
+          "2026-12-29": 0.9
+        },
+        "Measured test coverage": {
+          "2026-12-23": 8.7,
+          "2026-12-24": 22.7,
+          "2026-12-25": 21.1,
+          "2026-12-27": 33.6,
+          "2026-12-28": 26.9
+        },
+        "pages": {
+          "2026-12-24": 8.5,
+          "2026-12-25": 5.8,
+          "2026-12-26": 1.6,
+          "2026-12-27": 8.2,
+          "2026-12-28": 7.6,
+          "2026-12-29": 8.3
+        },
+        "gnome-orca-reference": {
+          "2026-12-24": 9.9,
+          "2026-12-26": 6.6
+        },
+        "Cleanup closed PR queues": {
+          "2026-12-25": 0.2,
+          "2026-12-27": 0.4
+        },
+        "Runa": {
+          "2026-12-25": 41.3,
+          "2026-12-28": 16.5,
+          "2026-12-29": 7.9
+        },
+        "Runa on a GPU": {
+          "2026-12-25": 36.5,
+          "2026-12-26": 63.8
+        },
+        "Rerun failed CI once": {
+          "2026-12-26": 0.4,
+          "2026-12-27": 0.8
+        },
+        "Runa in a VM": {
+          "2026-12-26": 39.2
+        },
+        "control decoder fuzz": {
+          "2026-12-27": 45.7
+        },
+        "beta release": {
+          "2026-12-27": 1.2
+        }
+      },
+      "workflow_wait_min": {
+        "Cleanup closed PR queues": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Measured test coverage": {
+          "jobs": 9,
+          "p50": 0.3,
+          "p90": 0.4
+        },
+        "Ratchet": {
+          "jobs": 24,
+          "p50": 0.1,
+          "p90": 0.7
+        },
+        "Rerun failed CI once": {
+          "jobs": 7,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Runa": {
+          "jobs": 4,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Runa in a VM": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Runa on a GPU": {
+          "jobs": 9,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "actions-security": {
+          "jobs": 132,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "beta release": {
+          "jobs": 3,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "ci": {
+          "jobs": 2738,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "control decoder fuzz": {
+          "jobs": 4,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "gnome-orca-reference": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "maintained-media": {
+          "jobs": 12,
+          "p50": 0.1,
+          "p90": 0.9
+        },
+        "pages": {
+          "jobs": 44,
+          "p50": 0.1,
+          "p90": 0.1
+        }
+      },
+      "event_wait_min": {
+        "merge_group": {
+          "jobs": 989,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "pull_request": {
+          "jobs": 1361,
+          "p50": 0.0,
+          "p90": 0.2
+        },
+        "push": {
+          "jobs": 398,
+          "p50": 0.0,
+          "p90": 0.3
+        },
+        "schedule": {
+          "jobs": 17,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "workflow_dispatch": {
+          "jobs": 217,
+          "p50": 0.1,
+          "p90": 8.8
+        },
+        "workflow_run": {
+          "jobs": 12,
+          "p50": 0.1,
+          "p90": 0.9
+        }
+      },
+      "label_wait_min": {
+        "(none)": {
+          "jobs": 438,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "tuna-ci-24.04": {
+          "jobs": 60,
+          "p50": 0.1,
+          "p90": 1.3
+        },
+        "tuna-iso-gpu": {
+          "jobs": 4,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "ubuntu-24.04": {
+          "jobs": 1351,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "ubuntu-26.04": {
+          "jobs": 718,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "ubuntu-latest": {
+          "jobs": 350,
+          "p50": 0.0,
+          "p90": 0.3
+        },
+        "ubuntu-slim": {
+          "jobs": 73,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 2994,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 1702,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "GitHub Actions": {
+          "jobs": 1243,
+          "p50": 0.1,
+          "p90": 1.4
+        },
+        "tuna-desktop-karnataka": {
+          "jobs": 49,
+          "p50": 0.4,
+          "p90": 1.3
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 20,
+        "failure": 73,
+        "skipped": 1691,
+        "success": 1210
+      }
+    },
+    "tunaos-packages": {
+      "runs_sampled": 1255,
+      "runs_fanned_out": 252,
+      "runs_skipped": 1003,
+      "truncated_days": [],
+      "jobs": 1415,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.1,
+        "p90": 0.3,
+        "max": 5.8
+      },
+      "exec_min": {
+        "p50": 0.9,
+        "p90": 11.8,
+        "total": 11679
+      },
+      "runner_minutes": {
+        "Drop bot review requests": {
+          "2026-12-23": 0.4,
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.3,
+          "2026-12-26": 0.2,
+          "2026-12-27": 0.1,
+          "2026-12-28": 0.2,
+          "2026-12-29": 0.1
+        },
+        "Package Factory pull_request": {
+          "2026-12-23": 834.6,
+          "2026-12-24": 3662.1,
+          "2026-12-25": 183.6,
+          "2026-12-26": 38.6,
+          "2026-12-27": 467.0,
+          "2026-12-28": 211.3,
+          "2026-12-29": 23.6
+        },
+        "Lint": {
+          "2026-12-23": 64.5,
+          "2026-12-24": 41.5,
+          "2026-12-25": 61.1,
+          "2026-12-26": 63.4,
+          "2026-12-27": 52.6,
+          "2026-12-28": 46.6,
+          "2026-12-29": 24.2
+        },
+        "actions-security": {
+          "2026-12-23": 3.0,
+          "2026-12-24": 0.8,
+          "2026-12-25": 2.5,
+          "2026-12-26": 1.3,
+          "2026-12-27": 0.8,
+          "2026-12-28": 0.7,
+          "2026-12-29": 0.0
+        },
+        "Workflow lint": {
+          "2026-12-23": 0.6,
+          "2026-12-26": 0.4
+        },
+        "Validate Package Factory": {
+          "2026-12-23": 1.9,
+          "2026-12-24": 2.7,
+          "2026-12-25": 0.9,
+          "2026-12-26": 2.6,
+          "2026-12-27": 2.0,
+          "2026-12-28": 1.5
+        },
+        "Package Factory push": {
+          "2026-12-23": 185.8,
+          "2026-12-24": 1551.4,
+          "2026-12-25": 356.2,
+          "2026-12-26": 180.2,
+          "2026-12-27": 176.1,
+          "2026-12-28": 123.6,
+          "2026-12-29": 0.1
+        },
+        "Publish Tideforge RPMs": {
+          "2026-12-23": 25.8
+        },
+        "Seed Tideforge source cache": {
+          "2026-12-23": 0.5,
+          "2026-12-28": 0.5
+        },
+        "Generate Factory Catalog": {
+          "2026-12-23": 0.4,
+          "2026-12-27": 1.7,
+          "2026-12-28": 0.4
+        },
+        "Publish build-chain RPMs": {
+          "2026-12-25": 68.2,
+          "2026-12-24": 153.9,
+          "2026-12-28": 20.4
+        },
+        "Deploy Cloudflare Worker": {
+          "2026-12-24": 0.2
+        },
+        "Pages": {
+          "2026-12-24": 3.4,
+          "2026-12-25": 1.3,
+          "2026-12-27": 0.9,
+          "2026-12-28": 0.7
+        },
+        "Copy nvidia-driver-selinux for EL10": {
+          "2026-12-24": 0.3,
+          "2026-12-25": 0.3
+        },
+        "Package Factory workflow_dispatch": {
+          "2026-12-24": 166.5,
+          "2026-12-27": 1344.8,
+          "2026-12-28": 702.2,
+          "2026-12-29": 139.0
+        },
+        "Build Mock Runner Image": {
+          "2026-12-24": 2.6
+        },
+        "Validate Hummingbird desktop catalog": {
+          "2026-12-24": 0.1
+        },
+        "Hummingbird installability": {
+          "2026-12-24": 8.4,
+          "2026-12-25": 9.6,
+          "2026-12-27": 3.1,
+          "2026-12-28": 3.3
+        },
+        "Desktop Parity Gate": {
+          "2026-12-24": 0.5,
+          "2026-12-25": 0.4,
+          "2026-12-27": 0.6,
+          "2026-12-28": 0.5
+        },
+        "Wolfi repository publish": {
+          "2026-12-25": 1.4
+        },
+        "Wolfi recipes": {
+          "2026-12-25": 16.5
+        },
+        "Copy nvidia-driver-selinux for EL10 and Fedora 44": {
+          "2026-12-26": 2.3,
+          "2026-12-27": 1.6,
+          "2026-12-28": 0.9
+        },
+        "Factory Status": {
+          "2026-12-27": 0.7
+        },
+        "Tideforge portable payload experiment": {
+          "2026-12-28": 381.9,
+          "2026-12-29": 216.8
+        },
+        "Reproducibility Verifier": {
+          "2026-12-28": 25.6
+        },
+        "Bump Stable Package Sources": {
+          "2026-12-28": 0.2
+        }
+      },
+      "workflow_wait_min": {
+        "Build Mock Runner Image": {
+          "jobs": 2,
+          "p50": 1.3,
+          "p90": 1.5
+        },
+        "Bump Stable Package Sources": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Copy nvidia-driver-selinux for EL10": {
+          "jobs": 5,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Copy nvidia-driver-selinux for EL10 and Fedora 44": {
+          "jobs": 26,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Deploy Cloudflare Worker": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Desktop Parity Gate": {
+          "jobs": 7,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Drop bot review requests": {
+          "jobs": 14,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Factory Status": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Generate Factory Catalog": {
+          "jobs": 6,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Hummingbird installability": {
+          "jobs": 24,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Lint": {
+          "jobs": 174,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Package Factory pull_request": {
+          "jobs": 370,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Package Factory push": {
+          "jobs": 280,
+          "p50": 0.1,
+          "p90": 3.4
+        },
+        "Package Factory workflow_dispatch": {
+          "jobs": 38,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "Pages": {
+          "jobs": 17,
+          "p50": 0.1,
+          "p90": 1.0
+        },
+        "Publish Tideforge RPMs": {
+          "jobs": 9,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Publish build-chain RPMs": {
+          "jobs": 23,
+          "p50": 0.1,
+          "p90": 0.4
+        },
+        "Reproducibility Verifier": {
+          "jobs": 9,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Seed Tideforge source cache": {
+          "jobs": 2,
+          "p50": 0.2,
+          "p90": 0.4
+        },
+        "Tideforge portable payload experiment": {
+          "jobs": 280,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Validate Hummingbird desktop catalog": {
+          "jobs": 1,
+          "p50": 0.9,
+          "p90": 0.9
+        },
+        "Validate Package Factory": {
+          "jobs": 40,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Wolfi recipes": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Wolfi repository publish": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Workflow lint": {
+          "jobs": 5,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "actions-security": {
+          "jobs": 77,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "event_wait_min": {
+        "pull_request": {
+          "jobs": 876,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "push": {
+          "jobs": 406,
+          "p50": 0.1,
+          "p90": 2.2
+        },
+        "schedule": {
+          "jobs": 49,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "workflow_dispatch": {
+          "jobs": 84,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "label_wait_min": {
+        "(none)": {
+          "jobs": 216,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "runs-on=51841482983/runner=chain-amd64": {
+          "jobs": 6,
+          "p50": 0.3,
+          "p90": 0.4
+        },
+        "runs-on=52396353363/runner=chain-amd64": {
+          "jobs": 9,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=52396353363/runner=chain-arm64": {
+          "jobs": 9,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=52397837625/runner=chain-arm64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "ubuntu-24.04": {
+          "jobs": 194,
+          "p50": 0.1,
+          "p90": 2.4
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 181,
+          "p50": 0.1,
+          "p90": 2.2
+        },
+        "ubuntu-26.04": {
+          "jobs": 396,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "ubuntu-26.04-arm": {
+          "jobs": 1,
+          "p50": 1.3,
+          "p90": 1.3
+        },
+        "ubuntu-latest": {
+          "jobs": 325,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "ubuntu-slim": {
+          "jobs": 77,
+          "p50": 0.1,
+          "p90": 0.1
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 1415,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 267,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Default": {
+          "jobs": 25,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "GitHub Actions": {
+          "jobs": 1123,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 32,
+        "failure": 87,
+        "skipped": 267,
+        "success": 1029
+      }
+    },
+    "tuna-mail": {
+      "runs_sampled": 213,
+      "runs_fanned_out": 127,
+      "runs_skipped": 86,
+      "truncated_days": [],
+      "jobs": 196,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.1,
+        "p90": 1.3,
+        "max": 3.2
+      },
+      "exec_min": {
+        "p50": 2.5,
+        "p90": 17.4,
+        "total": 1222
+      },
+      "runner_minutes": {
+        "Quality - Checks": {
+          "2026-12-23": 99.9,
+          "2026-12-24": 61.8,
+          "2026-12-25": 42.0,
+          "2026-12-28": 40.4
+        },
+        "Validate - Workflows": {
+          "2026-12-23": 0.4,
+          "2026-12-24": 0.1,
+          "2026-12-25": 0.2,
+          "2026-12-27": 0.2,
+          "2026-12-28": 0.7
+        },
+        "Tuna Mail - Touchpoints": {
+          "2026-12-23": 1.7,
+          "2026-12-24": 1.1,
+          "2026-12-25": 0.4,
+          "2026-12-27": 0.6,
+          "2026-12-28": 1.7
+        },
+        "Quality - Check Markdown": {
+          "2026-12-23": 9.6,
+          "2026-12-24": 5.9
+        },
+        "Build - Android": {
+          "2026-12-23": 406.7,
+          "2026-12-24": 204.3,
+          "2026-12-25": 120.5,
+          "2026-12-28": 197.5
+        },
+        "CI - Rerun classified failures": {
+          "2026-12-23": 0.2,
+          "2026-12-24": 0.2,
+          "2026-12-25": 0.1,
+          "2026-12-28": 0.0
+        },
+        "Tuna Mail - Unreleased fixes": {
+          "2026-12-24": 0.4,
+          "2026-12-25": 0.4,
+          "2026-12-26": 0.4,
+          "2026-12-27": 0.3,
+          "2026-12-28": 0.7
+        },
+        "Tuna Mail - Automatic release": {
+          "2026-12-24": 0.3,
+          "2026-12-25": 0.2,
+          "2026-12-26": 0.2,
+          "2026-12-27": 0.2,
+          "2026-12-28": 0.3
+        },
+        "Build - Scripts": {
+          "2026-12-25": 0.5
+        },
+        "Report - Workflow minutes": {
+          "2026-12-27": 0.2,
+          "2026-12-28": 9.4
+        },
+        "Report - Actions cache": {
+          "2026-12-27": 0.7
+        },
+        "Security - CodeQL": {
+          "2026-12-28": 10.8
+        },
+        "Tuna Mail - Upstream sync": {
+          "2026-12-28": 0.4
+        }
+      },
+      "workflow_wait_min": {
+        "Build - Android": {
+          "jobs": 80,
+          "p50": 0.1,
+          "p90": 1.8
+        },
+        "Build - Scripts": {
+          "jobs": 2,
+          "p50": 0.6,
+          "p90": 1.6
+        },
+        "CI - Rerun classified failures": {
+          "jobs": 17,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Quality - Check Markdown": {
+          "jobs": 8,
+          "p50": 0.3,
+          "p90": 0.6
+        },
+        "Quality - Checks": {
+          "jobs": 30,
+          "p50": 0.1,
+          "p90": 1.3
+        },
+        "Report - Actions cache": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Report - Workflow minutes": {
+          "jobs": 8,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Security - CodeQL": {
+          "jobs": 4,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Tuna Mail - Automatic release": {
+          "jobs": 5,
+          "p50": 0.2,
+          "p90": 0.7
+        },
+        "Tuna Mail - Touchpoints": {
+          "jobs": 21,
+          "p50": 0.1,
+          "p90": 0.6
+        },
+        "Tuna Mail - Unreleased fixes": {
+          "jobs": 6,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Tuna Mail - Upstream sync": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "Validate - Workflows": {
+          "jobs": 11,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "event_wait_min": {
+        "pull_request": {
+          "jobs": 119,
+          "p50": 0.1,
+          "p90": 1.3
+        },
+        "push": {
+          "jobs": 35,
+          "p50": 0.1,
+          "p90": 2.4
+        },
+        "schedule": {
+          "jobs": 16,
+          "p50": 0.2,
+          "p90": 0.3
+        },
+        "workflow_dispatch": {
+          "jobs": 9,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "workflow_run": {
+          "jobs": 17,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "label_wait_min": {
+        "ubuntu-latest": {
+          "jobs": 196,
+          "p50": 0.1,
+          "p90": 1.3
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 196,
+          "p50": 0.1,
+          "p90": 1.3
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 20,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "GitHub Actions": {
+          "jobs": 176,
+          "p50": 0.1,
+          "p90": 1.3
+        }
+      },
+      "conclusion_counts": {
+        "failure": 5,
+        "skipped": 20,
+        "success": 171
+      }
+    },
+    "escape-hatch": {
+      "runs_sampled": 3408,
+      "runs_fanned_out": 251,
+      "runs_skipped": 3157,
+      "truncated_days": [],
+      "jobs": 1929,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.0,
+        "p90": 0.3,
+        "max": 190.1
+      },
+      "exec_min": {
+        "p50": 0.1,
+        "p90": 10.6,
+        "total": 7379
+      },
+      "runner_minutes": {
+        "actions-security": {
+          "2026-12-23": 1.6,
+          "2026-12-25": 2.4,
+          "2026-12-26": 1.7,
+          "2026-12-27": 0.4,
+          "2026-12-28": 1.3
+        },
+        "CI": {
+          "2026-12-23": 35.2,
+          "2026-12-25": 49.9,
+          "2026-12-26": 35.0,
+          "2026-12-27": 19.8,
+          "2026-12-28": 19.9
+        },
+        "Workflow lint": {
+          "2026-12-23": 1.9,
+          "2026-12-24": 0.9,
+          "2026-12-25": 0.8,
+          "2026-12-26": 0.8,
+          "2026-12-27": 0.3,
+          "2026-12-28": 0.3
+        },
+        "brand": {
+          "2026-12-23": 0.7,
+          "2026-12-25": 0.4,
+          "2026-12-26": 0.6,
+          "2026-12-27": 0.3,
+          "2026-12-28": 0.4
+        },
+        "govulncheck": {
+          "2026-12-23": 4.2,
+          "2026-12-25": 4.8,
+          "2026-12-26": 4.3
+        },
+        "e2e-proof-gate": {
+          "2026-12-23": 51.7,
+          "2026-12-24": 57.6,
+          "2026-12-25": 55.7,
+          "2026-12-26": 34.9,
+          "2026-12-27": 17.4,
+          "2026-12-28": 19.4,
+          "2026-12-29": 0.8
+        },
+        "Screenshots": {
+          "2026-12-23": 0.9,
+          "2026-12-25": 0.6,
+          "2026-12-26": 1.4,
+          "2026-12-27": 2.9,
+          "2026-12-28": 1.5
+        },
+        "media-writer-auto-release": {
+          "2026-12-23": 0.7,
+          "2026-12-25": 0.8,
+          "2026-12-26": 1.2,
+          "2026-12-27": 2.2,
+          "2026-12-28": 1.2,
+          "2026-12-29": 0.0
+        },
+        "Strict runs for new installers": {
+          "2026-12-23": 0.0,
+          "2026-12-27": 0.8
+        },
+        "E2E nightly": {
+          "2026-12-23": 44.4,
+          "2026-12-24": 56.2
+        },
+        "E2E matrix (smoke, script)": {
+          "2026-12-23": 227.8,
+          "2026-12-24": 945.6,
+          "2026-12-25": 461.2,
+          "2026-12-26": 291.5,
+          "2026-12-28": 271.1,
+          "2026-12-29": 35.9
+        },
+        "PR": {
+          "2026-12-23": 28.8,
+          "2026-12-24": 214.1,
+          "2026-12-25": 208.5,
+          "2026-12-26": 83.2,
+          "2026-12-27": 59.1,
+          "2026-12-28": 278.8,
+          "2026-12-29": 230.5
+        },
+        "E2E single cell": {
+          "2026-12-23": 19.2
+        },
+        "E2E (KVM)": {
+          "2026-12-23": 137.7
+        },
+        "Drop bot review requests": {
+          "2026-12-24": 0.3,
+          "2026-12-25": 0.1,
+          "2026-12-26": 0.1,
+          "2026-12-28": 0.1,
+          "2026-12-29": 0.2
+        },
+        "Fork sync watch": {
+          "2026-12-25": 0.3,
+          "2026-12-26": 0.5,
+          "2026-12-27": 0.3,
+          "2026-12-28": 0.4
+        },
+        "media-writer-release": {
+          "2026-12-25": 43.2,
+          "2026-12-26": 131.2,
+          "2026-12-27": 89.2,
+          "2026-12-28": 45.6
+        },
+        "macos-move": {
+          "2026-12-25": 25.8
+        },
+        "Intel bootstrap (build and boot)": {
+          "2026-12-25": 9.2
+        },
+        "Native soak ledger": {
+          "2026-12-27": 0.3
+        },
+        "strict both flounder-sid-gnome": {
+          "2026-12-27": 4.8
+        },
+        "strict both marlin-gnome": {
+          "2026-12-27": 67.8
+        },
+        "strict both yellowfin-kde": {
+          "2026-12-27": 1491.5,
+          "2026-12-28": 0.0
+        },
+        "Catalog snapshot refresh": {
+          "2026-12-27": 0.9
+        },
+        "Selftest": {
+          "2026-12-27": 2.8,
+          "2026-12-28": 3.0
+        },
+        "check": {
+          "2026-12-27": 0.2,
+          "2026-12-28": 0.2
+        },
+        "media-writer-linux": {
+          "2026-12-27": 16.8,
+          "2026-12-28": 35.8
+        },
+        "WinUI preview": {
+          "2026-12-27": 67.7
+        },
+        "CI reaper": {
+          "2026-12-27": 1.7
+        },
+        "E2E Migration Tests": {
+          "2026-12-28": 232.7,
+          "2026-12-29": 983.2
+        },
+        "bootc-migrate Release": {
+          "2026-12-28": 0.2
+        },
+        "bootc-migrate CI": {
+          "2026-12-28": 91.1,
+          "2026-12-29": 0.1
+        }
+      },
+      "workflow_wait_min": {
+        "CI": {
+          "jobs": 83,
+          "p50": 0.1,
+          "p90": 6.0
+        },
+        "CI reaper": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Catalog snapshot refresh": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Drop bot review requests": {
+          "jobs": 9,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "E2E (KVM)": {
+          "jobs": 6,
+          "p50": 1.1,
+          "p90": 5.2
+        },
+        "E2E Migration Tests": {
+          "jobs": 46,
+          "p50": 101.6,
+          "p90": 176.8
+        },
+        "E2E matrix (smoke, script)": {
+          "jobs": 283,
+          "p50": 0.0,
+          "p90": 0.3
+        },
+        "E2E nightly": {
+          "jobs": 8,
+          "p50": 1.4,
+          "p90": 3.6
+        },
+        "E2E single cell": {
+          "jobs": 1,
+          "p50": 3.9,
+          "p90": 3.9
+        },
+        "Fork sync watch": {
+          "jobs": 4,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Intel bootstrap (build and boot)": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Native soak ledger": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "PR": {
+          "jobs": 902,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Screenshots": {
+          "jobs": 30,
+          "p50": 0.1,
+          "p90": 1.6
+        },
+        "Selftest": {
+          "jobs": 6,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Strict runs for new installers": {
+          "jobs": 4,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "WinUI preview": {
+          "jobs": 9,
+          "p50": 0.0,
+          "p90": 0.2
+        },
+        "Workflow lint": {
+          "jobs": 18,
+          "p50": 0.1,
+          "p90": 5.1
+        },
+        "actions-security": {
+          "jobs": 33,
+          "p50": 0.1,
+          "p90": 10.2
+        },
+        "bootc-migrate CI": {
+          "jobs": 8,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "bootc-migrate Release": {
+          "jobs": 3,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "brand": {
+          "jobs": 11,
+          "p50": 0.1,
+          "p90": 5.3
+        },
+        "check": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "e2e-proof-gate": {
+          "jobs": 233,
+          "p50": 0.0,
+          "p90": 7.5
+        },
+        "govulncheck": {
+          "jobs": 18,
+          "p50": 0.1,
+          "p90": 15.0
+        },
+        "macos-move": {
+          "jobs": 8,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "media-writer-auto-release": {
+          "jobs": 24,
+          "p50": 0.1,
+          "p90": 3.1
+        },
+        "media-writer-linux": {
+          "jobs": 12,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "media-writer-release": {
+          "jobs": 117,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "strict both flounder-sid-gnome": {
+          "jobs": 17,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "strict both marlin-gnome": {
+          "jobs": 14,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "strict both yellowfin-kde": {
+          "jobs": 16,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "event_wait_min": {
+        "merge_group": {
+          "jobs": 180,
+          "p50": 0.1,
+          "p90": 10.1
+        },
+        "pull_request": {
+          "jobs": 1263,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "push": {
+          "jobs": 223,
+          "p50": 0.1,
+          "p90": 5.3
+        },
+        "schedule": {
+          "jobs": 19,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "workflow_dispatch": {
+          "jobs": 190,
+          "p50": 0.1,
+          "p90": 127.0
+        },
+        "workflow_run": {
+          "jobs": 54,
+          "p50": 0.1,
+          "p90": 1.9
+        }
+      },
+      "label_wait_min": {
+        "(none)": {
+          "jobs": 442,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "kvm,self-hosted": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "macos-15": {
+          "jobs": 36,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "macos-15-intel": {
+          "jobs": 12,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "macos-26": {
+          "jobs": 4,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "macos-latest": {
+          "jobs": 5,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "tuna-iso-gpu": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "ubuntu-24.04": {
+          "jobs": 232,
+          "p50": 0.0,
+          "p90": 101.6
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 30,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ubuntu-26.04": {
+          "jobs": 63,
+          "p50": 0.1,
+          "p90": 1.3
+        },
+        "ubuntu-26.04-arm": {
+          "jobs": 4,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ubuntu-latest": {
+          "jobs": 768,
+          "p50": 0.1,
+          "p90": 1.6
+        },
+        "ubuntu-slim": {
+          "jobs": 70,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "windows-latest": {
+          "jobs": 261,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 1929,
+          "p50": 0.0,
+          "p90": 0.3
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 813,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "GitHub Actions": {
+          "jobs": 1116,
+          "p50": 0.1,
+          "p90": 4.5
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 28,
+        "failure": 40,
+        "skipped": 809,
+        "success": 1052
+      }
+    },
+    "spindle": {
+      "runs_sampled": 986,
+      "runs_fanned_out": 240,
+      "runs_skipped": 746,
+      "truncated_days": [],
+      "jobs": 1292,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.1,
+        "p90": 0.2,
+        "max": 2.6
+      },
+      "exec_min": {
+        "p50": 0.3,
+        "p90": 8.7,
+        "total": 4172
+      },
+      "runner_minutes": {
+        "Ratchet": {
+          "2026-12-23": 1.1,
+          "2026-12-24": 1.0,
+          "2026-12-25": 1.0,
+          "2026-12-26": 0.8,
+          "2026-12-27": 0.6,
+          "2026-12-28": 0.9
+        },
+        "Performance": {
+          "2026-12-23": 13.3,
+          "2026-12-24": 9.5,
+          "2026-12-25": 10.8,
+          "2026-12-26": 12.5,
+          "2026-12-27": 7.6,
+          "2026-12-28": 15.3
+        },
+        "Matrix compliance": {
+          "2026-12-23": 270.3,
+          "2026-12-24": 402.6,
+          "2026-12-25": 421.3,
+          "2026-12-26": 397.8,
+          "2026-12-27": 237.5,
+          "2026-12-28": 428.8
+        },
+        "Release readiness": {
+          "2026-12-23": 28.8,
+          "2026-12-24": 22.5,
+          "2026-12-25": 19.3,
+          "2026-12-26": 23.6,
+          "2026-12-27": 18.1,
+          "2026-12-28": 23.0
+        },
+        "CI": {
+          "2026-12-23": 263.6,
+          "2026-12-24": 353.3,
+          "2026-12-25": 330.8,
+          "2026-12-26": 333.3,
+          "2026-12-27": 181.3,
+          "2026-12-28": 293.6
+        },
+        "actions-security": {
+          "2026-12-23": 1.6,
+          "2026-12-24": 1.6,
+          "2026-12-25": 1.8,
+          "2026-12-26": 1.9,
+          "2026-12-27": 1.5,
+          "2026-12-28": 1.7
+        },
+        "Hotfix image": {
+          "2026-12-24": 9.6
+        },
+        "ci-lane-times": {
+          "2026-12-24": 2.5,
+          "2026-12-27": 12.6
+        },
+        "Fuzz": {
+          "2026-12-27": 12.5
+        },
+        "Release": {
+          "2026-12-28": 0.1
+        }
+      },
+      "workflow_wait_min": {
+        "CI": {
+          "jobs": 511,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Fuzz": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Hotfix image": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Matrix compliance": {
+          "jobs": 591,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Performance": {
+          "jobs": 27,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Ratchet": {
+          "jobs": 54,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Release": {
+          "jobs": 4,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Release readiness": {
+          "jobs": 26,
+          "p50": 0.0,
+          "p90": 0.3
+        },
+        "actions-security": {
+          "jobs": 60,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ci-lane-times": {
+          "jobs": 16,
+          "p50": 0.0,
+          "p90": 0.3
+        }
+      },
+      "event_wait_min": {
+        "pull_request": {
+          "jobs": 725,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "push": {
+          "jobs": 460,
+          "p50": 0.1,
+          "p90": 0.2
+        },
+        "schedule": {
+          "jobs": 91,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "workflow_dispatch": {
+          "jobs": 16,
+          "p50": 0.0,
+          "p90": 0.3
+        }
+      },
+      "label_wait_min": {
+        "(none)": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "ubuntu-24.04": {
+          "jobs": 653,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ubuntu-latest": {
+          "jobs": 525,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "ubuntu-slim": {
+          "jobs": 110,
+          "p50": 0.1,
+          "p90": 0.1
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 1292,
+          "p50": 0.1,
+          "p90": 0.2
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 222,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "GitHub Actions": {
+          "jobs": 1070,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 13,
+        "failure": 15,
+        "skipped": 218,
+        "success": 1046
+      }
+    },
+    "gtk-office-suite": {
+      "runs_sampled": 5777,
+      "runs_fanned_out": 280,
+      "runs_skipped": 5497,
+      "truncated_days": [],
+      "jobs": 1068,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.0,
+        "p90": 0.1,
+        "max": 2.8
+      },
+      "exec_min": {
+        "p50": 0.3,
+        "p90": 16.6,
+        "total": 5959
+      },
+      "runner_minutes": {
+        "Appearance journey": {
+          "2026-12-23": 127.2,
+          "2026-12-24": 45.0,
+          "2026-12-25": 75.7,
+          "2026-12-26": 105.1,
+          "2026-12-27": 77.4,
+          "2026-12-28": 100.1,
+          "2026-12-29": 76.3
+        },
+        "Screenshots": {
+          "2026-12-23": 29.2
+        },
+        "Ratchet": {
+          "2026-12-23": 0.4,
+          "2026-12-24": 0.6,
+          "2026-12-25": 0.3,
+          "2026-12-26": 0.6,
+          "2026-12-27": 0.6,
+          "2026-12-28": 0.7,
+          "2026-12-29": 0.5
+        },
+        "CI": {
+          "2026-12-23": 123.3,
+          "2026-12-24": 73.3,
+          "2026-12-25": 95.8,
+          "2026-12-26": 106.0,
+          "2026-12-27": 55.1,
+          "2026-12-28": 72.1,
+          "2026-12-29": 36.6
+        },
+        "Render parity": {
+          "2026-12-23": 199.1,
+          "2026-12-24": 156.0,
+          "2026-12-25": 243.5,
+          "2026-12-26": 261.1,
+          "2026-12-27": 172.5,
+          "2026-12-28": 172.4,
+          "2026-12-29": 90.1
+        },
+        "GUI Tests": {
+          "2026-12-23": 59.4,
+          "2026-12-24": 58.2,
+          "2026-12-25": 94.3,
+          "2026-12-26": 102.8,
+          "2026-12-27": 28.8,
+          "2026-12-28": 56.6,
+          "2026-12-29": 18.2
+        },
+        "actions-security": {
+          "2026-12-23": 1.1,
+          "2026-12-25": 0.0,
+          "2026-12-26": 1.9,
+          "2026-12-27": 1.1,
+          "2026-12-28": 1.1
+        },
+        "Render parity (real documents)": {
+          "2026-12-23": 80.9,
+          "2026-12-24": 121.3,
+          "2026-12-25": 63.2,
+          "2026-12-26": 159.8,
+          "2026-12-27": 2.1,
+          "2026-12-28": 6.3,
+          "2026-12-29": 15.7
+        },
+        "Nightly": {
+          "2026-12-23": 50.5,
+          "2026-12-24": 17.9,
+          "2026-12-26": 9.3,
+          "2026-12-29": 8.4
+        },
+        "Feature verification video": {
+          "2026-12-23": 0.0,
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.0,
+          "2026-12-26": 0.0,
+          "2026-12-27": 0.0,
+          "2026-12-28": 0.0,
+          "2026-12-29": 0.0
+        },
+        "collab-apps": {
+          "2026-12-23": 10.4,
+          "2026-12-24": 36.5
+        },
+        "collab-letters-gui": {
+          "2026-12-23": 14.4,
+          "2026-12-24": 7.6,
+          "2026-12-25": 3.9
+        },
+        "Scheduled check report": {
+          "2026-12-23": 0.0,
+          "2026-12-24": 0.0,
+          "2026-12-25": 0.0,
+          "2026-12-26": 0.0,
+          "2026-12-27": 0.0,
+          "2026-12-29": 0.0
+        },
+        "lifafa": {
+          "2026-12-24": 8.9,
+          "2026-12-25": 8.5,
+          "2026-12-27": 34.3,
+          "2026-12-28": 25.9
+        },
+        "Drop bot review requests": {
+          "2026-12-24": 0.2,
+          "2026-12-28": 0.1
+        },
+        "Mandelbrot": {
+          "2026-12-24": 53.8,
+          "2026-12-25": 278.0,
+          "2026-12-26": 191.6,
+          "2026-12-28": 198.7,
+          "2026-12-29": 165.2
+        },
+        "Release gate": {
+          "2026-12-25": 0.6,
+          "2026-12-27": 70.7
+        },
+        "Share to Chat between Flatpaks": {
+          "2026-12-26": 1.9,
+          "2026-12-28": 3.6
+        },
+        "Lifafa release": {
+          "2026-12-27": 2.0
+        },
+        "Overview videos v2.1.146": {
+          "2026-12-27": 24.7
+        },
+        "Release evidence v2.1.146": {
+          "2026-12-27": 45.5
+        },
+        "Lifafa Flatpak": {
+          "2026-12-27": 54.5
+        },
+        "App autorelease": {
+          "2026-12-27": 0.9
+        },
+        "Publish Flatpaks v2.1.146": {
+          "2026-12-27": 1163.9
+        },
+        "Autorelease": {
+          "2026-12-27": 16.4
+        },
+        "Overview videos v2.1.147": {
+          "2026-12-28": 25.2
+        },
+        "Release evidence v2.1.147": {
+          "2026-12-28": 53.2
+        }
+      },
+      "workflow_wait_min": {
+        "App autorelease": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Appearance journey": {
+          "jobs": 26,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Autorelease": {
+          "jobs": 6,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "CI": {
+          "jobs": 175,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Drop bot review requests": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Feature verification video": {
+          "jobs": 32,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "GUI Tests": {
+          "jobs": 40,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Lifafa Flatpak": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Lifafa release": {
+          "jobs": 7,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Mandelbrot": {
+          "jobs": 111,
+          "p50": 0.0,
+          "p90": 0.3
+        },
+        "Nightly": {
+          "jobs": 12,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Overview videos v2.1.146": {
+          "jobs": 3,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Overview videos v2.1.147": {
+          "jobs": 3,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Publish Flatpaks v2.1.146": {
+          "jobs": 29,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Ratchet": {
+          "jobs": 32,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Release evidence v2.1.146": {
+          "jobs": 8,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Release evidence v2.1.147": {
+          "jobs": 7,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Release gate": {
+          "jobs": 12,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Render parity": {
+          "jobs": 324,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Render parity (real documents)": {
+          "jobs": 153,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Scheduled check report": {
+          "jobs": 9,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Screenshots": {
+          "jobs": 2,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "Share to Chat between Flatpaks": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "actions-security": {
+          "jobs": 24,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "collab-apps": {
+          "jobs": 18,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "collab-letters-gui": {
+          "jobs": 4,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "lifafa": {
+          "jobs": 21,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "event_wait_min": {
+        "pull_request": {
+          "jobs": 740,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "push": {
+          "jobs": 208,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "repository_dispatch": {
+          "jobs": 50,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "schedule": {
+          "jobs": 15,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "workflow_dispatch": {
+          "jobs": 46,
+          "p50": 0.0,
+          "p90": 0.3
+        },
+        "workflow_run": {
+          "jobs": 9,
+          "p50": 0.0,
+          "p90": 0.0
+        }
+      },
+      "label_wait_min": {
+        "ubuntu-24.04": {
+          "jobs": 997,
+          "p50": 0.0,
+          "p90": 0.1
+        },
+        "ubuntu-24.04-arm": {
+          "jobs": 7,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ubuntu-26.04": {
+          "jobs": 28,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "ubuntu-latest": {
+          "jobs": 28,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "ubuntu-slim": {
+          "jobs": 8,
+          "p50": 0.1,
+          "p90": 0.1
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 1068,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 180,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "GitHub Actions": {
+          "jobs": 888,
+          "p50": 0.0,
+          "p90": 0.1
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 5,
+        "failure": 23,
+        "skipped": 180,
+        "success": 860
+      }
+    },
+    "ci": {
+      "runs_sampled": 108,
+      "runs_fanned_out": 107,
+      "runs_skipped": 1,
+      "truncated_days": [],
+      "jobs": 122,
+      "phantom_excluded": 0,
+      "queue_wait_min": {
+        "p50": 0.1,
+        "p90": 0.3,
+        "max": 1.6
+      },
+      "exec_min": {
+        "p50": 0.7,
+        "p90": 32.2,
+        "total": 2230
+      },
+      "runner_minutes": {
+        "Repo tests": {
+          "2026-12-23": 2.8,
+          "2026-12-24": 2.4,
+          "2026-12-25": 4.6,
+          "2026-12-26": 1.1,
+          "2026-12-27": 3.7,
+          "2026-12-28": 7.9
+        },
+        "Konflux AWS node": {
+          "2026-12-23": 239.7,
+          "2026-12-24": 422.3,
+          "2026-12-25": 31.2,
+          "2026-12-26": 245.1,
+          "2026-12-27": 89.6,
+          "2026-12-28": 31.1
+        },
+        "Slot budget": {
+          "2026-12-23": 141.2,
+          "2026-12-28": 16.6
+        },
+        "Buzzsaw snapshot": {
+          "2026-12-24": 16.7,
+          "2026-12-28": 30.3
+        },
+        "RunsOn watchdog": {
+          "2026-12-25": 3.6,
+          "2026-12-26": 5.1,
+          "2026-12-27": 3.9,
+          "2026-12-28": 2.8,
+          "2026-12-29": 0.9
+        },
+        "Flatpak builder pull measure": {
+          "2026-12-26": 25.1
+        },
+        "Org settings drift check": {
+          "2026-12-27": 0.3,
+          "2026-12-28": 0.2
+        },
+        "CI measure": {
+          "2026-12-28": 867.0,
+          "2026-12-29": 0.0
+        },
+        "Rerun audit": {
+          "2026-12-28": 26.4
+        },
+        "Konflux PaC check-run measure": {
+          "2026-12-28": 8.6
+        }
+      },
+      "workflow_wait_min": {
+        "Buzzsaw snapshot": {
+          "jobs": 2,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "CI measure": {
+          "jobs": 14,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Flatpak builder pull measure": {
+          "jobs": 15,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Konflux AWS node": {
+          "jobs": 11,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "Konflux PaC check-run measure": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Org settings drift check": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "Repo tests": {
+          "jobs": 55,
+          "p50": 0.1,
+          "p90": 0.4
+        },
+        "Rerun audit": {
+          "jobs": 1,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "RunsOn watchdog": {
+          "jobs": 17,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "Slot budget": {
+          "jobs": 3,
+          "p50": 0.1,
+          "p90": 1.5
+        }
+      },
+      "event_wait_min": {
+        "pull_request": {
+          "jobs": 36,
+          "p50": 0.1,
+          "p90": 0.4
+        },
+        "push": {
+          "jobs": 19,
+          "p50": 0.1,
+          "p90": 0.1
+        },
+        "schedule": {
+          "jobs": 19,
+          "p50": 0.1,
+          "p90": 0.3
+        },
+        "workflow_dispatch": {
+          "jobs": 48,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "label_wait_min": {
+        "runs-on=51434699741/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=51492621667/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=51522101743/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=51720799132/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=51900817509/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=51924081270/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=51945375582/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=52080601963/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=52160729039/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=52172020551/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "runs-on=52343457693/runner=konflux-amd64": {
+          "jobs": 1,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "ubuntu-24.04": {
+          "jobs": 16,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "ubuntu-latest": {
+          "jobs": 95,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "fork_wait_min": {
+        "internal": {
+          "jobs": 122,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "runner_group_wait_min": {
+        "(none)": {
+          "jobs": 1,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "Default": {
+          "jobs": 11,
+          "p50": 0.3,
+          "p90": 0.3
+        },
+        "GitHub Actions": {
+          "jobs": 110,
+          "p50": 0.1,
+          "p90": 0.3
+        }
+      },
+      "conclusion_counts": {
+        "cancelled": 2,
+        "failure": 6,
+        "skipped": 1,
+        "success": 113
+      }
+    }
+  },
+  "concurrency": {
+    "cap": 180,
+    "interval_min": 60,
+    "peak": 101,
+    "intervals_over_cap": 0,
+    "peak_queued": 1140,
+    "note": "sampled jobs only (fan-out cap: 40 runs/day/repo): a lower bound",
+    "series": [
+      {
+        "start": "2026-12-23T00:00:00+00:00",
+        "peak": 45,
+        "queued": 522,
+        "mean": 4.89,
+        "headroom": 135,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T01:00:00+00:00",
+        "peak": 56,
+        "queued": 432,
+        "mean": 15.94,
+        "headroom": 124,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T02:00:00+00:00",
+        "peak": 14,
+        "queued": 7,
+        "mean": 4.01,
+        "headroom": 166,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T03:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 0.96,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T04:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.6,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T05:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 0.74,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T06:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T07:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T08:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T09:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T10:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T11:00:00+00:00",
+        "peak": 1,
+        "queued": 3,
+        "mean": 0.4,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T12:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 0.63,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T13:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T14:00:00+00:00",
+        "peak": 1,
+        "queued": 2,
+        "mean": 0.01,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T15:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.01,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T16:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T17:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T18:00:00+00:00",
+        "peak": 0,
+        "queued": 1,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T19:00:00+00:00",
+        "peak": 8,
+        "queued": 11,
+        "mean": 1.52,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T20:00:00+00:00",
+        "peak": 8,
+        "queued": 23,
+        "mean": 1.65,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T21:00:00+00:00",
+        "peak": 9,
+        "queued": 18,
+        "mean": 2.61,
+        "headroom": 171,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T22:00:00+00:00",
+        "peak": 42,
+        "queued": 253,
+        "mean": 16.04,
+        "headroom": 138,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-23T23:00:00+00:00",
+        "peak": 53,
+        "queued": 270,
+        "mean": 16.06,
+        "headroom": 127,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T00:00:00+00:00",
+        "peak": 97,
+        "queued": 1022,
+        "mean": 52.98,
+        "headroom": 83,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T01:00:00+00:00",
+        "peak": 89,
+        "queued": 195,
+        "mean": 35.82,
+        "headroom": 91,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T02:00:00+00:00",
+        "peak": 20,
+        "queued": 65,
+        "mean": 5.95,
+        "headroom": 160,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T03:00:00+00:00",
+        "peak": 12,
+        "queued": 32,
+        "mean": 5.0,
+        "headroom": 168,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T04:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T05:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.93,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T06:00:00+00:00",
+        "peak": 10,
+        "queued": 56,
+        "mean": 3.19,
+        "headroom": 170,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T07:00:00+00:00",
+        "peak": 18,
+        "queued": 61,
+        "mean": 3.81,
+        "headroom": 162,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T08:00:00+00:00",
+        "peak": 12,
+        "queued": 23,
+        "mean": 1.87,
+        "headroom": 168,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T09:00:00+00:00",
+        "peak": 7,
+        "queued": 47,
+        "mean": 1.96,
+        "headroom": 173,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T10:00:00+00:00",
+        "peak": 8,
+        "queued": 11,
+        "mean": 1.55,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T11:00:00+00:00",
+        "peak": 2,
+        "queued": 2,
+        "mean": 0.11,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T12:00:00+00:00",
+        "peak": 2,
+        "queued": 3,
+        "mean": 0.08,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T13:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T14:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T15:00:00+00:00",
+        "peak": 1,
+        "queued": 3,
+        "mean": 0.02,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T16:00:00+00:00",
+        "peak": 21,
+        "queued": 51,
+        "mean": 7.19,
+        "headroom": 159,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T17:00:00+00:00",
+        "peak": 13,
+        "queued": 10,
+        "mean": 8.24,
+        "headroom": 167,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T18:00:00+00:00",
+        "peak": 26,
+        "queued": 34,
+        "mean": 9.4,
+        "headroom": 154,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T19:00:00+00:00",
+        "peak": 54,
+        "queued": 78,
+        "mean": 21.47,
+        "headroom": 126,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T20:00:00+00:00",
+        "peak": 22,
+        "queued": 4,
+        "mean": 20.78,
+        "headroom": 158,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T21:00:00+00:00",
+        "peak": 17,
+        "queued": 7,
+        "mean": 10.28,
+        "headroom": 163,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T22:00:00+00:00",
+        "peak": 14,
+        "queued": 20,
+        "mean": 8.3,
+        "headroom": 166,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-24T23:00:00+00:00",
+        "peak": 8,
+        "queued": 5,
+        "mean": 7.99,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T00:00:00+00:00",
+        "peak": 95,
+        "queued": 1140,
+        "mean": 43.93,
+        "headroom": 85,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T01:00:00+00:00",
+        "peak": 93,
+        "queued": 184,
+        "mean": 25.39,
+        "headroom": 87,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T02:00:00+00:00",
+        "peak": 8,
+        "queued": 14,
+        "mean": 1.84,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T03:00:00+00:00",
+        "peak": 1,
+        "queued": 2,
+        "mean": 0.23,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T04:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 0.5,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T05:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.01,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T06:00:00+00:00",
+        "peak": 8,
+        "queued": 23,
+        "mean": 1.62,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T07:00:00+00:00",
+        "peak": 7,
+        "queued": 2,
+        "mean": 1.12,
+        "headroom": 173,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T08:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T09:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T10:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T11:00:00+00:00",
+        "peak": 1,
+        "queued": 7,
+        "mean": 0.06,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T12:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T13:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.01,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T14:00:00+00:00",
+        "peak": 14,
+        "queued": 74,
+        "mean": 3.21,
+        "headroom": 166,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T15:00:00+00:00",
+        "peak": 10,
+        "queued": 33,
+        "mean": 2.11,
+        "headroom": 170,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T16:00:00+00:00",
+        "peak": 11,
+        "queued": 13,
+        "mean": 1.14,
+        "headroom": 169,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T17:00:00+00:00",
+        "peak": 3,
+        "queued": 3,
+        "mean": 1.13,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T18:00:00+00:00",
+        "peak": 16,
+        "queued": 81,
+        "mean": 1.4,
+        "headroom": 164,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T19:00:00+00:00",
+        "peak": 16,
+        "queued": 96,
+        "mean": 3.69,
+        "headroom": 164,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T20:00:00+00:00",
+        "peak": 27,
+        "queued": 117,
+        "mean": 5.2,
+        "headroom": 153,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T21:00:00+00:00",
+        "peak": 48,
+        "queued": 145,
+        "mean": 6.77,
+        "headroom": 132,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T22:00:00+00:00",
+        "peak": 17,
+        "queued": 121,
+        "mean": 4.89,
+        "headroom": 163,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-25T23:00:00+00:00",
+        "peak": 16,
+        "queued": 92,
+        "mean": 3.41,
+        "headroom": 164,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T00:00:00+00:00",
+        "peak": 97,
+        "queued": 774,
+        "mean": 24.02,
+        "headroom": 83,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T01:00:00+00:00",
+        "peak": 91,
+        "queued": 223,
+        "mean": 26.04,
+        "headroom": 89,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T02:00:00+00:00",
+        "peak": 28,
+        "queued": 32,
+        "mean": 6.85,
+        "headroom": 152,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T03:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T04:00:00+00:00",
+        "peak": 11,
+        "queued": 31,
+        "mean": 0.47,
+        "headroom": 169,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T05:00:00+00:00",
+        "peak": 15,
+        "queued": 95,
+        "mean": 5.91,
+        "headroom": 165,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T06:00:00+00:00",
+        "peak": 13,
+        "queued": 62,
+        "mean": 4.33,
+        "headroom": 167,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T07:00:00+00:00",
+        "peak": 9,
+        "queued": 25,
+        "mean": 1.92,
+        "headroom": 171,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T08:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.17,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T09:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 0.83,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T10:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T11:00:00+00:00",
+        "peak": 2,
+        "queued": 2,
+        "mean": 0.11,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T12:00:00+00:00",
+        "peak": 2,
+        "queued": 3,
+        "mean": 0.77,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T13:00:00+00:00",
+        "peak": 13,
+        "queued": 18,
+        "mean": 0.44,
+        "headroom": 167,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T14:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.01,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T15:00:00+00:00",
+        "peak": 11,
+        "queued": 13,
+        "mean": 1.14,
+        "headroom": 169,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T16:00:00+00:00",
+        "peak": 5,
+        "queued": 3,
+        "mean": 1.28,
+        "headroom": 175,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T17:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T18:00:00+00:00",
+        "peak": 1,
+        "queued": 1,
+        "mean": 0.02,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T19:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T20:00:00+00:00",
+        "peak": 0,
+        "queued": 0,
+        "mean": 0.0,
+        "headroom": 180,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T21:00:00+00:00",
+        "peak": 10,
+        "queued": 53,
+        "mean": 1.69,
+        "headroom": 170,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T22:00:00+00:00",
+        "peak": 43,
+        "queued": 193,
+        "mean": 6.88,
+        "headroom": 137,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-26T23:00:00+00:00",
+        "peak": 25,
+        "queued": 181,
+        "mean": 5.68,
+        "headroom": 155,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T00:00:00+00:00",
+        "peak": 2,
+        "queued": 5,
+        "mean": 0.35,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T01:00:00+00:00",
+        "peak": 21,
+        "queued": 52,
+        "mean": 2.98,
+        "headroom": 159,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T02:00:00+00:00",
+        "peak": 18,
+        "queued": 30,
+        "mean": 4.45,
+        "headroom": 162,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T03:00:00+00:00",
+        "peak": 17,
+        "queued": 49,
+        "mean": 5.18,
+        "headroom": 163,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T04:00:00+00:00",
+        "peak": 9,
+        "queued": 4,
+        "mean": 1.65,
+        "headroom": 171,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T05:00:00+00:00",
+        "peak": 6,
+        "queued": 8,
+        "mean": 1.15,
+        "headroom": 174,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T06:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T07:00:00+00:00",
+        "peak": 21,
+        "queued": 68,
+        "mean": 3.67,
+        "headroom": 159,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T08:00:00+00:00",
+        "peak": 2,
+        "queued": 3,
+        "mean": 1.54,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T09:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T10:00:00+00:00",
+        "peak": 2,
+        "queued": 1,
+        "mean": 1.21,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T11:00:00+00:00",
+        "peak": 3,
+        "queued": 6,
+        "mean": 1.25,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T12:00:00+00:00",
+        "peak": 6,
+        "queued": 19,
+        "mean": 1.89,
+        "headroom": 174,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T13:00:00+00:00",
+        "peak": 13,
+        "queued": 35,
+        "mean": 2.46,
+        "headroom": 167,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T14:00:00+00:00",
+        "peak": 21,
+        "queued": 62,
+        "mean": 4.58,
+        "headroom": 159,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T15:00:00+00:00",
+        "peak": 44,
+        "queued": 296,
+        "mean": 25.71,
+        "headroom": 136,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T16:00:00+00:00",
+        "peak": 26,
+        "queued": 133,
+        "mean": 12.68,
+        "headroom": 154,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T17:00:00+00:00",
+        "peak": 19,
+        "queued": 101,
+        "mean": 6.84,
+        "headroom": 161,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T18:00:00+00:00",
+        "peak": 7,
+        "queued": 18,
+        "mean": 3.39,
+        "headroom": 173,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T19:00:00+00:00",
+        "peak": 29,
+        "queued": 122,
+        "mean": 9.18,
+        "headroom": 151,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T20:00:00+00:00",
+        "peak": 6,
+        "queued": 17,
+        "mean": 2.22,
+        "headroom": 174,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T21:00:00+00:00",
+        "peak": 3,
+        "queued": 2,
+        "mean": 2.47,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T22:00:00+00:00",
+        "peak": 3,
+        "queued": 2,
+        "mean": 2.01,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-27T23:00:00+00:00",
+        "peak": 19,
+        "queued": 24,
+        "mean": 4.32,
+        "headroom": 161,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T00:00:00+00:00",
+        "peak": 3,
+        "queued": 6,
+        "mean": 2.11,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T01:00:00+00:00",
+        "peak": 3,
+        "queued": 3,
+        "mean": 2.03,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T02:00:00+00:00",
+        "peak": 3,
+        "queued": 6,
+        "mean": 1.67,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T03:00:00+00:00",
+        "peak": 2,
+        "queued": 1,
+        "mean": 1.05,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T04:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T05:00:00+00:00",
+        "peak": 5,
+        "queued": 15,
+        "mean": 1.71,
+        "headroom": 175,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T06:00:00+00:00",
+        "peak": 2,
+        "queued": 1,
+        "mean": 1.03,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T07:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T08:00:00+00:00",
+        "peak": 2,
+        "queued": 1,
+        "mean": 1.02,
+        "headroom": 178,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T09:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T10:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T11:00:00+00:00",
+        "peak": 1,
+        "queued": 0,
+        "mean": 1.0,
+        "headroom": 179,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T12:00:00+00:00",
+        "peak": 11,
+        "queued": 16,
+        "mean": 3.14,
+        "headroom": 169,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T13:00:00+00:00",
+        "peak": 11,
+        "queued": 33,
+        "mean": 3.2,
+        "headroom": 169,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T14:00:00+00:00",
+        "peak": 19,
+        "queued": 69,
+        "mean": 4.81,
+        "headroom": 161,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T15:00:00+00:00",
+        "peak": 12,
+        "queued": 34,
+        "mean": 4.97,
+        "headroom": 168,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T16:00:00+00:00",
+        "peak": 3,
+        "queued": 8,
+        "mean": 2.03,
+        "headroom": 177,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T17:00:00+00:00",
+        "peak": 4,
+        "queued": 7,
+        "mean": 2.55,
+        "headroom": 176,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T18:00:00+00:00",
+        "peak": 13,
+        "queued": 59,
+        "mean": 3.54,
+        "headroom": 167,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T19:00:00+00:00",
+        "peak": 14,
+        "queued": 58,
+        "mean": 3.51,
+        "headroom": 166,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T20:00:00+00:00",
+        "peak": 12,
+        "queued": 25,
+        "mean": 3.74,
+        "headroom": 168,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T21:00:00+00:00",
+        "peak": 8,
+        "queued": 13,
+        "mean": 1.92,
+        "headroom": 172,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T22:00:00+00:00",
+        "peak": 75,
+        "queued": 398,
+        "mean": 14.65,
+        "headroom": 105,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-28T23:00:00+00:00",
+        "peak": 101,
+        "queued": 730,
+        "mean": 32.55,
+        "headroom": 79,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-29T00:00:00+00:00",
+        "peak": 73,
+        "queued": 220,
+        "mean": 25.44,
+        "headroom": 107,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-29T01:00:00+00:00",
+        "peak": 42,
+        "queued": 191,
+        "mean": 16.28,
+        "headroom": 138,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-29T02:00:00+00:00",
+        "peak": 73,
+        "queued": 526,
+        "mean": 24.05,
+        "headroom": 107,
+        "over_cap": false
+      },
+      {
+        "start": "2026-12-29T03:00:00+00:00",
+        "peak": 45,
+        "queued": 343,
+        "mean": 9.28,
+        "headroom": 135,
+        "over_cap": false
+      }
+    ]
+  },
+  "concurrency_by_event": {
+    "pull_request": {
+      "peak": 85,
+      "peak_queued": 854
+    }
+  },
+  "partial": false,
+  "read_errors": []
+}
