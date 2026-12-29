@@ -1344,7 +1344,16 @@ Change under test:
 [tuna-os/installer#628](https://github.com/tuna-os/installer/pull/628),
 the schedule-policy changes for
 [installer#607](https://github.com/tuna-os/installer/issues/607), merged
-as commit `8d2b63c9` at 2026-12-21T18:07:04Z.
+as commit `8d2b63c9` at 2026-12-21T18:07:04Z. In the measured workflows
+it changed:
+
+| workflow | gate job | cron (UTC) | concurrency |
+|---|---|---|---|
+| `nightly.yml` | added `gate`; the four test jobs and the report job need it | `0 6 * * 0` -> `13 19 * * 0` | unchanged |
+| `walkthrough.yml` | added `gate`; `aggregate` needs it | `41 5 * * *` -> `41 11 * * *` | group `walkthrough`, `cancel-in-progress: true` -> group `${{ github.workflow }}-${{ github.ref }}`, `false` |
+| `published-freshness.yml` | none | `23 7 * * *` -> `23 22 * * *` | group `published-freshness`, `cancel-in-progress: true` -> group `${{ github.workflow }}-${{ github.ref }}`, `false` |
+
+It also moved `promote.yml` from `17 * * * *` to `17 */6 * * *`.
 
 Source: tuna-os/installer `ci-setup-tax.yml` run
 [52591726506](https://github.com/tuna-os/installer/actions/runs/52591726506),
@@ -1363,47 +1372,77 @@ raw records fall inside these windows.
 Figures are each workflow's `total` object in the report. Rows use
 `job_minutes_per_day`, `jobs_per_run`, `peak_concurrent`,
 `critical_path_mean_min` / `critical_path_max_min` and `failure_rate`;
-the counts use `runs`, `jobs` and `job_minutes`.
+the counts use `runs`, `jobs` and `job_minutes`. `runs` counts only runs
+with at least one counted job. `walkthrough.yml` had 139 runs before and
+125 after, counting those with no job record.
 
 | workflow | metric | Before | After |
 |---|---|---:|---:|
-| `nightly.yml` | runs / jobs | 8 / 71 | 1 / 10 |
+| `nightly.yml` | runs with jobs / jobs | 8 / 71 | 1 / 10 |
 | | job-minutes (per day) | 115.8 (16.5) | 14.2 (2.0) |
 | | jobs/run | 8.9 | 10.0 |
 | | peak concurrent jobs | 11 | 8 |
 | | wall critical path (mean / max, min) | 3.35 / 5.57 | 3.28 / 3.28 |
 | | failure rate | 0% | 0% |
-| `walkthrough.yml` | runs / jobs | 125 / 125 | 82 / 163 |
-| | job-minutes (per day) | 183.3 (26.2) | 142.7 (20.4) |
+| `walkthrough.yml` | runs with jobs / jobs | 125 / 125 | 82 / 163 |
+| | job-minutes (per day; includes jobs that got no runner, see below) | 183.3 (26.2) | 142.7 (20.4) |
 | | jobs/run | 1.0 | 2.0 |
 | | peak concurrent jobs | 1 | 1 |
 | | wall critical path (mean / max, min) | 1.47 / 44.30 | 5.97 / 40.60 |
-| | failure rate (includes cancelled, see below) | 56.0% | 4.3% |
-| `published-freshness.yml` | runs / jobs | 8 / 8 | 6 / 6 |
+| | failure rate (per job; cancelled jobs only, understates cancelled runs, see below) | 56.0% | 4.3% |
+| `published-freshness.yml` | runs with jobs / jobs | 8 / 8 | 6 / 6 |
 | | job-minutes (per day) | 2.4 (0.34) | 1.8 (0.25) |
 | | jobs/run | 1.0 | 1.0 |
 | | peak concurrent jobs | 1 | 1 |
 | | wall critical path (mean / max, min) | 0.29 / 0.57 | 0.29 / 0.38 |
 | | failure rate | 87.5% | 0% |
 
-Spot check against the raw job records (2026-12-29). Job and run counts,
-job-minutes, peak concurrency and both critical-path values reproduce for
-all six windows under these rules, which are inferred from the records
-(`shared/ci/job_minutes.py` was not read):
+The measures are defined by
+[`shared/ci/job_minutes.py` at `8d2b63c9`](https://github.com/tuna-os/installer/blob/8d2b63c9/shared/ci/job_minutes.py):
 
-- Jobs with conclusion `skipped` are left out.
+- A job is counted if it has `started_at`, `completed_at` and a
+  conclusion other than `skipped`.
+- `job_minutes_per_day` is the summed job duration divided by the day
+  count passed in, 7 here.
+- `jobs_per_run` is counted jobs divided by runs with a counted job.
+- `peak_concurrent` is the most counted jobs of one workflow running at
+  once.
 - A run's critical path is its latest job `completed_at` minus its
-  earliest job `started_at`, so it excludes the queue before the first
-  job and includes gaps between jobs.
-- `failure_rate` reproduces as a share of jobs, not runs.
-- Runs with no jobs in their record are not counted: 14 of 139
-  `walkthrough.yml` files before and 43 of 125 after.
+  earliest job `started_at`. It excludes time before the first job starts
+  and includes gaps between jobs.
+- `failure_rate` is the share of counted jobs, not runs, whose conclusion
+  is `failure`, `timed_out`, `cancelled` or `startup_failure`.
 
-**The `walkthrough.yml` failure rate counts cancelled jobs.** The raw
-records hold no job with conclusion `failure` in either window. The 56.0%
-is 70 cancelled of 125 jobs, and the 4.3% is 7 cancelled of 163. It is a
-cancellation rate here, not a test failure rate. The
-`published-freshness.yml` 87.5% is 7 `failure` of 8 jobs.
+Spot check against the raw job records (2026-12-29): running that file's
+`analyse` over them with `days=7` reproduces every value in all six
+report files.
+
+**`walkthrough.yml` job-minutes are mostly not runner time.** 48 of the
+70 cancelled jobs before, and all 7 after, have no steps, an empty
+`runner_name` and `runner_id` 0, so no runner picked them up. The
+script's docstring says jobs cancelled before start are left out, but
+these carry both timestamps and are counted. They hold 150.7 of the 183.3
+job-minutes before and 101.4 of the 142.7 after. Without them the totals
+are 32.5 job-minutes (4.6 per day) before and 41.2 (5.9 per day) after,
+`gate / gate` included. The 44.30-minute maximum critical path before is
+one of these jobs.
+
+**The `walkthrough.yml` failure rate is not the share of runs
+cancelled.** The raw records hold no job with conclusion `failure` in
+either window, so the 56.0% (70 of 125 jobs) and the 4.3% (7 of 163) are
+all cancelled jobs. The 14 runs before and 43 after with no job record
+are cancelled runs too, and the metric does not see them. Per run,
+cancellations were 84 of 139 (60.4%) before and 50 of 125 (40.0%) after.
+Source for the per-run figures: the public Actions API run list for
+`walkthrough.yml` over the same windows, queried in the review of this
+record
+([tuna-os/ci#227](https://github.com/tuna-os/ci/pull/227), 2026-12-29);
+the artifact's empty job records carry no conclusion. The 4.3% therefore
+understates cancellations. Its denominator also includes 82 `gate / gate`
+jobs, none of which failed; for `Aggregate walkthroughs` alone the after
+rate is 8.6% (7 of 81).
+
+The `published-freshness.yml` 87.5% is 7 `failure` of 8 jobs.
 
 Limits:
 
@@ -1415,16 +1454,33 @@ Limits:
   so volume changes are not all due to the schedule policy. In the before
   window, 7 of the 8 `nightly.yml` runs were on `hive-lite/607` or
   `hive-lite/608` branches; the single after run was on `dev`.
+- The `nightly.yml` before window is not free of the change: 6 of its 8
+  runs, all on `hive-lite/607`, already have a `gate / gate` job.
 - Peak concurrency is per workflow, not repository-wide.
 
-Reading. Job-minutes per day are lower after in all three workflows, but
-this data cannot attribute that to #628. The `nightly.yml` fall goes with
-8 runs -> 1, mostly branch runs. `walkthrough.yml` also changed shape: a
-`gate / gate` job appears only in the after window, which takes jobs/run
-from 1.0 to 2.0 and makes its mean critical path span two jobs, so the
-1.47 -> 5.97 minute rise is not a like-for-like slowdown. The
-`published-freshness.yml` failure rate differs between 8 and 6 runs; the
-records do not show why.
+Reading. #628's gate has a direct effect on the job shape. In
+`walkthrough.yml` it takes jobs/run from 1.0 to 2.0, and the critical
+path now runs from the gate's start to the end of `aggregate`, including
+any wait between them (the 40.60-minute maximum after is a successful run
+whose `aggregate` started 40 minutes after its gate finished). The 1.47
+-> 5.97 minute mean is therefore not like-for-like. In `nightly.yml` the
+gate adds one job to a scheduled run: the `dev` run where the report job
+ran (it runs only on `schedule`) has 9 counted jobs before (2026-12-20,
+no gate) and 10 after (2026-12-27).
+
+The concurrency change bears on the `walkthrough.yml` cancellations: a
+newer run no longer cancels a running one, but can still replace a
+pending one before any job starts. That is consistent with 7 cancelled
+jobs and 43 cancelled runs with no job record after, though the records
+do not show why any one run was cancelled.
+
+Reported job-minutes per day are lower after in all three workflows, but
+this is not evidence of a saving from #628. The `nightly.yml` fall goes
+with 8 runs -> 1, mostly branch runs. The `walkthrough.yml` fall comes
+from jobs that got no runner; time on runners rose, across 125 runs with
+a counted job before and 82 after, and this data does not isolate the
+cause. The `published-freshness.yml` failure rate differs between 8 and 6
+runs; the records do not show why.
 
 ## Wall-clock sharding candidates (issue #25)
 
@@ -1601,7 +1657,8 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   (installer#607, #225). 7-day before/after for `nightly.yml`,
   `walkthrough.yml` and `published-freshness.yml` recorded in
   [`data/summaries/installer-607-2026-12-29.json`](../data/summaries/installer-607-2026-12-29.json);
-  `promote.yml` is not measured.
+  `promote.yml` is not measured. Most reported `walkthrough.yml`
+  job-minutes are from cancelled jobs that got no runner.
 
 ## Phase-0 instrumentation spec
 
