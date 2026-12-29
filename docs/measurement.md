@@ -672,15 +672,18 @@ the after window: 251 runs, 3 reruns.
 Source: `rerun-audit` run 52460900393
 (https://github.com/tuna-os/ci/actions/runs/52460900393), artifact
 `rerun-audit` (kept 90 days), file `rerun-audit.txt`. Dispatched on
-main on 2026-12-29 06:25 UTC with days=7, so the window runs from about
-2026-12-22 06:25 UTC, after the merge. The before row is run
+main on 2026-12-29 06:25 UTC with days=7. The script counts completed
+runs created on the 8 UTC days 2026-12-22 to 2026-12-29 (the last day
+partial, up to 06:25 UTC). The window starts at 2026-12-22 00:00 UTC,
+after the merge. The before row is run
 50550545464 (days=7, measured 2026-12-19). The report has one INFO line
 for tuna-mail (`251 runs, 3 reruns`) and no WARNING or ERROR line for
 it: no truncation by the 1000-run cap and no fetch errors.
 
 Run 50550545464 predates the per-run detail lines that #122/#123 added.
 The per-workflow summary columns keep the meaning they had on
-2026-12-19 (last two attempts compared), so the two rows are comparable.
+2026-12-19 (attempt N-1 compared with attempt N), so the two rows are
+comparable.
 
 ## Scheduled-run load baseline (2026-12-18, issue #29)
 
