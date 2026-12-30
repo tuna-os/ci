@@ -45,3 +45,10 @@ def test_handoff_candidates_name_the_step_and_a_failed_producer():
          "producer_failed": False}]
     producer = job("e2e / native-engine", 0, 1, conclusion="failure")
     assert nm.handoff_failures(run, [producer, bad])[0]["producer_failed"] is True
+
+
+def test_installer_staging_step_is_a_handoff_step():
+    # It reads status.txt and the installers from the native-installer artifact.
+    step = "Stage the native setup and preview installers"
+    bad = job("e2e / e2e", 0, 1, conclusion="failure", failed_step=step)
+    assert [h["step"] for h in nm.handoff_failures({"id": 1}, [bad])] == [step]

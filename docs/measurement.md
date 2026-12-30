@@ -1676,12 +1676,25 @@ a handoff step: `Download wootc.exe`, `Download the native…`,
 |---|---|---|---|
 | [`51640330985`](https://github.com/tuna-os/escape-hatch/actions/runs/51640330985) | `el10-gnome-win11pro / e2e` | `Refuse a native run without its package` | yes |
 
-The artifact does not name this run's workflow. The match is by step
-name, so it does **not** show that the handoff caused the failure. A
-`native-shell`, `native-engine` or `native-installer` job also failed in
-that attempt, which suggests the step refused to run because the package
-was never built, not that a transfer broke. The job log has not been
-read, so this is not confirmed.
+Run `51640330985` was not an artifact handoff failure. Read from the
+public Actions jobs API on 2026-12-30:
+
+- It belongs to `windows-e2e-matrix.yml`, was created
+  `2026-12-24T18:05:29Z` and concluded `cancelled`.
+- In attempt 1, `el10-gnome-win11pro / native-engine` failed at
+  `Build and sign the boot artifacts, then delete the signing seed`.
+- `el10-gnome-win11pro / e2e` then failed at
+  `Refuse a native run without its package`.
+
+The refusal followed a producer build failure, so there is nothing to
+file in tuna-os/escape-hatch for this run. This rests on job and step
+results, not on the log text.
+
+Run `52694756093`, which produced the figures above, did not search for
+`Stage the native setup and preview installers`, a step that reads
+`status.txt` and the installers from the native-installer artifact. The
+script now matches it, but whether any after-window run failed there is
+unmeasured until `needs measure` is run again.
 
 ## bihar ARC Android experiment (issue #12)
 
