@@ -1522,9 +1522,8 @@ Rule and per-repo issue bodies: [wait-polling.md](wait-polling.md).
 Re-measure with `scripts/wait-audit.py`. 7-day before/after figures for
 `tuna-os/tuna-desktop#2103` (evidence uploads / `compression-level: 0`)
 and `tuna-os/tuna-desktop#2102` (wait-polling; whole-pipeline figures)
-are recorded below; `escape-hatch` wait-artifact after-measurements
-remain pending rollout (>=7 days; job-min/day, jobs/run, peak concurrent
-slots, wall critical path, failure rate).
+are recorded below, as are those for `tuna-os/escape-hatch#361`
+([escape-hatch `needs:`, before/after](#escape-hatch-artifact-polling-replaced-with-needs-beforeafter-tuna-osescape-hatch361-ci231)).
 
 ### tuna-desktop evidence uploads, before/after (tuna-os/tuna-desktop#2103, ci#218)
 
@@ -1600,19 +1599,60 @@ check` job-minutes in the unverified 4.98 job-min/run baseline above.
 Change: `tuna-os/escape-hatch@22531473` (merged `2026-12-22T04:04:26Z`),
 in `windows-e2e-hosted.yml`.
 
-**The 7-day before/after is not measured yet.** It needs one jobs request
-per run, for several hundred runs. After this lands on `main`, dispatch
-the `needs measure` workflow (`gh workflow run needs-measure.yml -R
-tuna-os/ci`) and copy the tables from its `needs-measure` artifact here.
-[`scripts/needs-measure.py`](../scripts/needs-measure.py) compares
-`2026-12-15T04:04Z..2026-12-22T04:04Z` with
-`2026-12-22T04:04Z..2026-12-29T04:04Z` for each workflow that calls the
-hosted E2E, and lists failed artifact handoff steps after the merge.
+Measured by the `needs measure` workflow, run
+[`52694756093`](https://github.com/tuna-os/ci/actions/runs/52694756093)
+([`scripts/needs-measure.py`](../scripts/needs-measure.py)), for
+[tuna-os/escape-hatch#361](https://github.com/tuna-os/escape-hatch/issues/361).
+Its output is **not marked partial** (no read errors).
 
-Scheduled `windows-e2e-matrix.yml` run of 2026-12-29, outside the after
-window: run [`52590817180`](https://github.com/tuna-os/escape-hatch/actions/runs/52590817180)
-(created `18:55:47Z`; cron `21 11 * * 2`), read from the public Actions
-API on 2026-12-30 with the same script functions.
+- Before: `2026-12-15T04:04Z..2026-12-22T04:04Z`
+- After: `2026-12-22T04:04Z..2026-12-29T04:04Z`
+
+Completed runs only. Failure rate is failed over decided (failed or
+succeeded) runs. A dash means no value: no runs in that window, or, for
+`windows-release`, no jobs that ran. `catalog-intake-candidate`, also a
+caller, has no row in either window.
+
+| Workflow | Window | Runs | Job-min/day | Jobs/run | Peak concurrent jobs | Wall critical path p50 / p90 (min) | Failed / decided (rate) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| catalog-intake | before | 12 | 69.6 | 5.1 | 4 | 73.8 / 118.8 | 5 / 12 (41.7%) |
+| catalog-intake | after | 7 | 40.5 | 6.7 | 4 | 3.7 / 89.5 | 1 / 7 (14.3%) |
+| windows-e2e-gui | before | 6 | 54.9 | 4.0 | 4 | 24.5 / 32.8 | 6 / 6 (100%) |
+| windows-e2e-gui | after | 1 | 8.3 | 9.0 | 4 | 27.7 / 27.7 | 1 / 1 (100%) |
+| windows-e2e-kvm | before | — | — | — | — | — | — |
+| windows-e2e-kvm | after | 21 | 201.9 | 4.0 | 4 | 98.1 / 136.5 | 10 / 13 (76.9%) |
+| windows-e2e-matrix | before | 32 | 588.5 | 5.9 | 15 | 47.1 / 107.4 | 5 / 23 (21.7%) |
+| windows-e2e-matrix | after | 340 | 5192.5 | 7.7 | 27 | 49.8 / 79.2 | 63 / 232 (27.2%) |
+| windows-e2e-msix | before | 3 | 15.7 | 2.0 | 2 | 29.1 / 29.4 | 3 / 3 (100%) |
+| windows-e2e-msix | after | 17 | 186.6 | 4.0 | 2 | 75.7 / 96.7 | 11 / 17 (64.7%) |
+| windows-e2e-nightly | before | 88 | 699.2 | 2.0 | 6 | 52.5 / 87.7 | 50 / 78 (64.1%) |
+| windows-e2e-nightly | after | 38 | 369.0 | 4.0 | 3 | 67.1 / 113.4 | 15 / 38 (39.5%) |
+| windows-e2e-own-kernel | before | — | — | — | — | — | — |
+| windows-e2e-own-kernel | after | 22 | 155.4 | 4.0 | 2 | 59.5 / 76.8 | 12 / 18 (66.7%) |
+| windows-e2e-stage1 | before | — | — | — | — | — | — |
+| windows-e2e-stage1 | after | 2 | 16.2 | 4.0 | 2 | 53.0 / 56.7 | 0 / 2 (0%) |
+| windows-release | before | 7 | 0.0 | — | 0 | — | 0 / 0 (—) |
+| windows-release | after | 1 | 0.0 | — | 0 | — | 0 / 0 (—) |
+| **All callers** | before | 148 | 1428.0 | 3.2 | 15 | 48.2 / 89.4 | 69 / 122 (56.6%) |
+| **All callers** | after | 449 | 6170.4 | 6.9 | 30 | 53.3 / 89.6 | 113 / 328 (34.4%) |
+
+Reading: across all callers, job-min/day, jobs/run and peak concurrent
+jobs are higher after the merge, the failure rate is lower, and the
+median wall critical path is 5.1 min longer with p90 about the same.
+Run volume and the set of callers differ a lot between the windows
+(`windows-e2e-matrix` has 32 runs before and 340 after), so job-min/day
+is not a like-for-like saving or cost of `needs:`. These figures do not
+isolate the effect of this change.
+
+Other escape-hatch CI changes landed in the same period, among them job
+timeout caps (`6f8588ec`) and schedule staggering (`eaaaaaef`), so
+differences between the windows cannot all be attributed to this change.
+
+#### Scheduled matrix run of 2026-12-29 (outside the after window)
+
+`windows-e2e-matrix.yml` run
+[`52590817180`](https://github.com/tuna-os/escape-hatch/actions/runs/52590817180)
+(created `18:55:47Z`; cron `21 11 * * 2`).
 
 | Job-minutes | Jobs | Peak concurrent jobs | Wall critical path (min) | Run conclusion |
 |---:|---:|---:|---:|---|
@@ -1620,12 +1660,28 @@ API on 2026-12-30 with the same script functions.
 
 One job, `replace-windows-fedora-gnome-win11pro-btrfs / e2e`, failed in
 its `Run the E2E` step although the run concluded `success`, so the
-run-level failure rate does not count it. No artifact handoff step failed
-in this run; the rest of the after window is not checked yet.
+run-level failure rate does not count it (read from the public Actions
+API on 2026-12-30).
 
-Other escape-hatch CI changes landed in the same period, among them job
-timeout caps (`6f8588ec`) and schedule staggering (`eaaaaaef`), so
-differences between the windows cannot all be attributed to this change.
+#### Artifact handoff between the `needs:` jobs
+
+The script searched every job of the after-window runs and of the
+2026-12-29 matrix run, all attempts, for a failed step whose name matches
+a handoff step: `Download wootc.exe`, `Download the native…`,
+`Download the MSIX…`, `Hand the MSIX…`, `Check the native package…`,
+`Refuse a native run…` or `Run actions/upload-artifact` /
+`download-artifact`. It found one:
+
+| Run | Job | Failed step | A native producer job failed in the same attempt |
+|---|---|---|---|
+| [`51640330985`](https://github.com/tuna-os/escape-hatch/actions/runs/51640330985) | `el10-gnome-win11pro / e2e` | `Refuse a native run without its package` | yes |
+
+The artifact does not name this run's workflow. The match is by step
+name, so it does **not** show that the handoff caused the failure. A
+`native-shell`, `native-engine` or `native-installer` job also failed in
+that attempt, which suggests the step refused to run because the package
+was never built, not that a transfer broke. The job log has not been
+read, so this is not confirmed.
 
 ## bihar ARC Android experiment (issue #12)
 
@@ -1689,7 +1745,9 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
   [tuna-desktop evidence uploads, before/after](#tuna-desktop-evidence-uploads-beforeafter-tuna-ostuna-desktop2103-ci218)
   (#218, 2026-12-29) and for `tuna-os/tuna-desktop#2102` in
   [tuna-desktop wait-polling, before/after](#tuna-desktop-wait-polling-beforeafter-tuna-ostuna-desktop2102-ci226)
-  (#226); `escape-hatch` wait-artifact after-measurements remain pending.
+  (#226), and for `tuna-os/escape-hatch#361` in
+  [escape-hatch `needs:`, before/after](#escape-hatch-artifact-polling-replaced-with-needs-beforeafter-tuna-osescape-hatch361-ci231)
+  (#231).
 - 2026-12-19: [overnight throughput collapse evidence](enterprise-perks-for-ci.md#overnight-throughput-collapse-2026-12-1819-evidence-for-ticket-5167528)
   for Support ticket #5167528 (#11).
 - 2026-12-25: [Image installer AWS cap](#image-installer-aws-cap-173)
