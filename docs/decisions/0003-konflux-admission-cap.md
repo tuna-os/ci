@@ -46,13 +46,16 @@
    Note the LimitRange interacts with Kueue (see item 1).
 4. **taskRunSpecs right-sizing**, heavy builds pinned to karnataka. Closed
    as not planned in tuna-os/cluster#30.
-5. **Cache in zot, read-only for PR runs.** Cluster side in
-   tuna-os/cluster#31; the pipeline switch is tracked in
-   tuna-os/tunaos#5929. See [../cache-strategy.md](../cache-strategy.md).
+5. **Cache in zot, read-only for PR runs.** Cluster side done in
+   tuna-os/cluster#31. The pipeline switch was closed as not planned
+   (tuna-os/tunaos#5929, duplicate of tuna-os/tunaos#5924): tunaOS has no
+   `.tekton` image builds on its default branch to switch. See
+   [../cache-strategy.md](../cache-strategy.md).
 6. **Janitor.** Tekton TTL job (cluster#6) and PaC max-keep-runs 5
-   (cluster#7) live; the rest (PVC cleanup, zot GC) in tuna-os/cluster#32.
-7. **Disk alert at 70%.** In tuna-os/cluster#33. karnataka disk pressure is
-   also in [0002](0002-arc-revive-vs-rebuild.md).
+   (cluster#7) live; the rest (PVC cleanup, zot GC) closed as completed in
+   tuna-os/cluster#32.
+7. **Disk alert at 70%.** Closed as completed in tuna-os/cluster#33.
+   karnataka disk pressure is also in [0002](0002-arc-revive-vs-rebuild.md).
 
 The status of items 3-7 is as of 2026-12-30.
 
@@ -87,7 +90,8 @@ Baseline and after rows are in [../measurement.md](../measurement.md).
 **Cluster-side follow-up (24 h to 2026-12-30T15:37:06Z).** Timeout share
 0/325 = 0%, succeeded share 319/325 = 98.2%, median/p90 duration not
 recorded, peak concurrent running not recorded. The daily reports from
-2026-12-25 to 2026-12-30 each show 0% timeouts. The <5% target is met in
+2026-12-25 to 2026-12-30 each show 0% timeouts (printed as whole percents,
+so under 0.5%, not proven zero). The <5% target is met in
 these samples, against 22% on 2026-12-19. The drop cannot be attributed to
 the cap alone, since load, placement and quotas also changed. A run counts as
 a timeout only when its reason is `PipelineRunTimeout`, `TaskRunTimeout` or

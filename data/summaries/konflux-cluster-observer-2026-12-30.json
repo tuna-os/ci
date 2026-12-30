@@ -119,7 +119,8 @@
   }
  ],
  "limits": [
-  "The drop cannot be attributed to the cap alone: load, placement and quotas also changed.",
+  "The drop cannot be attributed to the cap alone: load, placement and quotas also changed. For example, tunaOS's .tekton image builds were removed (tuna-os/tunaos#5924).",
+  "The daily reports print timeout share rounded to a whole percent: 0 for 2026-12-25 to 2026-12-29 means under 0.5%, not proven zero.",
   "A run counts as a timeout only when its reason is PipelineRunTimeout, TaskRunTimeout or Timeout.",
   "Repos with no runs in a window are absent.",
   "Percentages are of non-cancelled runs.",

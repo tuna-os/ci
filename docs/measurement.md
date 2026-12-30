@@ -2242,7 +2242,8 @@ p50 0.1, p90 0.1, max 1.4 min, and nothing was pending at sample time.
 
 Daily reports, each a separate 24 h snapshot taken at a different time of day.
 The windows can overlap, so do not add them up. The timeout share is 0% for
-every repo in every one.
+every repo in every one. The reports print it rounded to a whole percent, so
+0% in the 12-25 to 12-29 rows means under 0.5%, not proven zero.
 
 | snapshot | total runs | timeout share |
 |---|---|---|
@@ -2256,7 +2257,8 @@ every repo in every one.
 Limits of the cluster-side samples:
 
 - The drop cannot be attributed to the cap alone: load, placement and quotas
-  also changed.
+  also changed. For example, tunaOS's `.tekton` image builds were removed
+  (tuna-os/tunaos#5924).
 - A run counts as a timeout only when its reason is `PipelineRunTimeout`,
   `TaskRunTimeout` or `Timeout`.
 - Repos with no runs in a window are absent.
