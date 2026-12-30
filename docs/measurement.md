@@ -742,7 +742,9 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 days; job-min/day, jobs/run, peak concurrent slots, wall critical path,
 failure rate) are in the subsections below for tuna-mail, spindle, hive,
 tunaos-packages and installer (`promote.yml` not measured). Other
-rollouts have no after-numbers here yet.
+rollouts have no after-numbers here yet. The tuna-desktop schedule
+gate has a subsection too, with run counts and wall-clock durations
+only.
 
 ### tuna-mail scheduled workflows, before/after (tuna-mail#111)
 
@@ -1481,6 +1483,45 @@ from jobs that got no runner; time on runners rose, across 125 runs with
 a counted job before and 82 after, and this data does not isolate the
 cause. The `published-freshness.yml` failure rate differs between 8 and 6
 runs; the records do not show why.
+
+### tuna-desktop schedule gate, before/after (tuna-desktop#2105)
+
+Change under test:
+[tuna-os/tuna-desktop#2238](https://github.com/tuna-os/tuna-desktop/pull/2238)
+added the schedule gate for
+[tuna-desktop#2105](https://github.com/tuna-os/tuna-desktop/issues/2105).
+It merged at 2026-12-22T15:38Z.
+
+Source: the public Actions history of `ci.yml` in tuna-os/tuna-desktop,
+filtered to `event:schedule`, read 2026-12-30 (figures from
+[ci#240](https://github.com/tuna-os/ci/issues/240), not re-measured
+here). Durations are run wall-clock time, not runner minutes.
+
+| | Before (nightlies 12-16 to 12-22) | After (nightlies 12-23 to 12-29) |
+|---|---|---|
+| Scheduled runs | 7 | 7 |
+| Success | 0 | 0 |
+| Failure | 5 | 7 |
+| Cancelled | 2 | 0 |
+| Skipped by the gate | 0 (no gate) | 0 |
+| Median duration | 1h 41m | 1h 41m |
+| Total duration | about 22.5 h | about 11.2 h |
+
+Durations in date order:
+
+- Before: 7h00m57s (cancelled), 1h41m28s, 2h58m39s, 7h54m22s,
+  1h08m40s, 1h40m44s, 7m38s (cancelled).
+- After: 57m22s, 1h41m01s, 1h39m54s, 1h44m42s, 1h41m00s, 1h54m16s,
+  1h35m21s.
+
+Limits:
+
+- The gate saved nothing in this window: no nightly passed, so no commit
+  had a passed full run to skip on.
+- The lower total duration must not be credited to the gate, since it
+  skipped no run.
+- The 2026-12-30 nightly had not appeared when the numbers were read, so
+  it is not included.
 
 ## Wall-clock sharding candidates (issue #25)
 
