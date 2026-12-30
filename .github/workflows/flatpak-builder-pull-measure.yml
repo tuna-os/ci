@@ -84,7 +84,7 @@ jobs:
         image: [current, slim]
         sample: [1, 2, 3, 4, 5]
     container:
-      image: ${{ matrix.image == 'slim' && needs.build-slim.outputs.slim_ref || needs.build-slim.outputs.current_ref }}
+      image: ${{ matrix.image == 'slim' && needs.build-slim.outputs.slim_ref || needs.build-slim.outputs.current_ref }} # zizmor: ignore[unpinned-images] a digest pin, or the tag this run pushed
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -104,7 +104,7 @@ jobs:
       contents: read
       packages: read
     container:
-      image: ${{ needs.build-slim.outputs.slim_ref }}
+      image: ${{ needs.build-slim.outputs.slim_ref }} # zizmor: ignore[unpinned-images] the tag this run pushed
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
