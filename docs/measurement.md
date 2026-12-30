@@ -1692,9 +1692,14 @@ results, not on the log text.
 
 Run `52694756093`, which produced the figures above, did not search for
 `Stage the native setup and preview installers`, a step that reads
-`status.txt` and the installers from the native-installer artifact. The
-script now matches it, but whether any after-window run failed there is
-unmeasured until `needs measure` is run again.
+`status.txt` and the installers from the native-installer artifact. A
+later `needs measure` run,
+[`52699960542`](https://github.com/tuna-os/ci/actions/runs/52699960542),
+did, over the after window and the 2026-12-29 scheduled matrix run. Its
+output is **not marked partial** (no read errors). Its only handoff
+failure is the run `51640330985` entry above: no staging-step failure
+was found in the runs searched, so there is nothing to file in
+tuna-os/escape-hatch for that step.
 
 ## bihar ARC Android experiment (issue #12)
 
