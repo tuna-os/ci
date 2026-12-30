@@ -39,7 +39,7 @@ jobs:
       checks: read
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Measure PaC check runs (report only)
@@ -83,7 +83,7 @@ jobs:
             echo "::error::konflux-measure: exit $rc; no usable measurement (2 with no repo readable, 64 = bad inputs)"
           fi
           exit "$rc"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: konflux-measure
