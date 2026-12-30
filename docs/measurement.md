@@ -741,8 +741,52 @@ Policy: [schedule-policy.md](schedule-policy.md); per-repo issue bodies:
 `scripts/schedule-audit.py`. After-measurements (per-repo issues, >=7
 days; job-min/day, jobs/run, peak concurrent slots, wall critical path,
 failure rate) are in the subsections below for tuna-mail, spindle, hive,
-tunaos-packages and installer (`promote.yml` not measured). Other
-rollouts have no after-numbers here yet.
+tunaos-packages and installer (`promote.yml` not measured), and, with
+fewer metrics, escape-hatch. Other rollouts have no after-numbers here
+yet.
+
+### escape-hatch scheduled runs, 7-day before/after (tuna-os/escape-hatch#358)
+
+Change:
+[tuna-os/escape-hatch#513](https://github.com/tuna-os/escape-hatch/pull/513),
+merged 2026-12-22 13:38 UTC. Tracking issue:
+[escape-hatch#358](https://github.com/tuna-os/escape-hatch/issues/358).
+
+Source: the public Actions run list for tuna-os/escape-hatch,
+`event:schedule` only, by creation date (UTC). Push and PR runs are not
+included. Figures are recorded as given in
+[ci#241](https://github.com/tuna-os/ci/issues/241), not re-measured
+here.
+
+| Metric (scheduled runs) | Before, 2026-12-15 to 12-21 | After, 2026-12-23 to 12-29 |
+|---|---|---|
+| Runs | 97 | 98 |
+| Runs per day | 13.9 | 14.0 |
+| Summed run wall time, min/day | 406 | 255 |
+| Median run wall time, s | 333 | 92 |
+| Longest run wall time, s | 16744 | 8258 |
+| Peak concurrent runs | 7 | 4 |
+| Success / failure / cancelled | 83 / 14 / 0 | 94 / 3 / 1 |
+| Failure rate | 14.4% | 3.1% (4.1% with the cancelled run) |
+
+Not measured: job-min/day, jobs/run, peak concurrent job slots and
+per-job critical path. Run wall time includes queue time and is not
+job-min.
+
+Limits:
+
+- The after window is a holiday week.
+- Other changes landed in both windows, so the difference is not due to
+  #513 alone.
+- `windows-e2e-gui.yml` had 7 scheduled runs before (all failed) and 1
+  after. This accounts for much of the change in failure rate.
+- The one cancelled run
+  ([`52368262120`](https://github.com/tuna-os/escape-hatch/actions/runs/52368262120),
+  bootc-migrate E2E, 12-28) hit its 1h30m job time limit. It was not
+  cancelled by a concurrency group.
+- The weekly crons of `windows-e2e-own-kernel.yml` and
+  `windows-e2e-stage1.yml` were added on 12-25 and have no run in the
+  after window.
 
 ### tuna-mail scheduled workflows, before/after (tuna-mail#111)
 
