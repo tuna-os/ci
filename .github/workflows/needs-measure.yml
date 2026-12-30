@@ -1,0 +1,38 @@
+name: needs measure
+# Issue #231: read-only before/after for tuna-os/escape-hatch#361.
+# Auth: default github.token only; escape-hatch is public.
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: needs-measure
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Measure (report only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rc=0
+          python3 -I -u scripts/needs-measure.py || rc=$?
+          if [ -f needs-measure.md ]; then
+            cat needs-measure.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: needs-measure
+          path: |
+            needs-measure.json
+            needs-measure.md
+          retention-days: 90
+          if-no-files-found: warn
