@@ -1695,7 +1695,8 @@ That entry is the only one in `handoff_failures` of run
 [`52699960542`](https://github.com/tuna-os/ci/actions/runs/52699960542),
 so no after-window run failed at
 `Stage the native setup and preview installers`, and neither did the
-2026-12-29 matrix run.
+2026-12-29 matrix run. There is nothing to file in
+tuna-os/escape-hatch for that step.
 
 ## bihar ARC Android experiment (issue #12)
 
