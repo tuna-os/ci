@@ -1,0 +1,129 @@
+{
+ "provenance": "Figures read from tuna-os/cluster at commit d29193af05bb528744991409b5d4998e019e288c by hive-lite's decider and given in the maintainer's ruling on tuna-os/ci#67; transcribed here, not re-fetched when this file was written.",
+ "source_commit": "d29193af05bb528744991409b5d4998e019e288c",
+ "sources": [
+  "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/latest.json",
+  "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/latest.md"
+ ],
+ "method": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/infrastructure/cluster-observer/src/observer.py",
+ "latest": {
+  "generated_at": "2026-12-30T15:37:06Z",
+  "namespace": "pac-tuna-os",
+  "window_hours": 24,
+  "history_since": "2026-12-29T15:50:00Z",
+  "repos": {
+   "cluster": {
+    "runs": 38,
+    "ok": 38,
+    "failed": 0,
+    "timeout": 0,
+    "cancelled": 0
+   },
+   "gtk-office-suite": {
+    "runs": 115,
+    "ok": 111,
+    "failed": 4,
+    "timeout": 0,
+    "cancelled": 0
+   },
+   "installer": {
+    "runs": 57,
+    "ok": 57,
+    "failed": 0,
+    "timeout": 0,
+    "cancelled": 0
+   },
+   "tunaOS": {
+    "runs": 95,
+    "ok": 93,
+    "failed": 2,
+    "timeout": 0,
+    "cancelled": 0
+   },
+   "tunaos-packages": {
+    "runs": 20,
+    "ok": 20,
+    "failed": 0,
+    "timeout": 0,
+    "cancelled": 0
+   }
+  },
+  "total": {
+   "runs": 325,
+   "ok": 319,
+   "failed": 6,
+   "timeout": 0,
+   "cancelled": 0
+  },
+  "succeeded_share_pct": 98.2,
+  "timeout_share_pct": 0,
+  "admission_wait_min": {
+   "p50": 0.0,
+   "p90": 0.0,
+   "max": 1.2,
+   "note": "creation to startTime; p50 and p90 0.0 for every repo"
+  },
+  "taskrun_queue_min": {
+   "n": 402,
+   "p50": 0.1,
+   "p90": 0.1,
+   "max": 1.4,
+   "note": "creation to first step"
+  },
+  "pending": 0,
+  "run_duration_min": "not recorded",
+  "peak_concurrent_running": "not recorded"
+ },
+ "daily": [
+  {
+   "date": "2026-12-25",
+   "time_utc": "23:37",
+   "runs": 426,
+   "timeout_share_pct": 0,
+   "source": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-25.md"
+  },
+  {
+   "date": "2026-12-26",
+   "time_utc": "19:07",
+   "runs": 433,
+   "timeout_share_pct": 0,
+   "source": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-26.md"
+  },
+  {
+   "date": "2026-12-27",
+   "time_utc": "19:07",
+   "runs": 150,
+   "timeout_share_pct": 0,
+   "source": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-27.md"
+  },
+  {
+   "date": "2026-12-28",
+   "time_utc": "19:07",
+   "runs": 76,
+   "timeout_share_pct": 0,
+   "source": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-28.md"
+  },
+  {
+   "date": "2026-12-29",
+   "time_utc": "23:37",
+   "runs": 267,
+   "timeout_share_pct": 0,
+   "source": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-29.md"
+  },
+  {
+   "date": "2026-12-30",
+   "time_utc": "15:37",
+   "runs": 325,
+   "timeout_share_pct": 0,
+   "source": "https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-30.md"
+  }
+ ],
+ "limits": [
+  "The drop cannot be attributed to the cap alone: load, placement and quotas also changed. For example, tunaOS's .tekton image builds were removed (tuna-os/tunaos#5924).",
+  "The daily reports print timeout share rounded to a whole percent: 0 for 2026-12-25 to 2026-12-29 means under 0.5%, not proven zero.",
+  "A run counts as a timeout only when its reason is PipelineRunTimeout, TaskRunTimeout or Timeout.",
+  "Repos with no runs in a window are absent.",
+  "Percentages are of non-cancelled runs.",
+  "Daily reports are separate 24 h snapshots taken at different times of day; windows can overlap, so do not add them up."
+ ]
+}
