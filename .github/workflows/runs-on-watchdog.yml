@@ -34,7 +34,7 @@ jobs:
         with:
           app-id: ${{ vars.RUNS_ON_WATCHDOG_APP_ID }}
           private-key: ${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}
-          owner: tuna-os
+          owner: tuna-os # zizmor: ignore[github-app] the watchdog covers every repository in the organization
           permission-actions: write
           permission-metadata: read
       - name: Find lost runs (dry run without the App token)
