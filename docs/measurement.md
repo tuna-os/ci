@@ -2183,8 +2183,9 @@ Decision: [decisions/0003-konflux-admission-cap.md](decisions/0003-konflux-admis
 Source: #67 body and maintainer comments (2026-12-20). The rows up to
 00:39Z were taken before the cap applied to pac-tuna-os. cluster#15 (the
 switch-on label) merged 2026-12-20T01:08:26Z; the exact go-live time and
-whether the label stayed on are not in the report. The two PaC check-run
-rows at the end are the follow-up (after window starts 2026-12-21T00:00Z).
+whether the label stayed on are not in the report. The follow-up is the
+cluster-side 2026-12-30 row and the two PaC check-run rows at the end (their
+after window starts 2026-12-21T00:00Z).
 
 | point | finished | succeeded share | timeout share | median / p90 duration | concurrent running |
 |---|---|---|---|---|---|
@@ -2192,6 +2193,7 @@ rows at the end are the follow-up (after window starts 2026-12-21T00:00Z).
 | 2026-12-19 23:39Z, last hour | 66 | not recorded | 10/66 = 15.2% | not recorded (pod queue p50/p90 7.0/30.9 min) | 57 |
 | 2026-12-20 00:09Z, last hour | 68 | not recorded | 9/68 = 13.2% | not recorded (pod queue p50/p90 1.1/41.0 min) | 30 |
 | 2026-12-20 00:39Z, cap not on pac-tuna-os, lighter load | 60 | not recorded | 1/60 = 1.7% | not recorded (pod queue p50/p90 1.4/7.9 min) | 17 |
+| cluster-side, 24 h to 2026-12-30T15:37:06Z, completed PaC runs in pac-tuna-os ([cluster-observer](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/latest.md)) | 325 | 319/325 = 98.2% (6 failed, 0 cancelled) | 0/325 = 0% | not recorded (admission wait p50/p90/max 0.0/0.0/1.2 min) | not recorded |
 | before (date split, not a pre-cap baseline: its last ~23 h are after the cluster#15 merge), 2026-12-18 to 2026-12-21T00:00Z, PaC check runs (generated 2026-12-28T18:12:41Z, [run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366)) | 9 | 5/9 = 55.6% | 0/9 = 0% | 3.98 min (239.0 s) / 13.52 min (811.2 s) | proxy: peak 2, time-weighted mean 0.013 |
 | after window, 2026-12-21T00:00Z to 2026-12-27, PaC check runs (generated 2026-12-28T18:12:41Z, [run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366)) | 176 | 175/176 = 99.4% | 0/176 = 0% | 0.35 min (21.0 s) / 2.42 min (145.0 s) | proxy: peak 5, time-weighted mean 0.014 |
 
@@ -2212,14 +2214,63 @@ input, one or two repos per run, for before 2026-12-18..2026-12-20 and after
 2026-12-21..2026-12-27 (or the whole period with `--split
 2026-12-21T00:00:00Z`).
 
-**Result (2026-12-28).** The after window's timeout share is 0/176 = 0%
-and its succeeded share is 175/176 = 99.4% (1 cancelled). The before
-window has 9 finished runs, 5/9 = 55.6% succeeded and 0/9 = 0% timeouts.
-The <5% target is **not shown to be met**: this source reports 0% timeouts
-in both windows, and it did not reproduce the 13-22% timeout share the
-cluster-side rows show for 2026-12-19/20. A 0% from a detector that finds 0%
-on both sides says nothing about whether the cap cut timeouts. The check-run
-rows are not comparable to the cluster-side rows. Limits:
+**Result (2026-12-30).** The <5% timeout target is **met in the cluster-side
+samples**: 0/325 = 0% in the latest 24 h sample, and 0% in each daily report
+from 2026-12-25 to 2026-12-30, against 22% on 2026-12-19 and 13-15% in the
+2026-12-19/20 last-hour rows.
+
+The 2026-12-30 figures come from tuna-os/cluster's cluster-observer at commit
+`d29193a`
+([latest.json](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/latest.json),
+[latest.md](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/latest.md),
+method in
+[observer.py](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/infrastructure/cluster-observer/src/observer.py))
+and are saved in
+[`data/summaries/konflux-cluster-observer-2026-12-30.json`](../data/summaries/konflux-cluster-observer-2026-12-30.json).
+
+| repo | runs | ok | failed | timeout | cancelled |
+|---|---|---|---|---|---|
+| cluster | 38 | 38 | 0 | 0 | 0 |
+| gtk-office-suite | 115 | 111 | 4 | 0 | 0 |
+| installer | 57 | 57 | 0 | 0 | 0 |
+| tunaOS | 95 | 93 | 2 | 0 | 0 |
+| tunaos-packages | 20 | 20 | 0 | 0 | 0 |
+| total | 325 | 319 | 6 | 0 | 0 |
+
+In the same sample, TaskRun queue time (creation to first step, n=402) was
+p50 0.1, p90 0.1, max 1.4 min, and nothing was pending at sample time.
+
+Daily reports, each a separate 24 h snapshot taken at a different time of day.
+The windows can overlap, so do not add them up. The timeout share is 0% for
+every repo in every one.
+
+| snapshot | total runs | timeout share |
+|---|---|---|
+| [2026-12-25 23:37Z](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-25.md) | 426 | 0% |
+| [2026-12-26 19:07Z](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-26.md) | 433 | 0% |
+| [2026-12-27 19:07Z](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-27.md) | 150 | 0% |
+| [2026-12-28 19:07Z](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-28.md) | 76 | 0% |
+| [2026-12-29 23:37Z](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-29.md) | 267 | 0% |
+| [2026-12-30 15:37Z](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/reports/daily/2026-12-30.md) | 325 | 0% |
+
+Limits of the cluster-side samples:
+
+- The drop cannot be attributed to the cap alone: load, placement and quotas
+  also changed.
+- A run counts as a timeout only when its reason is `PipelineRunTimeout`,
+  `TaskRunTimeout` or `Timeout`.
+- Repos with no runs in a window are absent.
+- Percentages are of non-cancelled runs.
+
+**PaC check-run follow-up (2026-12-28).** The after window's timeout share is
+0/176 = 0% and its succeeded share is 175/176 = 99.4% (1 cancelled). The
+before window has 9 finished runs, 5/9 = 55.6% succeeded and 0/9 = 0%
+timeouts. On its own this source does **not show the target is met**: it
+reports 0% timeouts in both windows, and it did not reproduce the 13-22%
+timeout share the cluster-side rows show for 2026-12-19/20. A 0% from a
+detector that finds 0% on both sides says nothing about whether the cap cut
+timeouts. The check-run rows are not comparable to the cluster-side rows.
+Limits:
 
 - **Partial.** The report has `partial: true` and `partial_reason` "per-repo
   API share" (900 API calls, all 8 repos read).

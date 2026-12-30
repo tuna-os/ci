@@ -1,7 +1,7 @@
 # 0003 — Konflux: admission cap first
 
-- **Status:** proposed, 2026-12-20 (record only; no deploy or cluster
-  change is part of it)
+- **Status:** accepted, 2026-12-30 (proposed 2026-12-20; record only, no
+  deploy or cluster change is part of it)
 - **Issue:** [#67](https://github.com/tuna-os/ci/issues/67)
 - **Reversibility:** reversible by a later numbered record.
 - **Related:** [0001-build-farm.md](0001-build-farm.md),
@@ -24,8 +24,9 @@
 
 ## Checklist weighed, in order
 
-1. **Global admission cap (Kueue + tekton-kueue), first.** Cap 16,
-   priority push > PR. Live per tuna-os/cluster#5, #11, #12, #14.
+1. **Global admission cap (Kueue + tekton-kueue), first.** Cap 16 at
+   switch-on (now 20, see below), priority push > PR. Live per
+   tuna-os/cluster#5, #11, #12, #14.
    Queued time does not count against the timeout (verified by the
    maintainer on Tekton v1.6.0: pending run, `startTime` null until
    released; 20-run burst with 100s timeout, 20/20 succeeded, queued
@@ -37,20 +38,23 @@
    continuous label presence unverified). Choose this first: it addresses the
    measured cause and is the precondition for the rest.
 2. **PaC per-repo concurrency limits.** Done in Kueue tokens
-   (installer 1, tunaos 1, gtk-office-suite 3, others 2, unknown 2,
-   hand-made 4), because PaC v0.55 rejects cancel-in-progress together
+   (values at switch-on, since changed: installer 1, tunaos 1,
+   gtk-office-suite 3, others 2, unknown 2, hand-made 4), because PaC v0.55 rejects cancel-in-progress together
    with `concurrency_limit`. Cancel-in-progress is already set on the
    default-branch `.tekton` runs of the listed repos.
-3. **Namespace ResourceQuota + LimitRange.** Not started. Note the
-   LimitRange already interacts with Kueue (see item 1).
-4. **taskRunSpecs right-sizing**, heavy builds pinned to karnataka.
-   Not started.
-5. **Cache in zot, read-only for PR runs.** Not started; see
-   [../cache-strategy.md](../cache-strategy.md).
+3. **Namespace ResourceQuota + LimitRange.** Closed by tuna-os/cluster#29.
+   Note the LimitRange interacts with Kueue (see item 1).
+4. **taskRunSpecs right-sizing**, heavy builds pinned to karnataka. Closed
+   as not planned in tuna-os/cluster#30.
+5. **Cache in zot, read-only for PR runs.** Cluster side in
+   tuna-os/cluster#31; the pipeline switch is tracked in
+   tuna-os/tunaos#5929. See [../cache-strategy.md](../cache-strategy.md).
 6. **Janitor.** Tekton TTL job (cluster#6) and PaC max-keep-runs 5
-   (cluster#7) live; PVC cleanup and zot GC open.
-7. **Disk alert at 70%.** Not started. karnataka disk pressure is also
-   in [0002](0002-arc-revive-vs-rebuild.md).
+   (cluster#7) live; the rest (PVC cleanup, zot GC) in tuna-os/cluster#32.
+7. **Disk alert at 70%.** In tuna-os/cluster#33. karnataka disk pressure is
+   also in [0002](0002-arc-revive-vs-rebuild.md).
+
+The status of items 3-7 is as of 2026-12-30.
 
 Manifests live in tuna-os/cluster, not here.
 
@@ -60,13 +64,15 @@ Manifests live in tuna-os/cluster, not here.
   cancel-in-progress, `max-keep-runs` and the watcher's behaviour with
   Kueue-held (PipelineRunPending) runs stay compatible on PaC upgrades.
   Not done as a standing check.
-- Is 16 the right cap? It is the research starting value; tune from the
-  after-numbers. The check-run figures of 2026-12-28 are in
-  [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)
-  (partial, lower bounds, not comparable to the cluster-side baseline, and
-  with no timeouts found in either window), so they do not yet tune the
-  cap. Peak check-run overlap was 5, a proxy, not the cluster's running
-  count. The cap is unchanged.
+- Is 16 the right cap? It was the research starting value and is no longer the
+  setting. In tuna-os/cluster
+  [`queues.yaml`](https://github.com/tuna-os/cluster/blob/d29193af05bb528744991409b5d4998e019e288c/infrastructure/tekton-kueue/queues.yaml)
+  at `d29193a`, the pac-tuna-os total quota is 20
+  `tekton.dev/pipelineruns`, and the per-repo quotas have changed too:
+  cluster 2, hive-lite 2, installer 6, spindle 2, tunaos 8, tunaos-packages 3,
+  other 2, light 6. The 2026-12-30 sample shows 0% timeouts with admission
+  wait p90 0.0 min, but peak concurrent running is not recorded, so it does
+  not show which cap value is best.
 - Switch-on rollout (cluster#15, merged) and rollback rule: remove the label;
   never clear `spec.status` by hand (Kueue cancels such runs).
 - k3s/etcd restarts on karnataka (about hourly under load) may ease
@@ -77,10 +83,23 @@ Manifests live in tuna-os/cluster, not here.
 Baseline and follow-up metrics: timeout share of finished runs
 (target <5%), succeeded share, median/p90 duration, concurrent running.
 Baseline and after rows are in [../measurement.md](../measurement.md).
-The after window (2026-12-21..2026-12-27) was measured on 2026-12-28 from
+
+**Cluster-side follow-up (24 h to 2026-12-30T15:37:06Z).** Timeout share
+0/325 = 0%, succeeded share 319/325 = 98.2%, median/p90 duration not
+recorded, peak concurrent running not recorded. The daily reports from
+2026-12-25 to 2026-12-30 each show 0% timeouts. The <5% target is met in
+these samples, against 22% on 2026-12-19. The drop cannot be attributed to
+the cap alone, since load, placement and quotas also changed. A run counts as
+a timeout only when its reason is `PipelineRunTimeout`, `TaskRunTimeout` or
+`Timeout`; repos with no runs in a window are absent; percentages are of
+non-cancelled runs. Sources and figures:
+[`data/summaries/konflux-cluster-observer-2026-12-30.json`](../../data/summaries/konflux-cluster-observer-2026-12-30.json).
+
+**PaC check-run follow-up.** The after window (2026-12-21..2026-12-27) was
+measured on 2026-12-28 from
 [run 52355437366](https://github.com/tuna-os/ci/actions/runs/52355437366):
-timeout share 0/176 = 0%, succeeded share 175/176 = 99.4%. The <5% target is
-not shown to be met: the same source reports 0/9 = 0% timeouts for the
+timeout share 0/176 = 0%, succeeded share 175/176 = 99.4%. On its own it does
+not show the target is met: the same source reports 0/9 = 0% timeouts for the
 before window, and it did not reproduce the 13-22% cluster-side timeout share
 of 2026-12-19/20. The before window is a date split (2026-12-21T00:00Z), and
 its last ~23 h are after the cluster#15 merge, so it is not a pre-cap
@@ -93,7 +112,7 @@ For fuller per-repo numbers, dispatch
 [`scripts/pac-checks-measure.py`](../../scripts/pac-checks-measure.py))
 with the `repos` input, one or two repos per run.
 
-Method and limits (full text in
+Check-run method and limits (full text in
 [../measurement.md](../measurement.md#konflux-admission-cap-baseline-2026-12-19-issue-67)):
 
 - The workflow reads GitHub check runs only. It counts PaC runs that
