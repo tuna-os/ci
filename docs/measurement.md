@@ -1534,12 +1534,15 @@ Change under test:
 [tuna-os/tuna-desktop#2238](https://github.com/tuna-os/tuna-desktop/pull/2238)
 added the schedule gate for
 [tuna-desktop#2105](https://github.com/tuna-os/tuna-desktop/issues/2105).
-It merged at 2026-12-22T15:38Z.
+It merged at 2026-12-22T16:21Z.
 
 Source: the public Actions history of `ci.yml` in tuna-os/tuna-desktop,
 filtered to `event:schedule`, read 2026-12-30 (figures from
 [ci#240](https://github.com/tuna-os/ci/issues/240), not re-measured
-here). Durations are run wall-clock time, not runner minutes.
+here; the merge time above and the push runs under Limits come from the
+review of [ci#243](https://github.com/tuna-os/ci/pull/243), which checked
+the public Actions API). Durations are run wall-clock time, not runner
+minutes.
 
 | | Before (nightlies 12-16 to 12-22) | After (nightlies 12-23 to 12-29) |
 |---|---|---|
@@ -1560,8 +1563,12 @@ Durations in date order:
 
 Limits:
 
-- The gate saved nothing in this window: no nightly passed, so no commit
-  had a passed full run to skip on.
+- The gate saved nothing in this window: it skipped no nightly. A
+  successful push, schedule or dispatch run whose `parity-ledger` passed
+  counts as a full run and allows a skip. No nightly passed. Green push
+  runs that finished before the 12-27 and 12-28 nightlies (52101725939
+  and 52292589462) were light runs (`parity-ledger` skipped), which do
+  not count.
 - The lower total duration must not be credited to the gate, since it
   skipped no run.
 - The 2026-12-30 nightly had not appeared when the numbers were read, so
