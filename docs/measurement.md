@@ -1600,10 +1600,10 @@ Change: `tuna-os/escape-hatch@22531473` (merged `2026-12-22T04:04:26Z`),
 in `windows-e2e-hosted.yml`.
 
 Measured by the `needs measure` workflow, run
-[`52694756093`](https://github.com/tuna-os/ci/actions/runs/52694756093)
+[`52699960542`](https://github.com/tuna-os/ci/actions/runs/52699960542)
 ([`scripts/needs-measure.py`](../scripts/needs-measure.py)), for
 [tuna-os/escape-hatch#361](https://github.com/tuna-os/escape-hatch/issues/361).
-Its output is **not marked partial** (no read errors).
+Its output is **not marked partial** (`read_errors` is empty).
 
 - Before: `2026-12-15T04:04Z..2026-12-22T04:04Z`
 - After: `2026-12-22T04:04Z..2026-12-29T04:04Z`
@@ -1669,8 +1669,9 @@ The script searched every job of the after-window runs and of the
 2026-12-29 matrix run, all attempts, for a failed step whose name matches
 a handoff step: `Download wootc.exe`, `Download the native…`,
 `Download the MSIX…`, `Hand the MSIX…`, `Check the native package…`,
-`Refuse a native run…` or `Run actions/upload-artifact` /
-`download-artifact`. It found one:
+`Refuse a native run…`,
+`Stage the native setup and preview installers` or
+`Run actions/upload-artifact` / `download-artifact`. It found one:
 
 | Run | Job | Failed step | A native producer job failed in the same attempt |
 |---|---|---|---|
@@ -1690,15 +1691,11 @@ The refusal followed a producer build failure, so there is nothing to
 file in tuna-os/escape-hatch for this run. This rests on job and step
 results, not on the log text.
 
-Run `52694756093`, which produced the figures above, did not search for
-`Stage the native setup and preview installers`, a step that reads
-`status.txt` and the installers from the native-installer artifact. A
-later `needs measure` run,
+That entry is the only one in `handoff_failures` of run
 [`52699960542`](https://github.com/tuna-os/ci/actions/runs/52699960542),
-did, over the after window and the 2026-12-29 scheduled matrix run. Its
-output is **not marked partial** (no read errors). Its only handoff
-failure is the run `51640330985` entry above: no staging-step failure
-was found in the runs searched, so there is nothing to file in
+so no after-window run failed at
+`Stage the native setup and preview installers`, and neither did the
+2026-12-29 matrix run. There is nothing to file in
 tuna-os/escape-hatch for that step.
 
 ## bihar ARC Android experiment (issue #12)
