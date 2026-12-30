@@ -29,7 +29,8 @@ WINDOWS = {  # name: (created range, days)
 }
 HANDOFF_RE = re.compile(
     r"^(Download (wootc\.exe|the native|the MSIX)|Hand the MSIX|Check the native package"
-    r"|Refuse a native run|Run actions/(up|down)load-artifact)")
+    r"|Refuse a native run|Stage the native setup and preview installers"
+    r"|Run actions/(up|down)load-artifact)")
 
 
 def summarize(runs, days):
