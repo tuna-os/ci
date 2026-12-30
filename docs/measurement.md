@@ -1595,6 +1595,38 @@ differences can be attributed to `tuna-os/tuna-desktop#2239` alone.
 These are whole-pipeline figures; they do not isolate the `Wait for
 check` job-minutes in the unverified 4.98 job-min/run baseline above.
 
+### escape-hatch artifact polling replaced with `needs:`, before/after (tuna-os/escape-hatch#361, ci#231)
+
+Change: `tuna-os/escape-hatch@22531473` (merged `2026-12-22T04:04:26Z`),
+in `windows-e2e-hosted.yml`.
+
+**The 7-day before/after is not measured yet.** It needs one jobs request
+per run, for several hundred runs. After this lands on `main`, dispatch
+the `needs measure` workflow (`gh workflow run needs-measure.yml -R
+tuna-os/ci`) and copy the tables from its `needs-measure` artifact here.
+[`scripts/needs-measure.py`](../scripts/needs-measure.py) compares
+`2026-12-15T04:04Z..2026-12-22T04:04Z` with
+`2026-12-22T04:04Z..2026-12-29T04:04Z` for each workflow that calls the
+hosted E2E, and lists failed artifact handoff steps after the merge.
+
+Scheduled `windows-e2e-matrix.yml` run of 2026-12-29, outside the after
+window: run [`52590817180`](https://github.com/tuna-os/escape-hatch/actions/runs/52590817180)
+(created `18:55:47Z`; cron `21 11 * * 2`), read from the public Actions
+API on 2026-12-30 with the same script functions.
+
+| Job-minutes | Jobs | Peak concurrent jobs | Wall critical path (min) | Run conclusion |
+|---:|---:|---:|---:|---|
+| 156.9 | 9 | 4 | 105.8 | success (1 of 1 decided) |
+
+One job, `replace-windows-fedora-gnome-win11pro-btrfs / e2e`, failed in
+its `Run the E2E` step although the run concluded `success`, so the
+run-level failure rate does not count it. No artifact handoff step failed
+in this run; the rest of the after window is not checked yet.
+
+Other escape-hatch CI changes landed in the same period, among them job
+timeout caps (`6f8588ec`) and schedule staggering (`eaaaaaef`), so
+differences between the windows cannot all be attributed to this change.
+
 ## bihar ARC Android experiment (issue #12)
 
 Protocol, switch, collection commands, rollback and stop conditions:
