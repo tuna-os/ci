@@ -2557,13 +2557,38 @@ are cancelled.
 
 ## small-amd64 memory floor (#245)
 
-The cause of the exit 137 is not established: the job logs were not read for
-this change, and the instance types those jobs got are not recorded here.
+The pool is not cleared. Its definition allowed 2-vCPU machines with 0.5 to
+2 GB, and c40ae7a (#246) removed them with `ram: [4, 8]`. That this caused the
+failures is likely but not proven. In the two exit-137 jobs the failure came
+before checkout, so the job's own commands never ran. The cause of the two 3 to
+4 second failures is not established. If exit 137 happens again on
+`small-amd64`, read the instance type in `Set up job` and open a new issue.
+
+Read on 2026-12-31 from unauthenticated public sources:
+`GET /repos/tuna-os/tunaOS/actions/runs/<run>/jobs` and
+`GET /repos/tuna-os/tunaOS/check-runs/<job>/annotations`. All four are
+`Resolve cells` jobs with label `runner=small-amd64`.
+
+| run | job | started (UTC) | EC2 instance id (from the runner name) | what the API shows |
+|---|---|---|---|---|
+| [52342125193](https://github.com/tuna-os/tunaOS/actions/runs/52342125193) | 161887885398 | 2026-12-28T16:57:47Z | i-0829e100e6722d5bc | failed after 3 s; `Set up job` succeeded, later steps have no conclusion; no annotation |
+| [52549846872](https://github.com/tuna-os/tunaOS/actions/runs/52549846872) | 162589021219 | 2026-12-29T15:14:23Z | i-064a80fbd2d72f794 | failed after 4 s; `Set up job` and `Set up runner` succeeded, later steps have no conclusion; no annotation |
+| [52770736968](https://github.com/tuna-os/tunaOS/actions/runs/52770736968) | 163334552334 | 2026-12-30T14:32:19Z | i-09966fb8424b5f4d5 | `Set up runner` failed, checkout skipped; annotation `Process completed with exit code 137.` (twice) |
+| [52868262467](https://github.com/tuna-os/tunaOS/actions/runs/52868262467) | 163666888051 | 2026-12-31T00:11:53Z | i-071bdeaffcb5054ed | `Set up runner` failed, checkout skipped; annotation `Process completed with exit code 137.` |
+
+tunaOS's
+[`.github/runs-on.yml` on `main`](https://raw.githubusercontent.com/tuna-os/tunaOS/main/.github/runs-on.yml)
+defines only `build-amd64`, `build-arm64` and `gpu`. It does not override
+`small-amd64`, so the pool in this repo is the one in effect.
+
+Not obtained: the job logs (the logs endpoint returns 403 without a login), so
+the instance types and RAM of these four jobs are unknown, and there is no
+direct evidence of a memory kill.
 
 | point | `Resolve cells` on `small-amd64` | cost | source |
 |---|---|---|---|
-| baseline 2026-12-31 | 1 job ended with exit 137; 3 more scheduled runs failed in the same job, logs not examined | pool rate in `aws-spend-guard.py`: $0.10/h | [#245](https://github.com/tuna-os/ci/issues/245), tunaOS runs 52868262467, 52342125193, 52549846872, 52770736968 |
-| follow-up | open: instance type and result of the jobs on this pool after the merge | open | |
+| baseline 2026-12-31 | 2 jobs ended with exit 137; 2 more scheduled runs failed in the same job after 3 to 4 s; jobs API and check-run annotations examined, job logs not obtained | pool rate in `aws-spend-guard.py`: $0.10/h | [#245](https://github.com/tuna-os/ci/issues/245), the four runs above |
+| follow-up | not yet measured: tunaOS was moving this job to a GitHub-hosted runner, so no post-change result is recorded | not yet measured | |
 
 ## Installer E2E and Flatpak PRs after #627/#641 (issue #209)
 
