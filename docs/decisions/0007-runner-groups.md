@@ -85,6 +85,10 @@ a job that needs about 10 seconds waited more than 16 minutes, and the AWS test
 behind it could not start. So `small-amd64` (2 vCPUs, about $0.03 an hour) is
 for helpers in front of AWS jobs. Not for general use: it has the same quota.
 
+Since 2026-12-31 the pool asks for 4 to 8 GB of memory
+([#245](https://github.com/tuna-os/ci/issues/245)). Before, it named no amount,
+and its `t3` and `t3a` families have 2-vCPU sizes with 0.5 to 2 GB.
+
 ## Checks that take seconds run on bihar
 
 Since 2026-12-22 the `actions-security` checks (`lockfile`, `zizmor` and, where

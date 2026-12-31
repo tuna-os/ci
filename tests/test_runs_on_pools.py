@@ -27,3 +27,10 @@ def test_image_matches_architecture_and_kvm_is_x64():
         assert runner["image"].endswith(arch), name
         if runner.get("nested-virt"):
             assert arch == "x64", name
+
+
+def test_small_pool_cannot_get_a_tiny_machine():
+    """ci#245: t3 and t3a have 2-vCPU sizes with 0.5, 1 and 2 GB of memory."""
+    ram = RUNNERS["small-amd64"].get("ram")
+    assert ram, "no ram set: any 2-vCPU size may be picked"
+    assert min(ram) >= 4
