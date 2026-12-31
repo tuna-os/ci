@@ -63,10 +63,13 @@ class LiveOverlayFanOut(unittest.TestCase):
     A = "Live Overlay yellowfin:gnome sha256:aaa"
     B = "Live Overlay yellowfin:kde sha256:bbb"
 
-    def cell(self, id, hour, title, concl="failure", name="Live Overlay Artifacts"):
-        r = run(id, f"2027-01-01T{hour:02d}:00:00Z", concl=concl,
-                event="workflow_dispatch")
-        return {**r, "name": name, "display_title": title}
+    PATH = ".github/workflows/live-overlay.yml"
+
+    def cell(self, id, hour, title, concl="failure", name="Live Overlay Artifacts",
+             path=PATH, **kw):
+        kw.setdefault("event", "workflow_dispatch")
+        r = run(id, f"2027-01-01T{hour:02d}:00:00Z", concl=concl, **kw)
+        return {**r, "name": name, "display_title": title, "path": path}
 
     def pairs(self, runs):
         return [(r["id"], f["id"]) for r, f in ra.find_dispatch_retries(runs)]
@@ -90,12 +93,15 @@ class LiveOverlayFanOut(unittest.TestCase):
         self.assertEqual(self.pairs(runs), [(2, 1)])
 
     def test_other_workflow_titles_ignored(self):
-        runs = [self.cell(1, 10, "fix: a", name="ci"),
-                self.cell(2, 11, "fix: b", name="ci")]
-        self.assertEqual(self.pairs(runs), [(2, 1)])
+        ci = {"name": "ci", "path": ".github/workflows/ci.yml"}
+        for a, b in (("fix: a", "fix: b"), (self.A, self.B)):
+            with self.subTest(titles=(a, b)):
+                runs = [self.cell(1, 10, a, **ci), self.cell(2, 11, b, **ci)]
+                self.assertEqual(self.pairs(runs), [(2, 1)])
+                self.assertEqual(list(ra.audit_repo(runs, lambda r, n: [])), ["ci"])
 
     def test_cells_report_as_one_workflow(self):
-        # The API may return the run title as `name` when run-name is set.
+        # The API returns the run title as `name` when run-name is set.
         runs = [self.cell(1, 10, self.A, name=self.A),
                 self.cell(2, 11, self.B, name=self.B),
                 self.cell(3, 12, self.A, name=self.A)]
@@ -103,6 +109,20 @@ class LiveOverlayFanOut(unittest.TestCase):
         self.assertEqual(list(stats), ["Live Overlay Artifacts"])
         s = stats["Live Overlay Artifacts"]
         self.assertEqual((s["runs"], s["retries"], s["retry_min"]), (3, 1, 3.0))
+
+    def test_every_title_form_reports_as_one_workflow(self):
+        titles = ["Live Overlay drift check 1", "Live Overlay drift check 2",
+                  "Live Overlay all:all", self.A, "Live Overlay Artifacts",
+                  "Merge pull request #1 from tuna-os/x"]
+        runs = [self.cell(i, i, t, name=t, event="schedule", attempt=2)
+                for i, t in enumerate(titles, 1)]
+        stats = ra.audit_repo(
+            runs, lambda r, n: [job("gen", "failure" if n == 1 else "success", 3)])
+        self.assertEqual(list(stats), ["Live Overlay Artifacts"])
+        s = stats["Live Overlay Artifacts"]
+        self.assertEqual((s["runs"], s["reruns"]), (6, 6))
+        self.assertEqual(ra.flake_candidates(stats),
+                         [(("Live Overlay Artifacts", "gen"), 6)])
 
 
 class Audit(unittest.TestCase):

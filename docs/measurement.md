@@ -593,9 +593,11 @@ tunaOS Live Overlay Artifacts runs titled
 `Live Overlay <variant>:<flavor> <base index digest>`
 (tuna-os/tunaos#6540, merged 2026-12-31T01:35:45Z) are per-cell
 fan-out: such a run is a dispatch-retry only of a failed run with the
-same title, and all cells are reported as one workflow. Runs without a
-cell in the title are counted by SHA as before, so counts from before
-and after that merge are not the same measure.
+same title. Runs without a cell in the title are counted by SHA as
+before, so dispatch-retry counts from before and after that merge are
+not the same measure. All runs of `live-overlay.yml`, drift checks
+(`Live Overlay drift check <run number>`) included, are reported as one
+workflow.
 
 A live report starts with `window: <start> to <end>`: it counts the
 completed runs created from 00:00 UTC `--days` days ago until the script

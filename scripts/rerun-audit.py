@@ -30,7 +30,10 @@ DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
 RETRY_WINDOW_H = 6
 RETRY_EVENTS = ("workflow_dispatch", "push")
 BAD = ("failure", "timed_out", "startup_failure")
-# Per-cell run title of tuna-os/tunaos Live Overlay Artifacts (tunaos#6540):
+# tuna-os/tunaos Live Overlay Artifacts. Its run-name gives runs different
+# titles, so the workflow is recognised by its file.
+LIVE_OVERLAY = ".github/workflows/live-overlay.yml"
+# Its per-cell run title (tunaos#6540):
 # "Live Overlay <variant>:<flavor> <base index digest>".
 CELL_TITLE = re.compile(r"Live Overlay [\w.-]+:[\w.-]+(\s+\S+)?\s*")
 
@@ -45,15 +48,20 @@ def job_minutes(j):
     return max(0.0, (ts(j["completed_at"]) - ts(j["started_at"])).total_seconds() / 60)
 
 
+def is_live_overlay(run):
+    return run.get("path", "").split("@")[0] == LIVE_OVERLAY
+
+
 def cell_title(run):
     """The run title if it names a Live Overlay cell, else None."""
     title = run.get("display_title") or ""
-    return title if CELL_TITLE.fullmatch(title) else None
+    return title if is_live_overlay(run) and CELL_TITLE.fullmatch(title) else None
 
 
 def workflow_name(run):
-    """Report group. The API may return the run title as `name`."""
-    return "Live Overlay Artifacts" if cell_title(run) else run.get("name", "?")
+    """Report group. The API returns the run title as `name` for a run of a
+    workflow with run-name, so Live Overlay runs are grouped by their file."""
+    return "Live Overlay Artifacts" if is_live_overlay(run) else run.get("name", "?")
 
 
 def classify_rerun(prev_jobs, cur_jobs):
