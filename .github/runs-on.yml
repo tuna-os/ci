@@ -46,6 +46,8 @@ runners:
   small-amd64:
     family: ["c7i", "c7a", "m7i", "m7a", "c6i", "c6a", "m6i", "m6a", "t3", "t3a"]
     cpu: [2]
+    # At least 4 GB: t3 and t3a also have 2-vCPU sizes with 0.5 to 2 GB (ci#245).
+    ram: [4, 8]
     image: ubuntu24-full-x64
     volume: 40gb:gp3
     spot: only

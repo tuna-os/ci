@@ -2555,6 +2555,16 @@ are cancelled.
 | baseline 2026-12-24 | 1 run, 3 jobs queued 9 h; a dispatched run blocked over 8 h | 0 (no watchdog) | [run 51600864414](https://github.com/tuna-os/tunaOS/actions/runs/51600864414), #165 |
 | follow-up | open: record hours blocked once `--apply` is on (it turns on when the App ID variable and key secret exist, #167) | open: hourly hosted job, up to 24 runs a day | |
 
+## small-amd64 memory floor (#245)
+
+The cause of the exit 137 is not established: the job logs were not read for
+this change, and the instance types those jobs got are not recorded here.
+
+| point | `Resolve cells` on `small-amd64` | cost | source |
+|---|---|---|---|
+| baseline 2026-12-31 | 1 job ended with exit 137; 3 more scheduled runs failed in the same job, logs not examined | pool rate in `aws-spend-guard.py`: $0.10/h | [#245](https://github.com/tuna-os/ci/issues/245), tunaOS runs 52868262467, 52342125193, 52549846872, 52770736968 |
+| follow-up | open: instance type and result of the jobs on this pool after the merge | open | |
+
 ## Installer E2E and Flatpak PRs after #627/#641 (issue #209)
 
 Follow-up for tuna-os/installer#619 (from [#6](https://github.com/tuna-os/ci/issues/6) and [#27](https://github.com/tuna-os/ci/issues/27)), measured 2026-12-29.
