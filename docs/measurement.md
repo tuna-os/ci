@@ -589,6 +589,14 @@ Offline: `--json-dir DIR`; `--check --max N` exits 1 when
 deterministic-red reruns exceed N. Rule and per-repo issue bodies:
 [rerun-policy.md](rerun-policy.md).
 
+tunaOS Live Overlay Artifacts runs titled
+`Live Overlay <variant>:<flavor> <base index digest>`
+(tuna-os/tunaos#6540, merged 2026-12-31T01:35:45Z) are per-cell
+fan-out: such a run is a dispatch-retry only of a failed run with the
+same title, and all cells are reported as one workflow. Runs without a
+cell in the title are counted by SHA as before, so counts from before
+and after that merge are not the same measure.
+
 A live report starts with `window: <start> to <end>`: it counts the
 completed runs created from 00:00 UTC `--days` days ago until the script
 started. The runs API returns at most 1000 results per query, so the

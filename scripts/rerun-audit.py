@@ -23,13 +23,16 @@ DIR/<repo>/attempt-<run_id>-<attempt>.json (run-attempt object).
 Exit non-zero only with --check when deterministic-red reruns > --max.
 Needs `gh` (read-only) for live mode. Stdlib only.
 """
-import argparse, collections, datetime as dt, json, pathlib, subprocess, sys, time
+import argparse, collections, datetime as dt, json, pathlib, re, subprocess, sys, time
 
 DEFAULT_REPOS = ("tuna-desktop,installer,tunaOS,tuna-mail,spindle,"
                  "escape-hatch,gtk-office-suite,tunaos-packages")
 RETRY_WINDOW_H = 6
 RETRY_EVENTS = ("workflow_dispatch", "push")
 BAD = ("failure", "timed_out", "startup_failure")
+# Per-cell run title of tuna-os/tunaos Live Overlay Artifacts (tunaos#6540):
+# "Live Overlay <variant>:<flavor> <base index digest>".
+CELL_TITLE = re.compile(r"Live Overlay [\w.-]+:[\w.-]+(\s+\S+)?\s*")
 
 
 def ts(s):
@@ -40,6 +43,17 @@ def job_minutes(j):
     if not (j.get("started_at") and j.get("completed_at")):
         return 0.0
     return max(0.0, (ts(j["completed_at"]) - ts(j["started_at"])).total_seconds() / 60)
+
+
+def cell_title(run):
+    """The run title if it names a Live Overlay cell, else None."""
+    title = run.get("display_title") or ""
+    return title if CELL_TITLE.fullmatch(title) else None
+
+
+def workflow_name(run):
+    """Report group. The API may return the run title as `name`."""
+    return "Live Overlay Artifacts" if cell_title(run) else run.get("name", "?")
 
 
 def classify_rerun(prev_jobs, cur_jobs):
@@ -118,7 +132,9 @@ def remember(get_jobs):
 def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
     """Return [(retry_run, failed_run)]: a RETRY_EVENTS run (attempt 1)
     of the same workflow and head_sha starting within window_h after a
-    failed run of that workflow ended."""
+    failed run of that workflow ended. A run with a Live Overlay cell
+    title is a retry only of a failed run with the same title; other
+    titles are per-cell fan-out."""
     out = []
     failed = collections.defaultdict(list)
     for f in runs:
@@ -130,6 +146,9 @@ def find_dispatch_retries(runs, window_h=RETRY_WINDOW_H):
         start = ts(r.get("run_started_at") or r["created_at"])
         for f in failed.get((r.get("workflow_id"), r.get("head_sha")), ()):
             if f["id"] == r["id"]:
+                continue
+            title = cell_title(r)
+            if title and f.get("display_title") != title:
                 continue
             end = ts(f.get("updated_at") or f["created_at"])
             if dt.timedelta(0) <= start - end <= dt.timedelta(hours=window_h):
@@ -157,12 +176,12 @@ def audit_repo(runs, get_jobs, skipped=None, get_attempt=no_attempts, warnings=N
         "retries": 0, "retry_failed": 0, "retry_min": 0.0,
         "recovered_jobs": collections.Counter(), "details": []})
     for r in runs:
-        wf[r.get("name", "?")]["runs"] += 1
+        wf[workflow_name(r)]["runs"] += 1
     for r in runs:
         n = r.get("run_attempt", 1)
         if n <= 1:
             continue
-        s = wf[r.get("name", "?")]
+        s = wf[workflow_name(r)]
         run_jobs = remember(get_jobs)
         s["details"].append(rerun_detail(r, run_jobs, get_attempt, warnings))
         try:
@@ -179,7 +198,7 @@ def audit_repo(runs, get_jobs, skipped=None, get_attempt=no_attempts, warnings=N
                 s["recovered_jobs"][name] += 1
         s[run_category(cl)] += 1
     for r, _ in find_dispatch_retries(runs):
-        s = wf[r.get("name", "?")]
+        s = wf[workflow_name(r)]
         try:
             mins = sum(job_minutes(j) for j in get_jobs(r, r.get("run_attempt", 1)))
         except FetchError:

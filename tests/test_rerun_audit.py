@@ -58,6 +58,53 @@ class Retries(unittest.TestCase):
         self.assertEqual([(a["id"], b["id"]) for a, b in got], [(2, 6)])
 
 
+class LiveOverlayFanOut(unittest.TestCase):
+    """tuna-os/tunaos#6540: one run title per cell (issue #254)."""
+    A = "Live Overlay yellowfin:gnome sha256:aaa"
+    B = "Live Overlay yellowfin:kde sha256:bbb"
+
+    def cell(self, id, hour, title, concl="failure", name="Live Overlay Artifacts"):
+        r = run(id, f"2027-01-01T{hour:02d}:00:00Z", concl=concl,
+                event="workflow_dispatch")
+        return {**r, "name": name, "display_title": title}
+
+    def pairs(self, runs):
+        return [(r["id"], f["id"]) for r, f in ra.find_dispatch_retries(runs)]
+
+    def test_same_title_is_retry(self):
+        runs = [self.cell(1, 10, self.A), self.cell(2, 11, self.A, "success")]
+        self.assertEqual(self.pairs(runs), [(2, 1)])
+
+    def test_different_title_is_fan_out(self):
+        runs = [self.cell(1, 10, self.A), self.cell(2, 11, self.B, "success")]
+        self.assertEqual(self.pairs(runs), [])
+
+    def test_matches_earlier_failure_of_same_cell(self):
+        runs = [self.cell(1, 9, self.A), self.cell(2, 10, self.B),
+                self.cell(3, 11, self.A)]
+        self.assertEqual(self.pairs(runs), [(3, 1)])
+
+    def test_title_without_cell_keeps_old_counting(self):
+        runs = [self.cell(1, 10, "Live Overlay Artifacts"),
+                self.cell(2, 11, "Live Overlay Artifacts")]
+        self.assertEqual(self.pairs(runs), [(2, 1)])
+
+    def test_other_workflow_titles_ignored(self):
+        runs = [self.cell(1, 10, "fix: a", name="ci"),
+                self.cell(2, 11, "fix: b", name="ci")]
+        self.assertEqual(self.pairs(runs), [(2, 1)])
+
+    def test_cells_report_as_one_workflow(self):
+        # The API may return the run title as `name` when run-name is set.
+        runs = [self.cell(1, 10, self.A, name=self.A),
+                self.cell(2, 11, self.B, name=self.B),
+                self.cell(3, 12, self.A, name=self.A)]
+        stats = ra.audit_repo(runs, lambda r, n: [job("b", "success", 3)])
+        self.assertEqual(list(stats), ["Live Overlay Artifacts"])
+        s = stats["Live Overlay Artifacts"]
+        self.assertEqual((s["runs"], s["retries"], s["retry_min"]), (3, 1, 3.0))
+
+
 class Audit(unittest.TestCase):
     def setUp(self):
         self.runs = [run(10, "2026-12-10T10:00:00Z", attempt=2),
