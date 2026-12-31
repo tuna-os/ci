@@ -1815,26 +1815,46 @@ installer from 8 to 24. Baseline dated 2026-12-25; its figures are copied from
 [#173](https://github.com/tuna-os/ci/issues/173) as filed and were not
 re-measured.
 
-The nightly is 76 e2e cells at 8 vCPU each. Cell durations are from the
-22 completed cells of tunaOS run 51796566060.
+The nightly is 76 e2e cells at 8 vCPU each. Before cell durations are from
+the 22 completed cells of tunaOS run 51796566060.
+
+After figures are from the scheduled run
+[52116840296](https://github.com/tuna-os/tunaOS/actions/runs/52116840296)
+(2026-12-27), the first scheduled run after the change merged. They were read
+from the public GitHub API on 2026-12-31. Cell durations cover all 76 e2e
+cells, successful and failed (max 49.4 min).
 
 | Metric | Before (cap 8) | After (cap 24) |
 |---|---|---|
-| Installer spot vCPUs at cap, of 512 | 64 | open |
-| Cell duration median / mean / p90 (min) | 28.9 / 29.3 / 36.5 | open |
-| Nightly wall | Dec 23 about 6.5 h; Dec 24 about 9.1 h (cancelled run, one 547-min straggler) | open |
-| `MaxSpotInstanceCountExceeded` alerts | 5, 08:03-08:25 CST (all pools share the quota, so not attributable to the installer alone) | open |
-| RunsOn daily total cost, $40/day budget | Dec 22 $40.18; Dec 23 $69.57; Dec 24 $56.07 (installer nightly: an estimated $7-8 of a daily total) | open |
+| Installer spot vCPUs at cap, of 512 | 64 | 192 (observed peak: 24 concurrent e2e cells on `kvm-amd64`) |
+| Cell duration median / mean / p90 (min) | 28.9 / 29.3 / 36.5 | 28.0 / 29.3 / 37.7 |
+| Nightly wall | Dec 23 about 6.5 h; Dec 24 about 9.1 h (cancelled run, one 547-min straggler) | about 2.1 h (run created 13:38:29Z, last update 15:44:59Z) |
+| `MaxSpotInstanceCountExceeded` alerts | 5, 08:03-08:25 CST (all pools share the quota, so not attributable to the installer alone) | not measured (none posted on #173) |
+| RunsOn daily total cost, $40/day budget | Dec 22 $40.18; Dec 23 $69.57; Dec 24 $56.07 (installer nightly: an estimated $7-8 of a daily total) | not measured (none posted on #173) |
 
-The change is
-[tuna-os/tunaOS#6245](https://github.com/tuna-os/tunaOS/pull/6245),
-approved in the #173 thread. It had not merged on 2026-12-25 because a
-tunaOS test still expected cap 8.
+Notes:
 
-Measure one normal-load day after it merges: nightly wall (projected
-1.6-2.5 h, a projection and not a result), alert count and RunsOn daily
-cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
-24 is clean.
+1. The like-for-like cap-8 run is
+   [51796566060](https://github.com/tuna-os/tunaOS/actions/runs/51796566060)
+   (2026-12-25, completed, 76 e2e cells, peak 8). Its wall was about 5.2 h
+   (14:02:50Z to 19:16:07Z). Over all 76 cells its median / mean / p90 was
+   27.8 / 28.0 / 36.5 min. The Before column's cell figures cover only the 22
+   cells that had completed when #173 was filed, and its wall figures are from
+   Dec 23 and 24. The Before column is kept as filed.
+2. So wall time fell from about 5.2 h to about 2.1 h. This is one run on each
+   side. It is above the 1.6 h ideal and within the projected 1.6-2.5 h.
+3. e2e failures were 17 of 76 before and 19 of 76 after. The failure causes
+   were not analysed, so the difference is not attributed to the cap.
+4. The after run finished before commit `be0980b` (2026-12-27T16:56:59Z, all
+   RunsOn pools spot-only), so that change does not affect this run. Later
+   nightlies have a different quota mix.
+5. The scheduled runs of 2026-12-28, 29 and 30 (52342125193, 52549846872,
+   52770736968) failed at `Resolve cells` and ran no e2e cells, so they give
+   no measurement. tuna-os/tunaOS#6533 tracked that failure and is closed.
+
+[tuna-os/tunaOS#6245](https://github.com/tuna-os/tunaOS/pull/6245) merged on
+2026-12-26 and the cap stays at 24. There is no evidence to justify falling
+back to 16. Alerts and cost were not measured.
 
 ## Follow-ups
 
@@ -1865,8 +1885,8 @@ cost. Fall back to 16 if alerts or cost get worse; consider 32 only if
 - 2026-12-19: [overnight throughput collapse evidence](enterprise-perks-for-ci.md#overnight-throughput-collapse-2026-12-1819-evidence-for-ticket-5167528)
   for Support ticket #5167528 (#11).
 - 2026-12-25: [Image installer AWS cap](#image-installer-aws-cap-173)
-  8 -> 24 (#173). Baseline recorded; after-measurement pending one
-  normal-load day after tuna-os/tunaOS#6245 merges.
+  8 -> 24 (#173). Nightly wall time measured (about 5.2 h to 2.1 h, one run
+  on each side); alerts and cost were not measured.
 - 2026-12-29: [Installer E2E and Flatpak PRs after #627/#641](#installer-e2e-and-flatpak-prs-after-627641-issue-209)
   (#209). Stratified 7-day public-API measurement and full un-sampled
   `ci-measure.yml` multi-workflow run
