@@ -589,6 +589,13 @@ Offline: `--json-dir DIR`; `--check --max N` exits 1 when
 deterministic-red reruns exceed N. Rule and per-repo issue bodies:
 [rerun-policy.md](rerun-policy.md).
 
+A live report starts with `window: <start> to <end>`: it counts the
+completed runs created from 00:00 UTC `--days` days ago until the script
+started. The runs API returns at most 1000 results per query, so the
+script queries one UTC day at a time and splits a day that reaches the
+cap into smaller time ranges. A `slice truncated` warning now means that
+more than 1000 runs were created within one second.
+
 Under each workflow line there is one detail line per rerun run:
 `run <id>: <n> attempts; #2 by <actor> (auto|manual): <category>; #3 ...`.
 The actor is the `triggering_actor` of that attempt; `auto` means a bot
