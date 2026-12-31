@@ -2561,8 +2561,10 @@ The pool is not cleared. Its definition allowed 2-vCPU machines with 0.5 to
 2 GB, and c40ae7a (#246) removed them with `ram: [4, 8]`. That this caused the
 failures is likely but not proven. In the two exit-137 jobs the failure came
 before checkout, so the job's own commands never ran. The cause of the two 3 to
-4 second failures is not established. If exit 137 happens again on
-`small-amd64`, read the instance type in `Set up job` and open a new issue.
+4 second failures is not established. The job log check is still open under
+[#245](https://github.com/tuna-os/ci/issues/245): read the logs and instance
+types there, including for any new exit 137 on `small-amd64` (the instance type
+is in `Set up job`).
 
 Read on 2026-12-31 from unauthenticated public sources:
 `GET /repos/tuna-os/tunaOS/actions/runs/<run>/jobs` and
@@ -2583,11 +2585,13 @@ defines only `build-amd64`, `build-arm64` and `gpu`. It does not override
 
 Not obtained: the job logs (the logs endpoint returns 403 without a login), so
 the instance types and RAM of these four jobs are unknown, and there is no
-direct evidence of a memory kill.
+direct evidence of a memory kill. Checking the logs is still open under
+[#245](https://github.com/tuna-os/ci/issues/245) and needs a logged-in account.
+If a failed job had 4 GB or more, #246 does not fix it.
 
 | point | `Resolve cells` on `small-amd64` | cost | source |
 |---|---|---|---|
-| baseline 2026-12-31 | 2 jobs ended with exit 137; 2 more scheduled runs failed in the same job after 3 to 4 s; jobs API and check-run annotations examined, job logs not obtained | pool rate in `aws-spend-guard.py`: $0.10/h | [#245](https://github.com/tuna-os/ci/issues/245), the four runs above |
+| baseline 2026-12-31 | 2 jobs ended with exit 137; 2 more scheduled runs failed in the same job after 3 to 4 s; jobs API and check-run annotations examined, job logs not obtained (check open under #245) | pool rate in `aws-spend-guard.py`: $0.10/h | [#245](https://github.com/tuna-os/ci/issues/245), the four runs above |
 | follow-up | not yet measured: tunaOS was moving this job to a GitHub-hosted runner, so no post-change result is recorded | not yet measured | |
 
 ## Installer E2E and Flatpak PRs after #627/#641 (issue #209)
