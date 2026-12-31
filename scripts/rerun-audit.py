@@ -276,27 +276,53 @@ def gh(path):
         raise FetchError(f"gh api {path}: bad JSON: {e}")
 
 
-def live_runs(repo, days):
-    """One query per UTC day (the API caps each query at RUNS_CAP)."""
-    today = dt.datetime.now(dt.timezone.utc).date()
+def utcnow():
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+
+def window(days, now):
+    """(start, end) of the report: 00:00 UTC `days` days ago until `now`."""
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight - dt.timedelta(days=days), now
+
+
+def stamp(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def slice_runs(repo, start, end):
+    """Completed runs created from start to end (both inclusive). A range
+    that reaches RUNS_CAP is split in two until each part is under it."""
+    second = dt.timedelta(seconds=1)
+    splittable = end > start
+    out, page = [], 1
+    while True:
+        d = gh(f"repos/tuna-os/{repo}/actions/runs?status=completed"
+               f"&created={stamp(start)}..{stamp(end)}&per_page=100&page={page}")
+        rs = d.get("workflow_runs", [])
+        out += rs
+        over = d.get("total_count", 0) > RUNS_CAP
+        if splittable and (over or len(out) >= RUNS_CAP):
+            break
+        if len(rs) < 100 or len(out) >= RUNS_CAP:
+            if over or len(out) >= RUNS_CAP:
+                print(f"WARNING: {repo}: {stamp(start)} hit the {RUNS_CAP}-run "
+                      "API cap; slice truncated", file=sys.stderr)
+            return out
+        page += 1
+    mid = start + second * ((end - start) // second // 2)
+    return slice_runs(repo, start, mid) + slice_runs(repo, mid + second, end)
+
+
+def live_runs(repo, start, end):
+    """One slice per UTC day, newest first, split further at the API cap."""
     seen = {}
-    for i in range(days + 1):
-        day = (today - dt.timedelta(days=i)).isoformat()
-        got, page = 0, 1
-        while True:
-            d = gh(f"repos/tuna-os/{repo}/actions/runs?status=completed"
-                   f"&created={day}&per_page=100&page={page}")
-            rs = d.get("workflow_runs", [])
-            for r in rs:
-                seen.setdefault(r["id"], r)
-            got += len(rs)
-            if len(rs) < 100:
-                break
-            if got >= RUNS_CAP:
-                print(f"WARNING: {repo}: {day} hit the {RUNS_CAP}-run API cap; "
-                      "slice truncated", file=sys.stderr)
-                break
-            page += 1
+    day = end.replace(hour=0, minute=0, second=0, microsecond=0)
+    while day + dt.timedelta(days=1) > start:
+        last = day + dt.timedelta(days=1, seconds=-1)
+        for r in slice_runs(repo, max(day, start), min(last, end)):
+            seen.setdefault(r["id"], r)
+        day -= dt.timedelta(days=1)
     return list(seen.values())
 
 
@@ -347,6 +373,11 @@ def main(argv=None, source=None):
                     help="exit 1 if deterministic-red reruns exceed --max")
     a = ap.parse_args(argv)
     det, errors = 0, []
+    live = not (source or a.json_dir)
+    if live:
+        start, end = window(a.days, utcnow())
+        print(f"window: {stamp(start)} to {stamp(end)} (completed runs by "
+              "creation time, inclusive)", flush=True)
     for repo in a.repos.split(","):
         try:
             if source:
@@ -354,7 +385,7 @@ def main(argv=None, source=None):
             elif a.json_dir:
                 runs, get, *extra = dir_source(pathlib.Path(a.json_dir), repo)
             else:
-                runs, get = live_runs(repo, a.days), live_jobs(repo)
+                runs, get = live_runs(repo, start, end), live_jobs(repo)
                 extra = [live_attempt(repo)]
             print(f"INFO: {repo}: {len(runs)} runs, "
                   f"{sum(1 for r in runs if r.get('run_attempt', 1) > 1)} "

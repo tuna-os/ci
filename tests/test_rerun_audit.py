@@ -1,4 +1,7 @@
 import contextlib, importlib.util, io, json, pathlib, tempfile, unittest
+import datetime as dt
+import urllib.parse
+from unittest import mock
 
 _p = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "rerun-audit.py"
 _s = importlib.util.spec_from_file_location("rerun_audit", _p)
@@ -276,20 +279,68 @@ class GhRetry(unittest.TestCase):
         self.assertEqual((calls, sleeps), (1, 0))
 
 
+def capped_api(created_times, urls):
+    """Fake runs-list API: inclusive `created=A..B`, 100 per page, and no
+    more than 1000 results per query."""
+    def get(path):
+        urls.append(path)
+        q = urllib.parse.parse_qs(path.split("?", 1)[1])
+        lo, hi = map(ra.ts, q["created"][0].split(".."))
+        hit = [{"id": i} for i, t in enumerate(created_times) if lo <= t <= hi]
+        page = int(q["page"][0])
+        return {"total_count": len(hit),
+                "workflow_runs": hit[:1000][100 * (page - 1):100 * page]}
+    return get
+
+
 class LiveRuns(unittest.TestCase):
-    def test_per_day_split_dedups(self):
-        from unittest import mock
+    START = ra.ts("2026-12-23T00:00:00Z")
+    END = ra.ts("2026-12-24T06:00:00Z")
+
+    def fetch(self, times, start=START, end=END, total=True):
         urls = []
+        api = capped_api(times, urls)
 
         def fake(path):
-            urls.append(path)
-            return {"workflow_runs": [{"id": 1}, {"id": len(urls) + 100}]}
-        with mock.patch.object(ra, "gh", fake):
-            runs = ra.live_runs("x", 2)
-        self.assertEqual(len(urls), 3)
-        self.assertTrue(all("created=20" in u and "%3E" not in u for u in urls))
-        self.assertEqual(sorted(r["id"] for r in runs), [1, 101, 102, 103])
+            d = api(path)
+            if not total:
+                del d["total_count"]
+            return d
+        with mock.patch.object(ra, "gh", fake), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            runs = ra.live_runs("x", start, end)
+        return sorted(r["id"] for r in runs), urls, err.getvalue()
 
+    def test_day_over_cap_is_split_and_complete(self):
+        times = [self.START + dt.timedelta(seconds=30 * i) for i in range(2500)]
+        for total in (True, False):
+            with self.subTest(total_count=total):
+                ids, _, err = self.fetch(times, total=total)
+                self.assertEqual(ids, list(range(2500)))
+                self.assertNotIn("truncated", err)
+
+    def test_queries_stay_inside_window(self):
+        times = [self.START - dt.timedelta(seconds=1), self.START,
+                 self.END, self.END + dt.timedelta(seconds=1)]
+        ids, urls, _ = self.fetch(times)
+        self.assertEqual(ids, [1, 2])
+        self.assertEqual(len(urls), 2)  # one per UTC day
+
+    def test_single_second_over_cap_warns(self):
+        ids, _, err = self.fetch([self.START] * 1001, end=self.START)
+        self.assertEqual(len(ids), 1000)
+        self.assertIn("slice truncated", err)
+
+    def test_report_states_window(self):
+        now = ra.ts("2026-12-31T06:01:04Z")
+        self.assertEqual(ra.window(7, now), (ra.ts("2026-12-24T00:00:00Z"), now))
+        out = io.StringIO()
+        with mock.patch.object(ra, "gh", return_value={}), \
+                mock.patch.object(ra, "utcnow", return_value=now), \
+                contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(ra.main(["--repos", "x"]), 0)
+        self.assertIn("window: 2026-12-24T00:00:00Z to 2026-12-31T06:01:04Z", out.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
