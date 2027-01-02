@@ -1,0 +1,15 @@
+Audit run UTC: 2027-01-02T16:28:36Z
+## tuna-os/tunaOS: 10.5GB in 1213 caches
+  ref refs/pull/6409/merge: 3.5GB
+  ref refs/heads/main: 560.5MB
+  ref refs/heads/gh-readonly-queue/main/pr-6777-fc9b7eb7f6cccc5044347716e97e8e95e33ec7b3: 10.8MB
+  ref refs/heads/gh-readonly-queue/main/pr-6716-253dc031689d526bbb0d4c85fc1e1f3d757d8678: 10.8MB
+  ref refs/heads/gh-readonly-queue/main/pr-6744-1c29bb80b345db87b260784bfdd42532f170750f: 10.8MB
+  big 390.1MB  icefish-nix-Linux-X64-packages-medium-payload-gnome-2bda780246a7b8d0455d99f12566075f6aa23e9a5e67ab58a5bb85f91e43fd01  (refs/pull/6409/merge)
+  big 384.3MB  icefish-nix-Linux-X64-packages-medium-payload-gnome-2bda780246a7b8d0455d99f12566075f6aa23e9a5e67ab58a5bb85f91e43fd01-52447220019-1  (refs/pull/6409/merge)
+  big 380.5MB  icefish-nix-Linux-X64-packages-gnome-setup-2bda780246a7b8d0455d99f12566075f6aa23e9a5e67ab58a5bb85f91e43fd01  (refs/pull/6409/merge)
+  big 356.6MB  icefish-nix-Linux-X64-packages-tuna-desktop-2bda780246a7b8d0455d99f12566075f6aa23e9a5e67ab58a5bb85f91e43fd01-52447220019-1  (refs/pull/6409/merge)
+  big 234.4MB  icefish-nix-Linux-X64-build-gnome-2bda780246a7b8d0455d99f12566075f6aa23e9a5e67ab58a5bb85f91e43fd01  (refs/pull/6409/merge)
+  duplicate groups: 2, dedupe would save 6.4GB
+    save 5.8GB of 5.8GB: lint-tools-v2-linux-x64 x598 across 598 ref(s)
+    save 631.6MB of 632.7MB: lint-pip-v1-linux-x64-cpython-314 x598 across 598 ref(s)

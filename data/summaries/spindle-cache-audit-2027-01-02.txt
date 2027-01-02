@@ -1,0 +1,12 @@
+Audit run UTC: 2027-01-02T16:28:33Z
+## tuna-os/spindle: 10.4GB in 134 caches
+  ref refs/heads/main: 10.4GB
+  big 1.1GB  v0-rust-lifecycle-Linux-x64-bb8b598b-6c7a9e43  (refs/heads/main)
+  big 1.1GB  v0-rust-lifecycle-Linux-x64-bb8b598b-631699cd  (refs/heads/main)
+  big 802.3MB  v0-rust-mesh-seam-Linux-x64-bb8b598b-a2c7ab73  (refs/heads/main)
+  big 787.2MB  v0-rust-mesh-seam-Linux-x64-bb8b598b-5b2354fa  (refs/heads/main)
+  big 716.4MB  v0-rust-rust-sdk-suite-Linux-x64-bb8b598b-a2c7ab73  (refs/heads/main)
+  duplicate groups: 3, dedupe would save 2.3GB
+    save 1.1GB of 2.2GB: v0-rust-lifecycle-linux-x64 x2 across 1 ref(s)
+    save 787.2MB of 1.6GB: v0-rust-mesh-seam-linux-x64 x2 across 1 ref(s)
+    save 378.5MB of 757.1MB: v0-rust-release-regression-gates-linux-x64 x2 across 1 ref(s)
