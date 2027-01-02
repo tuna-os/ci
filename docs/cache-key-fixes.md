@@ -7,11 +7,16 @@ and decisions: [cache-strategy.md](cache-strategy.md). Baseline:
 ready-to-file issue body for another repo. #23 stays open until the
 per-repo fixes and the pilot are filed, merged and measured.
 
-## Filing status (2026-12-19)
+## Filing status
 
-The bodies below have been filed as #300, #764, #571 and #558 (repos
-not mapped here). The ORAS pilot body (section 6) is to be filed once
-the tuna-mail key fix lands.
+2026-12-19: The bodies below were filed as #300, #764, #571 and #558
+(repos not mapped here). At that time, the ORAS pilot body (section 6)
+was to be filed once the tuna-mail key fix landed.
+
+2027-01-02: The tuna-mail key fix landed as tuna-mail#103. The ORAS
+pilot body (section 6) has been filed in tuna-os/tuna-mail as a
+follow-up to #23. The gtk-office-suite measurement, the ORAS pilot
+result, and any repo still above the 10 GB cap remain open.
 
 ## 1. tuna-os/tuna-mail
 

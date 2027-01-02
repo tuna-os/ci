@@ -1,0 +1,15 @@
+Audit run UTC: 2027-01-02T16:03:06+00:00
+## tuna-os/tuna-mail: 9.7GB in 9 caches
+  ref refs/heads/main: 9.7GB
+  ref refs/pull/138/merge: 8.4MB
+  ref refs/pull/135/merge: 8.4MB
+  ref refs/pull/136/merge: 8.4MB
+  ref refs/pull/140/merge: 8.4MB
+  big 2.5GB  gradle-v1-Linux-5d1faf4edb7abf2d21e5d12499c9819f199b1204edee394b9b722aa99640bcd2  (refs/heads/main)
+  big 2.5GB  gradle-v1-Linux-074f71f69f447f747c55d132a2bce833915a1d6e0dda73e9e57ebc1f4855f8b9  (refs/heads/main)
+  big 2.4GB  gradle-v1-Linux-4aacab9ed11ec7daf29270a0737feafa9925dffd081d289f159582047464aa6a  (refs/heads/main)
+  big 2.3GB  gradle-v1-Linux-cddb37acafc1ae799972171b1b339505ebd6f4ea68d332043d45ef3710c09057  (refs/heads/main)
+  big 8.4MB  v0-rust-quality-markdown-Linux-x64-3fd8de23-da39a3ee  (refs/pull/138/merge)
+  duplicate groups: 2, dedupe would save 7.2GB
+    save 7.2GB of 9.7GB: gradle-v1-linux x4 across 1 ref(s)
+    save 33.7MB of 42.1MB: v0-rust-quality-markdown-linux-x64 x5 across 5 ref(s)

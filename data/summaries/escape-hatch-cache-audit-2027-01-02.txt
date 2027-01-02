@@ -1,0 +1,17 @@
+Audit run UTC: 2027-01-02T16:03:06+00:00
+## tuna-os/escape-hatch: 10.9GB in 27 caches
+  ref refs/heads/main: 10.1GB
+  ref refs/pull/1360/merge: 381.3MB
+  ref refs/pull/1353/merge: 244.8MB
+  ref refs/heads/gh-readonly-queue/main/pr-1344-7c30a1f97e5614606c4c659f327681d5f3d0a671: 216.9MB
+  big 1.7GB  nuget-Windows-d58874fbb8198a2184f8ad2c2558c2c59dee573f8a0bb1546ba05be680934a84  (refs/heads/main)
+  big 871.7MB  v0-rust-e2e-Linux-x64-15d7adf4-e8016fee  (refs/heads/main)
+  big 685.9MB  go-mod-Linux-X64-17a8ed0b8f0f2867cbe6a903fcc634880a5f5d1bdde64d55b65edcf7f86bb42a  (refs/heads/main)
+  big 685.7MB  go-mod-Linux-X64-24bad92a43f25dc21753868501933edbabc08b1e8a93ecc05d365385424b7940  (refs/heads/main)
+  big 679.1MB  go-mod-Windows-X64-d069d286500d1cda4af3d72617e9ddb60cf4faac3464d21f04d9600730f78e3a  (refs/heads/main)
+  duplicate groups: 9, dedupe would save 3.7GB
+    save 685.7MB of 1.4GB: go-mod-linux-x64 x2 across 1 ref(s)
+    save 676.7MB of 1.4GB: go-mod-windows-x64 x2 across 1 ref(s)
+    save 640.9MB of 1.3GB: go-mod-macos-arm64 x2 across 1 ref(s)
+    save 489.6MB of 734.4MB: media-writer-linux-x86-64-x86-64 x3 across 2 ref(s)
+    save 433.8MB of 650.7MB: media-writer-linux-aarch64-aarch64 x3 across 2 ref(s)
