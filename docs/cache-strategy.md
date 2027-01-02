@@ -22,11 +22,12 @@ thrashing). Baseline numbers: `docs/measurement.md`
 - The per-repo cache-key fix issues are filed in the other repos; #23
   is their parent. They are #300, #764, #571 and #558 (repo mapping
   per the maintainer's comment on #23).
-- 2027-01-02: the tuna-mail key fix landed (tuna-mail#103), and the
-  ORAS pilot body (section 6 of
-  [cache-key-fixes.md](cache-key-fixes.md)) was filed as
+- The tuna-mail key fix,
+  [tuna-os/tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103),
+  merged 2026-12-19T02:47:48Z (UTC). On 2027-01-02, the ORAS pilot body
+  (section 6 of [cache-key-fixes.md](cache-key-fixes.md)) was filed as
   [tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
-  a follow-up to #23 (filed 2027-01-02; pilot start date not recorded).
+  a follow-up to #23; its pilot start date is not recorded.
 - Still open: the gtk-office-suite measurement (on or after
   2027-01-06); the ORAS pilot result; and any repo still above the
   10 GB cap after its fix (currently escape-hatch, spindle, tunaOS and
