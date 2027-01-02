@@ -24,13 +24,13 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Get the App token
         id: app
         if: vars.RUNS_ON_WATCHDOG_APP_ID != '' && github.ref == 'refs/heads/main'
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.RUNS_ON_WATCHDOG_APP_ID }}
           private-key: ${{ secrets.RUNS_ON_WATCHDOG_PRIVATE_KEY }}

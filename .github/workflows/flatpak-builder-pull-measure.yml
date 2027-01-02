@@ -115,7 +115,7 @@ jobs:
       before: ${{ steps.before.outputs.refs }}
       after: ${{ steps.after.outputs.refs }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tuna-os/installer
           ref: dev
@@ -161,7 +161,7 @@ jobs:
           docker tag "$CURRENT" flatpak-builder:measure
           docker save flatpak-builder:measure | zstd -T0 -q -o "$ARCHIVE"
           echo "archive_bytes=$(stat -c %s "$ARCHIVE")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.ARCHIVE }}
           key: flatpak-builder-pull-${{ github.run_id }}
@@ -178,7 +178,7 @@ jobs:
     steps:
       - name: Start the restore timer
         run: echo "RESTORE_START=$(date +%s.%N)" >> "$GITHUB_ENV"
-      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.ARCHIVE }}
           key: flatpak-builder-pull-${{ github.run_id }}
@@ -203,7 +203,7 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Write the report
@@ -216,7 +216,7 @@ jobs:
             --jq '.jobs[] | @json' > "$RUNNER_TEMP/jobs.jsonl"
           python3 scripts/flatpak-pull-measure.py --jobs "$RUNNER_TEMP/jobs.jsonl" --out flatpak-builder-pull-measure
           cat flatpak-builder-pull-measure.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flatpak-builder-pull-measure
           path: |
