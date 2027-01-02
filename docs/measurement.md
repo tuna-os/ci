@@ -1886,7 +1886,8 @@ back to 16. Alerts and cost were not measured.
 - 2027-01-02: after-fix cache audits for escape-hatch, spindle, tunaOS,
   tunaos-packages and tuna-mail were saved under
   [`data/summaries/`](../data/summaries/); see "actions/cache after key
-  fixes" below. The ORAS pilot body was filed as
+  fixes" below (re-run between 16:28:32Z and 16:28:49Z). The ORAS pilot
+  body was filed as
   [tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
   a follow-up to #23, on 2027-01-02; its start date is not recorded.
   gtk-office-suite (#3538, merged 2026-12-30) is due for measurement on
@@ -1993,8 +1994,8 @@ restore wall time, hit rate and job-minutes here.
 
 ## actions/cache after key fixes
 
-The 2027-01-02 audits ran between `2027-01-02T16:21:02Z` and
-`2027-01-02T16:21:20Z` with
+The 2027-01-02 audits ran between `2027-01-02T16:28:32Z` and
+`2027-01-02T16:28:49Z` with
 `python3 scripts/cache-audit.py --repo tuna-os/<repo>` (implicit
 `--top 5`, the default). Each saved output is linked below. The Date
 column is the audit date; merge dates for the fixes are recorded in the
@@ -2007,8 +2008,8 @@ with "actions/cache baseline, 2026-12-18" above (#23).
 | tuna-desktop | 11.4 GB (13 caches) | [9.6 GB / 27 caches (0 `v0-rust-*` dupes; 3 `ci-tool-v1-*` dupe groups saving 10.4 MB; no 2026-12-18 group list saved)](../data/summaries/tuna-desktop-cache-audit-2026-12-29.json) | 2026-12-29 | [tuna-os/tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252) (merged 2026-12-22) |
 | escape-hatch | 10.7 GB | [10.9GB in 27 caches; 9 duplicate groups, dedupe would save 3.7GB](../data/summaries/escape-hatch-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/escape-hatch#360](https://github.com/tuna-os/escape-hatch/pull/360) (merged 2026-12-19), [tuna-os/escape-hatch#365](https://github.com/tuna-os/escape-hatch/pull/365) (merged 2026-12-20) |
 | spindle | 10.7 GB | [10.4GB in 134 caches; 3 duplicate groups, dedupe would save 2.3GB](../data/summaries/spindle-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/spindle#1207](https://github.com/tuna-os/spindle/pull/1207) (merged 2026-12-19) |
-| tunaOS | 10.7 GB / 235 caches | [10.5GB in 1211 caches; 2 duplicate groups, dedupe would save 6.4GB](../data/summaries/tunaOS-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaOS#5871](https://github.com/tuna-os/tunaOS/pull/5871) (merged 2026-12-20) |
-| tunaos-packages | 10.6 GB / 365 caches | [10.7GB in 225 caches; 3 duplicate groups, dedupe would save 1.3MB](../data/summaries/tunaos-packages-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaos-packages#1336](https://github.com/tuna-os/tunaos-packages/pull/1336) (merged 2026-12-19), [tuna-os/tunaos-packages#1420](https://github.com/tuna-os/tunaos-packages/pull/1420) (merged 2026-12-21) |
+| tunaOS | 10.7 GB / 235 caches | [10.5GB in 1213 caches; 2 duplicate groups, dedupe would save 6.4GB](../data/summaries/tunaOS-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaOS#5871](https://github.com/tuna-os/tunaOS/pull/5871) (merged 2026-12-20) |
+| tunaos-packages | 10.6 GB / 365 caches | [10.7GB in 227 caches; 3 duplicate groups, dedupe would save 1.3MB](../data/summaries/tunaos-packages-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaos-packages#1336](https://github.com/tuna-os/tunaos-packages/pull/1336) (merged 2026-12-19), [tuna-os/tunaos-packages#1420](https://github.com/tuna-os/tunaos-packages/pull/1420) (merged 2026-12-21) |
 | gtk-office-suite | 9.8 GB | pending; [#3538](https://github.com/tuna-os/gtk-office-suite/pull/3538) merged 2026-12-30; measure on or after 2027-01-06 | pending | pending |
 
 Interpretation of the duplicate groups (the `dedupe would save` values
@@ -2016,43 +2017,59 @@ are the audit's normalized-key estimates, not a byte-level comparison):
 
 - **escape-hatch:** still above 10 GB at 10.9GB, with 9 groups and
   3.7GB estimated savings. The baseline's 7 roughly 950MB
-  `nuget-Windows` copies are now one 1.7GB cache on `main`: #360 removed
-  the repeated copies, but the remaining cache is larger than each old
-  copy. Total usage rose from 10.7GB to 10.9GB, with the growth in
-  `go-mod` caches. #365 shared the Go module cache, but two distinct
-  hashes per OS remain on `main`; the three `go-mod` x2 groups are
-  normalized-key matches, not evidence that their contents are
-  interchangeable. The `media-writer` x3 groups across two refs are
-  also normalized-key matches only. The remaining four groups are not
-  individually characterized by the saved top-5 report.
-- **spindle:** still above 10 GB at 10.4GB. Its 3 groups are
-  `v0-rust-*` job/cache families occurring twice on `main`; normalized
-  names alone do not establish that these separate Rust cache contents
-  are interchangeable.
+  `nuget-Windows` copies (about 6.6GB total) are now one 1.7GB cache on
+  `main`; the other content is about 5GB larger than at baseline, but
+  the composition change is not measured. Overall usage rose from
+  10.7GB to 10.9GB. `refs/heads/main` alone holds 10.1GB, already over
+  the cap; `refs/pull/1360/merge` holds 381.3MB,
+  `refs/pull/1353/merge` 244.8MB, and a merge-queue ref 216.9MB (about
+  0.84GB combined). The audit does not identify which workflows or
+  actions wrote those non-main caches; the #360 and #365 "save only on
+  main" changes may not cover every writer. The `go-mod` x2 and
+  `media-writer` x3 groups are normalized-key matches only, not proof
+  their contents are interchangeable. The remaining four groups are
+  not individually characterized by the saved top-5 report.
+- **spindle:** still above 10 GB at 10.4GB. All 10.4GB is on
+  `refs/heads/main`; the audit lists no PR-ref caches. The count fell
+  from 214 to 134, consistent with #1207's goal of stopping PRs from
+  writing buildkit and rust-cache entries. Main-only usage still
+  exceeds the cap, with per-job suffixes such as the two 1.1GB
+  `v0-rust-lifecycle` entries. The 3 normalized-key groups are not
+  evidence that the grouped Rust cache contents are interchangeable.
 - **tunaOS:** still above 10 GB at 10.5GB, and cache count grew from
-  235 to 1211 (about 5.2x). The two groups are normalized-key repeats
-  across 597 refs: `lint-tools-v2-linux-x64` x597 (5.8GB estimated
-  savings) and `lint-pip-v1-linux-x64-cpython-314` x597 (630.5MB
-  estimated savings), not confirmed exact-key or content matches. The
-  listed refs include `gh-readonly-queue/main/pr-*` merge-queue refs at
-  about 10.8MB each, accounting for the large cache-count increase.
-  #5871 changed the countme npm cache; it did not cover the separate
-  lint-tools or lint-pip keys.
+  235 to 1213 (about 5.2x). The largest ref is
+  `refs/pull/6409/merge` at 3.5GB; `refs/heads/main` holds 560.5MB.
+  All five biggest entries are `icefish-nix-*` caches of 234.4–390.1MB
+  on that PR ref. #5871 changed only the countme npm cache; it did not
+  cover these icefish-nix caches. The two groups are normalized-key
+  repeats across 598 refs: `lint-tools-v2-linux-x64` x598 (5.8GB
+  estimated savings) and
+  `lint-pip-v1-linux-x64-cpython-314` x598 (631.6MB estimated savings),
+  not confirmed exact-key or content matches. The listed refs include
+  `gh-readonly-queue/main/pr-*` merge-queue refs at about 10.8MB each,
+  accounting for the large cache-count increase.
+  The top-five and duplicate-group output does not show whether the
+  baseline's ~125MB node cache per ref is still present.
 - **tunaos-packages:** still above 10 GB at 10.7GB. The three
   normalized-key groups estimate only 1.3MB of savings; that does not
   establish byte-identical cache contents. All five biggest entries
-  have distinct `tideforge-action-v1-sha256:*` keys, about 157.8MB each
+  have distinct `tideforge-action-v1-sha256:*` keys from the separate
+  `.github/actions/tideforge-action-cache` action, about 157.8MB each
   (one is 129.9MB), on `main` and the merge refs for
   [tunaos-packages#1711](https://github.com/tuna-os/tunaos-packages/pull/1711)
   and
   [tunaos-packages#1713](https://github.com/tuna-os/tunaos-packages/pull/1713),
-  opened 2027-01-01 and 2027-01-02. Those PR refs hold 2.3GB and 3.8GB
-  across the audit's 225 caches. Although
-  [tunaos-packages#1420](https://github.com/tuna-os/tunaos-packages/pull/1420)
-  made the tideforge cache restore-only, these later PR-ref caches show
-  that the change did not stop PR-ref writes or another job is writing
-  them. The baseline `tideforge-src` 150–290MB-per-hash issue remains;
-  #1420's own two-week usage measurement is still outstanding.
+  both opened 2027-01-02. #1711 was created at 01:16:38Z and merged at
+  03:52:56Z, but its merge-ref caches are still held; #1713 was created
+  at 06:49:32Z and remains open. Those PR refs hold 2.3GB and 3.8GB
+  respectively, among 227 caches total. #1420 changed the separate
+  `.github/actions/tideforge-source-cache` action's `tideforge-src-v1-*`
+  keys from `actions/cache` to `actions/cache/restore`; it did not touch
+  `.github/actions/tideforge-action-cache`, which saves the large
+  `tideforge-action-v1-*` caches. No merged fix has addressed that
+  separate action. The audit's top-five and duplicate-group output does
+  not show whether `tideforge-src-v1-*` keys are still present. The
+  fixes merged so far did not bring the repo under the 10 GB cap.
 - **tuna-mail:** 11.7GB to 9.7GB is about a 17% reduction, below the
   60–80% footprint-reduction estimate in #23. The total is under the
   10 GB cap but above the ORAS pilot's under-5-GB acceptance gate. The
@@ -2088,7 +2105,7 @@ Source: read-only cache report on tuna-mail `main`, workflow
 [52047899181](https://github.com/tuna-os/tuna-mail/actions/runs/52047899181)
 (2026-12-27). Figures are quoted from that report and were not
 re-collected here. The live cache audit was re-run at
-`2027-01-02T16:21:20Z`; its full output is
+`2027-01-02T16:28:49Z`; its full output is
 [`data/summaries/tuna-mail-cache-audit-2027-01-02.txt`](../data/summaries/tuna-mail-cache-audit-2027-01-02.txt).
 The 2026-12-27 report's 9 GB figure is superseded by the 2027-01-02
 audit's 9.7GB total. Fix [tuna-os/tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103)

@@ -13,10 +13,10 @@ per-repo fixes and the pilot are filed, merged and measured.
 (repos not mapped here). At that time, the ORAS pilot body (section 6)
 was to be filed once the tuna-mail key fix landed.
 
-The tuna-mail key fix,
+2027-01-02: the tuna-mail key fix,
 [tuna-os/tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103),
-merged 2026-12-19T02:47:48Z (UTC). On 2027-01-02, the ORAS pilot body
-(section 6) was filed as
+landed 2026-12-19T02:47:48Z (UTC), and the ORAS pilot body (section 6)
+was filed as
 [tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
 a follow-up to #23; its pilot start date is not recorded.
 The gtk-office-suite measurement, the ORAS pilot result, and any repo
