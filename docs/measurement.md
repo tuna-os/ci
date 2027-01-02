@@ -2010,7 +2010,7 @@ with "actions/cache baseline, 2026-12-18" above (#23).
 | spindle | 10.7 GB | [10.4GB in 134 caches; 3 duplicate groups, dedupe would save 2.3GB](../data/summaries/spindle-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/spindle#1207](https://github.com/tuna-os/spindle/pull/1207) (merged 2026-12-19) |
 | tunaOS | 10.7 GB / 235 caches | [10.5GB in 1213 caches; 2 duplicate groups, dedupe would save 6.4GB](../data/summaries/tunaOS-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaOS#5871](https://github.com/tuna-os/tunaOS/pull/5871) (merged 2026-12-20) |
 | tunaos-packages | 10.6 GB / 365 caches | [10.7GB in 227 caches; 3 duplicate groups, dedupe would save 1.3MB](../data/summaries/tunaos-packages-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaos-packages#1336](https://github.com/tuna-os/tunaos-packages/pull/1336) (merged 2026-12-19), [tuna-os/tunaos-packages#1420](https://github.com/tuna-os/tunaos-packages/pull/1420) (merged 2026-12-21) |
-| gtk-office-suite | 9.8 GB | pending; [#3538](https://github.com/tuna-os/gtk-office-suite/pull/3538) merged 2026-12-30; measure on or after 2027-01-06 | pending | pending |
+| gtk-office-suite | 9.8 GB | pending; measure on or after 2027-01-06 | pending | [tuna-os/gtk-office-suite#3538](https://github.com/tuna-os/gtk-office-suite/pull/3538) (merged 2026-12-30) |
 
 Interpretation of the duplicate groups (the `dedupe would save` values
 are the audit's normalized-key estimates, not a byte-level comparison):
@@ -2020,8 +2020,8 @@ are the audit's normalized-key estimates, not a byte-level comparison):
   `nuget-Windows` copies (about 6.6GB total) are now one 1.7GB cache on
   `main`; the other content is about 5GB larger than at baseline, but
   the composition change is not measured. Overall usage rose from
-  10.7GB to 10.9GB. `refs/heads/main` alone holds 10.1GB, already over
-  the cap; `refs/pull/1360/merge` holds 381.3MB,
+  10.7GB to 10.9GB. `refs/heads/main` alone holds 10.1GB, already
+  above the 10 GB included tier; `refs/pull/1360/merge` holds 381.3MB,
   `refs/pull/1353/merge` 244.8MB, and a merge-queue ref 216.9MB (about
   0.84GB combined). The audit does not identify which workflows or
   actions wrote those non-main caches; the #360 and #365 "save only on
@@ -2032,8 +2032,9 @@ are the audit's normalized-key estimates, not a byte-level comparison):
 - **spindle:** still above 10 GB at 10.4GB. All 10.4GB is on
   `refs/heads/main`; the audit lists no PR-ref caches. The count fell
   from 214 to 134, consistent with #1207's goal of stopping PRs from
-  writing buildkit and rust-cache entries. Main-only usage still
-  exceeds the cap, with per-job suffixes such as the two 1.1GB
+  writing buildkit and rust-cache entries. Main-only usage is still
+  above the 10 GB included tier (spindle's paid cap is 15GB, per
+  docs/cache-strategy.md), with per-job suffixes such as the two 1.1GB
   `v0-rust-lifecycle` entries. The 3 normalized-key groups are not
   evidence that the grouped Rust cache contents are interchangeable.
 - **tunaOS:** still above 10 GB at 10.5GB, and cache count grew from
@@ -2069,13 +2070,13 @@ are the audit's normalized-key estimates, not a byte-level comparison):
   `tideforge-action-v1-*` caches. No merged fix has addressed that
   separate action. The audit's top-five and duplicate-group output does
   not show whether `tideforge-src-v1-*` keys are still present. The
-  fixes merged so far did not bring the repo under the 10 GB cap.
+  fixes merged so far did not bring the repo under the 10 GB included tier.
 - **tuna-mail:** 11.7GB to 9.7GB is about a 17% reduction, below the
   60–80% footprint-reduction estimate in #23. The total is under the
-  10 GB cap but above the ORAS pilot's under-5-GB acceptance gate. The
-  four Gradle caches are now about 2.4GB each, versus about 1.2GB each
-  in the baseline. Its normalized `gradle-v1-linux` x4 group is not
-  deduplicable based on this evidence. The
+  10 GB included tier but above the ORAS pilot's under-5-GB acceptance
+  gate. The four Gradle caches are now about 2.4GB each, versus about
+  1.2GB each in the baseline. Its normalized `gradle-v1-linux` x4 group
+  is not deduplicable based on this evidence. The
   `v0-rust-quality-markdown-linux-x64` x5 group across 5 refs is a
   normalized-key repeat with 33.7MB of estimated savings; the audit
   does not establish identical payloads. Thus 7.2GB is not the measured
@@ -2088,7 +2089,7 @@ The ORAS pilot follow-up is
 [tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
 filed 2027-01-02; a pilot start date is not recorded. The results above
 do not close #23: the gtk-office-suite measurement, pilot result, and
-resolution of any repo still above its cap remain open.
+resolution of any repo still above the 10 GB included tier remain open.
 
 ### tuna-mail Gradle cache, before/after (issue #182)
 

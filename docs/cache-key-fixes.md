@@ -20,7 +20,7 @@ was filed as
 [tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
 a follow-up to #23; its pilot start date is not recorded.
 The gtk-office-suite measurement, the ORAS pilot result, and any repo
-still above the 10 GB cap remain open.
+still above the 10 GB included tier remain open.
 
 ## 1. tuna-os/tuna-mail
 
