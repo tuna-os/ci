@@ -1886,9 +1886,11 @@ back to 16. Alerts and cost were not measured.
 - 2027-01-02: after-fix cache audits for escape-hatch, spindle, tunaOS,
   tunaos-packages and tuna-mail were saved under
   [`data/summaries/`](../data/summaries/); see "actions/cache after key
-  fixes" below. The ORAS pilot body was filed in tuna-os/tuna-mail as a
-  follow-up to #23. gtk-office-suite (#3538, merged 2026-12-30) is due
-  for measurement on or after 2027-01-06.
+  fixes" below. The ORAS pilot body was filed as
+  [tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
+  a follow-up to #23, on 2027-01-02; its start date is not recorded.
+  gtk-office-suite (#3538, merged 2026-12-30) is due for measurement on
+  or after 2027-01-06.
 - 2026-12-19: [wait-polling.md](wait-polling.md): wait-polling rule,
   evidence-payload rule and three per-repo issue bodies (#32). 7-day
   before/after for `tuna-os/tuna-desktop#2103` recorded in
@@ -1991,25 +1993,63 @@ restore wall time, hit rate and job-minutes here.
 
 ## actions/cache after key fixes
 
-Filled in 7 days after each fix with
-`scripts/cache-audit.py --repo tuna-os/<repo>`; compare with
-"actions/cache baseline, 2026-12-18" above (#23).
+The 2027-01-02 audits ran at `2027-01-02T16:03:06Z` with
+`python3 scripts/cache-audit.py --repo tuna-os/<repo>` (implicit
+`--top 5`, the default). Each saved output is linked below. The Date
+column is the audit date; merge dates for the fixes are recorded in the
+last column. The earlier tuna-desktop audit ran on 2026-12-29. Compare
+with "actions/cache baseline, 2026-12-18" above (#23).
 
-| Repo | Baseline | After | Date | Fix PR |
+| Repo | Baseline | After | Date | Fix PR (merged) |
 |---|---|---|---|---|
-| tuna-mail | 11.7 GB | 9.7GB / 9 caches; 2 duplicate groups, dedupe would save 7.2GB | 2027-01-02 | [tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103) |
-| tuna-desktop | 11.4 GB (13 caches) | 9.6 GB / 27 caches (0 `v0-rust-*` dupes; 3 `ci-tool-v1-*` dupe groups saving 10.4 MB; no 2026-12-18 group list saved) | 2026-12-29 | [tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252) |
-| escape-hatch | 10.7 GB | 10.9GB / 27 caches; 9 duplicate groups, dedupe would save 3.7GB | 2027-01-02 | [escape-hatch#360](https://github.com/tuna-os/escape-hatch/pull/360), [#365](https://github.com/tuna-os/escape-hatch/pull/365) |
-| spindle | 10.7 GB | 10.4GB / 134 caches; 3 duplicate groups, dedupe would save 2.3GB | 2027-01-02 | [spindle#1207](https://github.com/tuna-os/spindle/pull/1207) |
-| tunaOS | 10.7 GB / 235 caches | 10.5GB / 1209 caches; 2 duplicate groups, dedupe would save 6.4GB | 2027-01-02 | [tunaOS#5871](https://github.com/tuna-os/tunaOS/pull/5871) |
-| tunaos-packages | 10.6 GB / 365 caches | 10.7GB / 219 caches; 3 duplicate groups, dedupe would save 1.3MB | 2027-01-02 | [tunaos-packages#1336](https://github.com/tuna-os/tunaos-packages/pull/1336), [#1420](https://github.com/tuna-os/tunaos-packages/pull/1420) |
+| tuna-mail | 11.7 GB | [9.7GB in 9 caches; 2 duplicate groups, dedupe would save 7.2GB](../data/summaries/tuna-mail-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103) (merged 2026-12-18) |
+| tuna-desktop | 11.4 GB (13 caches) | [9.6 GB / 27 caches (0 `v0-rust-*` dupes; 3 `ci-tool-v1-*` dupe groups saving 10.4 MB; no 2026-12-18 group list saved)](../data/summaries/tuna-desktop-cache-audit-2026-12-29.json) | 2026-12-29 | [tuna-os/tuna-desktop#2252](https://github.com/tuna-os/tuna-desktop/pull/2252) (merged 2026-12-22) |
+| escape-hatch | 10.7 GB | [10.9GB in 27 caches; 9 duplicate groups, dedupe would save 3.7GB](../data/summaries/escape-hatch-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/escape-hatch#360](https://github.com/tuna-os/escape-hatch/pull/360) (merged 2026-12-19), [tuna-os/escape-hatch#365](https://github.com/tuna-os/escape-hatch/pull/365) (merged 2026-12-20) |
+| spindle | 10.7 GB | [10.4GB in 134 caches; 3 duplicate groups, dedupe would save 2.3GB](../data/summaries/spindle-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/spindle#1207](https://github.com/tuna-os/spindle/pull/1207) (merged 2026-12-19) |
+| tunaOS | 10.7 GB / 235 caches | [10.5GB in 1209 caches; 2 duplicate groups, dedupe would save 6.4GB](../data/summaries/tunaOS-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaOS#5871](https://github.com/tuna-os/tunaOS/pull/5871) (merged 2026-12-20) |
+| tunaos-packages | 10.6 GB / 365 caches | [10.7GB in 219 caches; 3 duplicate groups, dedupe would save 1.3MB](../data/summaries/tunaos-packages-cache-audit-2027-01-02.txt) | 2027-01-02 | [tuna-os/tunaos-packages#1336](https://github.com/tuna-os/tunaos-packages/pull/1336) (merged 2026-12-19), [tuna-os/tunaos-packages#1420](https://github.com/tuna-os/tunaos-packages/pull/1420) (merged 2026-12-21) |
 | gtk-office-suite | 9.8 GB | pending; [#3538](https://github.com/tuna-os/gtk-office-suite/pull/3538) merged 2026-12-30; measure on or after 2027-01-06 | pending | pending |
 
-The 2027-01-02 results put escape-hatch, spindle, tunaOS and
-tunaos-packages above 10 GB; all four still have audit-reported
-duplicate groups. tuna-mail is below 10 GB, but its audit also reports
-duplicate groups. The audit's normalized groups do not by themselves
-prove that cache contents are interchangeable.
+Interpretation of the duplicate groups (the `dedupe would save` values
+are the audit's normalized-key estimates, not a byte-level comparison):
+
+- **escape-hatch:** still above 10 GB at 10.9GB, with 9 groups and
+  3.7GB estimated savings. The 3 `go-mod` groups (Linux, Windows and
+  macOS, each x2) and the `media-writer` groups (x3 across 2 refs) are
+  repeated payloads targeted by #23. The remaining 4 normalized groups
+  are not individually characterized by the saved top-5 report, so
+  their contents are not counted here as confirmed duplicates.
+- **spindle:** still above 10 GB at 10.4GB. Its 3 groups are
+  `v0-rust-*` job/cache families occurring twice on `main`; normalized
+  names alone do not establish that these separate Rust cache contents
+  are interchangeable.
+- **tunaOS:** still above 10 GB at 10.5GB, and cache count grew from
+  235 to 1209 (about 5.1x). The 2 groups are exact-key repeats across
+  596 refs: `lint-tools-v2-linux-x64` x596 (5.8GB) and
+  `lint-pip-v1-linux-x64-cpython-314` x596 (630.5MB). These are actual
+  per-ref duplicates and the likely key-fix target.
+- **tunaos-packages:** still above 10 GB at 10.7GB. The 3
+  `tideforge-action-v1-sha256` groups repeat the same digest-keyed
+  entries across 2 refs; these are real duplicates, but the total
+  estimated saving is only 1.3MB.
+- **tuna-mail:** 11.7GB to 9.7GB is about a 17% reduction, below the
+  60–80% footprint-reduction estimate in #23. The total is under the
+  10 GB cap but above the ORAS pilot's under-5-GB acceptance gate. The
+  four Gradle caches are now about 2.4GB each, versus about 1.2GB each
+  in the baseline. Its normalized `gradle-v1-linux` x4 group is not
+  deduplicable based on this evidence: those caches have distinct
+  dependency hashes. The `v0-rust-quality-markdown-linux-x64` x5 group
+  across 5 refs is a real repeated-key duplicate (33.7MB); the audit's
+  7.2GB normalized savings is not the measured reducible Gradle size.
+- **tuna-desktop:** the targeted `v0-rust-*` caches have no duplicate
+  groups. The 3 `ci-tool-v1-*` groups are normalized identity-hash
+  matches, not established duplicate contents; see the detail below.
+
+The ORAS pilot follow-up is
+[tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
+filed 2027-01-02; a pilot start date is not recorded. The results above
+do not close #23: the gtk-office-suite measurement, pilot result, and
+resolution of any repo still above its cap remain open.
 
 ### tuna-mail Gradle cache, before/after (issue #182)
 
@@ -2027,32 +2067,39 @@ Source: read-only cache report on tuna-mail `main`, workflow
 re-collected here. The live cache audit was re-run at
 `2027-01-02T16:03:06Z`; its full output is
 [`data/summaries/tuna-mail-cache-audit-2027-01-02.txt`](../data/summaries/tuna-mail-cache-audit-2027-01-02.txt).
+The 2026-12-27 report's 9 GB figure is superseded by the 2027-01-02
+audit's 9.7GB total. Fix [tuna-os/tuna-mail#103](https://github.com/tuna-os/tuna-mail/pull/103)
+merged 2026-12-18, so this audit was taken more than 7 days later.
 
-| Metric | Before (2026-12-18) | After (2026-12-27) |
+| Metric | Before (2026-12-18) | After (2026-12-27 report; 2027-01-02 audit) |
 |---|---|---|
-| Total cache size | 11.7 GB | 9 GB in 9 caches |
+| Total cache size | 11.7 GB | 9 GB in 9 caches; 9.7GB in 9 caches on 2027-01-02 |
 | Old run-id-keyed caches | ~8 near-identical ~1.2 GB gradle/setup-java caches | 0 |
-| `gradle-v1-Linux-` prefix | not split out | 4 caches, ~9 GB |
+| `gradle-v1-Linux-` prefix | not split out | 4 caches, ~9 GB on 2026-12-27; 4 caches totaling 9.7GB on 2027-01-02 |
 | `v0-rust-quality-markdown` prefix | not split out | 5 caches, 0.04 GB |
 | Restore on recent `Build - Android` runs on `main` | not measured | 6 of 6 restored; 1 failure among the listed runs |
-| API audit (2027-01-02) | not collected | 9.7GB in 9 caches; 2 duplicate groups, dedupe would save 7.2GB |
+| API audit (2027-01-02) | not collected | 9.7GB in 9 caches; 2 normalized groups, dedupe would save 7.2GB |
 
 Notes:
 
 - The 4 `gradle-v1-Linux-` caches are one per distinct dependency
   hash, after several dependency changes on `main`. This is the
   intended key behaviour, not duplication.
-- Total size is under the 10 GB/repo cap. The Gradle caches are almost
-  all of it (about 2.2 GB each on average, derived from ~9 GB / 4), so
-  further dependency changes on `main` add roughly that much each
-  until old hashes age out.
+- Total size is under the 10 GB/repo cap, but the 17% drop from the
+  11.7 GB baseline is far short of #23's estimated 60–80% reduction.
+  The four Gradle caches are now about 2.4 GB each (2.3–2.5GB in the
+  audit), about twice the baseline's ~1.2 GB each. Further dependency
+  changes on `main` add roughly another cache of this size until old
+  hashes age out. The current total also exceeds the ORAS pilot's
+  under-5-GB acceptance gate.
 - Not measured: restore wall time and job-minutes saved. The
   failure among the listed runs is not attributed to the cache.
-- The 2027-01-02 audit reports 2 normalized duplicate groups,
-  dedupe would save 7.2GB: `gradle-v1-linux` x4 and
-  `v0-rust-quality-markdown-linux-x64` x5. The earlier report identifies
-  the four Gradle caches as distinct dependency hashes, so the normalized
-  Gradle group is not evidence that those contents can be deduplicated.
+- The 2027-01-02 audit reports 2 normalized groups and 7.2GB estimated
+  savings: `gradle-v1-linux` x4 and
+  `v0-rust-quality-markdown-linux-x64` x5. The four Gradle caches have
+  distinct dependency hashes and are not interchangeable; the repeated
+  Rust key across 5 refs is the actual duplicate (33.7MB). Therefore
+  7.2GB is not the measured reducible cache size.
 
 ### tuna-desktop rust-cache shared keys, before/after (2026-12-29, issue #216)
 

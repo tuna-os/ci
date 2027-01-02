@@ -14,9 +14,11 @@ per-repo fixes and the pilot are filed, merged and measured.
 was to be filed once the tuna-mail key fix landed.
 
 2027-01-02: The tuna-mail key fix landed as tuna-mail#103. The ORAS
-pilot body (section 6) has been filed in tuna-os/tuna-mail as a
-follow-up to #23. The gtk-office-suite measurement, the ORAS pilot
-result, and any repo still above the 10 GB cap remain open.
+pilot body (section 6) was filed as
+[tuna-os/tuna-mail#155](https://github.com/tuna-os/tuna-mail/issues/155),
+a follow-up to #23 (filed 2027-01-02; pilot start date not recorded).
+The gtk-office-suite measurement, the ORAS pilot result, and any repo
+still above the 10 GB cap remain open.
 
 ## 1. tuna-os/tuna-mail
 
